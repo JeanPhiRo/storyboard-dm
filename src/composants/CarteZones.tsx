@@ -23,9 +23,10 @@ interface Props {
   choisirPion?: (id: string) => void;
   style?: React.CSSProperties;
   label: string;
+  cadre?: [number, number, number, number];
 }
 
-export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label }: Props) {
+export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   const pas = carte.taillecase;
@@ -47,7 +48,7 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
   return (
     <svg
       ref={svg}
-      viewBox={`0 0 ${carte.largeur} ${carte.hauteur}`}
+      viewBox={cadre ? cadre.join(' ') : `0 0 ${carte.largeur} ${carte.hauteur}`}
       role="img"
       aria-label={label}
       style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', ...style }}
@@ -108,4 +109,17 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
       ))}
     </svg>
   );
+}
+
+// Cadre (x, y, largeur, hauteur) qui englobe des zones, avec une marge, au format d'écran voulu.
+export function cadrer(zones: Point[][], marge: number, ratio?: number): [number, number, number, number] | undefined {
+  const pts = zones.flat();
+  if (pts.length === 0) return undefined;
+  let x0 = Math.min(...pts.map((p) => p[0])) - marge, x1 = Math.max(...pts.map((p) => p[0])) + marge;
+  let y0 = Math.min(...pts.map((p) => p[1])) - marge, y1 = Math.max(...pts.map((p) => p[1])) + marge;
+  if (ratio) {
+    const w = x1 - x0, h = y1 - y0;
+    if (w / h < ratio) { const nw = h * ratio; x0 -= (nw - w) / 2; x1 = x0 + nw; } else { const nh = w / ratio; y0 -= (nh - h) / 2; y1 = y0 + nh; }
+  }
+  return [x0, y0, x1 - x0, y1 - y0];
 }

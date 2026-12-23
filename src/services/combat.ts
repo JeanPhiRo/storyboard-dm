@@ -50,14 +50,15 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
       });
     }
   });
-  scene?.pnj.forEach((id) => {
+  scene?.pnj.forEach((id, k) => {
     const pnj = av.pnj.find((x) => x.id === id);
     if (!pnj || pnj.pv === undefined) return;
     const prof = av.monstres.find((m) => m.id === pnj.profil);
-    if (prof && scene.creatures.some((c) => c.monstre === prof.id)) return;
+    const allie = ['allie', 'captif', 'rencontre'].includes(p.pnj[pnj.id]?.statut ?? '') || !prof;
     liste.push({
-      id: `c-${pnj.id}`, nom: pnj.nom, court: initiales(pnj.nom), camp: 'pnj', ref: pnj.id,
-      init: 0, pv: pnj.pv, pvMax: prof?.pv ?? pnj.pv, ca: prof?.ca ?? 10, etats: [], cache: false, x: cx + pas * 3, y: cy - pas * 3,
+      id: `c-${pnj.id}`, nom: pnj.nom, court: initiales(pnj.nom), camp: allie && !prof ? 'pnj' : 'monstre', ref: pnj.id,
+      init: prof ? d20() + Math.floor((prof.carac[1] - 10) / 2) : 0, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof?.ca ?? 10,
+      etats: [], cache: false, x: cx + pas * (3 + k * 2), y: cy - pas * 3,
     });
   });
   return { scene: sceneId, round: 1, actif: 0, combattants: trier(liste) };
@@ -116,9 +117,10 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now())
   const scene = av.scenes.find((s) => s.id === c.scene);
   const total = pxDuCombat(av, c);
   const nbPj = Math.max(1, c.combattants.filter((x) => x.camp === 'pj').length);
-  const parPj = Math.floor(total / nbPj);
+  const jalons = av.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons';
+  const parPj = jalons ? 0 : Math.floor(total / nbPj);
   let r: Partie = { ...p, combat: null };
-  r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${vaincus(c).length} ennemis vaincus, ${total} PX au total.`, maintenant);
+  r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${vaincus(c).length} ennemis vaincus, ${total} PX au total${jalons ? ' (non attribués : ce chapitre donne les PX par jalons)' : ''}.`, maintenant);
   if (parPj > 0) r = ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant);
   return r;
 }

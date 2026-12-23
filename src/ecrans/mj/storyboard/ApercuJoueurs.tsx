@@ -2,7 +2,7 @@
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { vueJoueurs } from '../../../services/diffusion';
-import { CarteZones } from '../../../composants/CarteZones';
+import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { ouvrirEcranJoueurs } from '../Cadre';
 
 export function ApercuJoueurs() {
@@ -19,7 +19,7 @@ export function ApercuJoueurs() {
           ? <img src={url} alt="" style={{ width: '100%', height: '100%', objectFit: vue.mode === 'region' ? 'contain' : 'cover' }} />
           : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
         {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length
-          ? <CarteZones carte={vue.carte} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille pions={vue.pions} label="Aperçu de la carte des joueurs" />
+          ? <CarteZones carte={vue.carte} cadre={cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille pions={vue.pions} label="Aperçu de la carte des joueurs" />
           : <div className="vide petit">Aucune zone révélée.</div>)}
         <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: 12, color: '#EEEAE0', textShadow: '0 1px 3px #000' }}>{vue.titre}</div>
       </div>

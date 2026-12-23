@@ -81,7 +81,9 @@ export function EcranScene() {
                 </button>
               );
             })}
-            {totalPx > 0 && <span className="petit doux">Total si tous vaincus : {totalPx} PX, soit {Math.floor(totalPx / nbPj)} par personnage.</span>}
+            {totalPx > 0 && (chapitre?.px === 'jalons'
+              ? <span className="petit doux">Ce chapitre donne les PX aux jalons de l’histoire, pas par monstre.</span>
+              : <span className="petit doux">Total si tous vaincus : {totalPx} PX, soit {Math.floor(totalPx / nbPj)} par personnage.</span>)}
           </section>
         </div>
 

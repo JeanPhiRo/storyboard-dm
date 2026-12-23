@@ -31,6 +31,8 @@ export const Chapitre = z.object({
   titre: z.string(),
   description: z.string().default(''),
   illustration: z.string().optional(),
+  // « jalons » : les PX se donnent aux étapes de l'histoire (événements), pas par monstre vaincu.
+  px: z.enum(['jalons', 'monstres']).default('monstres'),
 });
 
 export const Scene = z.object({

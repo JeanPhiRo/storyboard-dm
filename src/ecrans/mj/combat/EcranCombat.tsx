@@ -1,7 +1,7 @@
 // Suivi de combat : initiative, PV, états, plateau léger (positions et « qui affronte qui »).
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { CarteZones } from '../../../composants/CarteZones';
+import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import type { Combat, Combattant } from '../../../modele/partie';
 import {
   basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, preparerCombat, pxDuCombat, terminerCombat, tourSuivant, trier,
@@ -44,11 +44,12 @@ export function EcranCombat() {
   const carte = aventure.cartes.find((c) => c.id === scene?.carte);
   const actif = combat.combattants[combat.actif];
   const choisi = combat.combattants.find((c) => c.id === sel) ?? actif;
-  const profil = aventure.monstres.find((m) => m.id === (choisi?.camp === 'monstre' ? choisi.ref : aventure.pnj.find((p) => p.id === choisi?.ref)?.profil));
+  const profil = aventure.monstres.find((m) => m.id === choisi?.ref) ?? aventure.monstres.find((m) => m.id === aventure.pnj.find((p) => p.id === choisi?.ref)?.profil);
   const majC = (f: (c: Combat) => Combat) => maj((_, p) => (p.combat ? { ...p, combat: f(p.combat) } : p));
   const n = Math.max(1, parseInt(montant, 10) || 1);
   const adversaires = (x: Combattant) => combat.combattants.filter((c) => (x.camp === 'monstre' ? c.camp !== 'monstre' : c.camp === 'monstre'));
-  const largeurPlateau = carte ? Math.min(carte.largeur, 99999) : 400;
+  const pions = combat.combattants;
+  const cadre = cadrer([...(scene?.zone ? [scene.zone] : []), pions.map((c) => [c.x, c.y] as [number, number])], (carte?.taillecase ?? 20) * 3, 16 / 10);
 
   return (
     <main className="principal" style={{ gap: 16 }}>
@@ -57,14 +58,14 @@ export function EcranCombat() {
           <div className="lab">Combat · {scene?.groupe ? `${scene.groupe} · ` : ''}{scene?.numero !== undefined ? `zone ${scene.numero}` : scene?.titre}</div>
           <h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif?.nom ?? '—'}</h1>
         </div>
-        <button className="btn" onClick={() => { if (confirm(`Terminer le combat ? ${pxDuCombat(aventure, combat)} PX seront partagés entre les personnages.`)) { maj((av, p) => terminerCombat(av, p)); aller('storyboard'); } }}>Terminer le combat</button>
+        <button className="btn" onClick={() => { const jalons = aventure.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons'; if (confirm(jalons ? 'Terminer le combat ? Dans ce chapitre, les PX se donnent aux jalons de l’histoire (événements clefs).' : `Terminer le combat ? ${pxDuCombat(aventure, combat)} PX seront partagés entre les personnages.`)) { maj((av, p) => terminerCombat(av, p)); aller('storyboard'); } }}>Terminer le combat</button>
         <button className="btn or grand" onClick={() => { majC(tourSuivant); setSel(null); }}>Tour suivant</button>
       </div>
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>
         <section className="carte" style={{ flex: '2 1 480px', padding: 10 }}>
           {carte ? (
-            <div style={{ background: 'var(--fond)', borderRadius: 12, overflow: 'hidden', maxHeight: 560 }}>
-              <CarteZones carte={{ ...carte, largeur: largeurPlateau }} label="Plateau de combat" grille
+            <div style={{ background: 'var(--fond)', borderRadius: 12, overflow: 'hidden', aspectRatio: '16 / 10' }}>
+              <CarteZones carte={carte} cadre={cadre} label="Plateau de combat" grille
                 zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
                 pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif?.id }))}
                 liens={combat.combattants.filter((c) => c.cible).map((c) => [c.id, c.cible!] as [string, string])}
