@@ -10,7 +10,7 @@ export interface VueJoueurs {
   surtitre: string;
   titre: string;
   image?: string;
-  reperes: { id: string; libelle: string; x: number; y: number }[];
+  reperes: { id: string; numero: number; libelle: string; x: number; y: number }[];
   carte?: {
     largeur: number;
     hauteur: number;
@@ -35,9 +35,11 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     vue.titre = 'La région';
     vue.surtitre = av.titre;
     vue.image = av.carteRegion;
+    // Numéro fixe = rang du repère dans le pack, pour qu'il ne change pas quand d'autres lieux se révèlent.
     vue.reperes = (av.reperesRegion ?? [])
+      .map(({ id, libelle, x, y, apres }, i) => ({ id, numero: i + 1, libelle, x, y, apres }))
       .filter((r) => !r.apres || p.scenes[r.apres]?.statut === 'videe')
-      .map(({ id, libelle, x, y }) => ({ id, libelle, x, y }));
+      .map(({ apres: _apres, ...r }) => r);
   }
   if (p.ecran.mode === 'carte') {
     const carte = av.cartes.find((c) => c.id === scene?.carte) ?? av.cartes.find((c) => c.usage === 'zones');
