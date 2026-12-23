@@ -2,6 +2,7 @@
 // la fenêtre des joueurs ne reçoit jamais de notes MJ, de zones cachées ni de pions cachés.
 import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, ModeEcran, Partie } from '../modele/partie';
+import type { Pointeur } from './pointeur';
 
 export interface VueJoueurs {
   packId: string;
@@ -57,13 +58,17 @@ export function canalMJ() {
   canal.onmessage = (e) => { if (e.data?.type === 'bonjour' && derniere) canal.postMessage({ type: 'vue', vue: derniere }); };
   return {
     envoyer(vue: VueJoueurs) { derniere = vue; canal.postMessage({ type: 'vue', vue }); },
+    pointeur(p: Pointeur) { canal.postMessage({ type: 'pointeur', p }); },
     fermer() { canal.close(); },
   };
 }
 
-export function canalJoueurs(recevoir: (v: VueJoueurs) => void) {
+export function canalJoueurs(recevoir: (v: VueJoueurs) => void, pointer?: (p: Pointeur) => void) {
   const canal = new BroadcastChannel(CANAL);
-  canal.onmessage = (e) => { if (e.data?.type === 'vue') recevoir(e.data.vue); };
+  canal.onmessage = (e) => {
+    if (e.data?.type === 'vue') recevoir(e.data.vue);
+    if (e.data?.type === 'pointeur') pointer?.(e.data.p ?? null);
+  };
   canal.postMessage({ type: 'bonjour' });
   return () => canal.close();
 }

@@ -7,6 +7,7 @@ import { depotImages, depotJoueurs, depotPacks, depotParties, depotReglages } fr
 import { creerPartie } from '../services/partie';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger } from '../services/import-export';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
+import type { Pointeur } from '../services/pointeur';
 
 export type Page = 'accueil' | 'storyboard' | 'pnj' | 'quetes' | 'bestiaire' | 'combat' | 'journal' | 'joueurs' | 'musique';
 
@@ -19,6 +20,9 @@ interface Etat {
   aventure: Aventure | null;
   partie: Partie | null;
   page: Page;
+  apercu: boolean;
+  ouvrirApercu(): void;
+  fermerApercu(): void;
   pnjSel?: string;
   monstreSel?: string;
   init(): Promise<void>;
@@ -39,6 +43,14 @@ let minuterie: ReturnType<typeof setTimeout> | undefined;
 const canal = typeof BroadcastChannel !== 'undefined' ? canalMJ() : null;
 let derniereVue = '';
 
+/** Envoie le pointeur du MJ à l'écran des joueurs (au plus une fois par image affichée). */
+let pointeurEnAttente: Pointeur | undefined;
+export function pointer(p: Pointeur) {
+  if (!canal) return;
+  if (pointeurEnAttente === undefined) requestAnimationFrame(() => { canal.pointeur(pointeurEnAttente ?? null); pointeurEnAttente = undefined; });
+  pointeurEnAttente = p;
+}
+
 function diffuser(av: Aventure | null, p: Partie | null) {
   if (!canal || !av || !p) return;
   const vue = vueJoueurs(av, p);
@@ -48,6 +60,9 @@ function diffuser(av: Aventure | null, p: Partie | null) {
 
 export const useMagasin = create<Etat>((set, get) => ({
   pret: false,
+  apercu: false,
+  ouvrirApercu: () => set({ apercu: true }),
+  fermerApercu: () => { pointer(null); set({ apercu: false }); },
   erreur: null,
   aventures: [],
   parties: [],

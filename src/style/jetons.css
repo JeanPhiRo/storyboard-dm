@@ -113,3 +113,10 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .lecteur-titre { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; color: var(--encre-douce); padding: 0 4px; }
 .lecteur-titre:hover { color: var(--encre); }
 .lecteur input[type='range'] { width: 70px; accent-color: var(--or); }
+
+/* Pointeur du MJ sur l'écran des joueurs : anneau clair cerclé de noir, lisible sur fond clair comme sombre */
+.pointeur-mj { position: fixed; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; pointer-events: none; z-index: 10;
+  border: 4px solid #FFD970; background: radial-gradient(circle, #FFD970 0 5px, #1a1206 6px 8px, rgba(255,217,112,0.18) 9px 100%);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.85), inset 0 0 0 2px rgba(0,0,0,0.6), 0 0 22px 8px rgba(255,200,80,0.6); }
+.pointeur-mj::after { content: ''; position: absolute; inset: -14px; border-radius: 50%; border: 3px solid #FFD970; box-shadow: 0 0 0 2px rgba(0,0,0,0.5); animation: onde-pointeur 1.4s ease-out infinite; }
+@keyframes onde-pointeur { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }

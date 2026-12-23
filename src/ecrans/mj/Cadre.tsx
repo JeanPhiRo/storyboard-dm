@@ -12,6 +12,7 @@ import { EcranJournal } from './journal/EcranJournal';
 import { EcranJoueursMJ } from './joueurs/EcranJoueursMJ';
 import { EcranMusique } from './musique/EcranMusique';
 import { Lecteur } from './musique/Lecteur';
+import { GrandApercu } from './storyboard/ApercuJoueurs';
 
 const PAGES: [Page, string][] = [
   ['storyboard', 'Storyboard'], ['pnj', 'PNJ'], ['quetes', 'Quêtes et événements'], ['bestiaire', 'Bestiaire'],
@@ -26,7 +27,7 @@ export function ouvrirEcranJoueurs() {
 }
 
 export function Cadre() {
-  const { aventure, partie, page, aller, maj, exporter, fermerPartie } = useMagasin();
+  const { aventure, partie, page, aller, maj, exporter, fermerPartie, ouvrirApercu } = useMagasin();
   if (!aventure || !partie) return null;
   const seance = seanceCourante(partie);
   const seuil = prochainSeuil(partie.px);
@@ -44,6 +45,7 @@ export function Cadre() {
               onClick={() => maj((_, p) => ({ ...p, ecran: { mode: m, scene: p.sceneCourante } }))}>{l}</button>
           ))}
         </div>
+        <button className="btn petit" onClick={ouvrirApercu} title="Voir l’écran joueurs en grand et y pointer avec la souris">Pointer</button>
         <button className="btn petit" onClick={ouvrirEcranJoueurs}>Ouvrir l’écran joueurs</button>
         <button className="btn petit" onClick={exporter} title="Télécharger une sauvegarde de la partie">Exporter</button>
       </header>
@@ -67,6 +69,7 @@ export function Cadre() {
         {page === 'joueurs' && <EcranJoueursMJ />}
         {page === 'musique' && <EcranMusique />}
       </div>
+      <GrandApercu />
     </div>
   );
 }

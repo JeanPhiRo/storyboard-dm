@@ -1,5 +1,6 @@
 // Fenêtre du second écran, tournée vers les joueurs. Elle n'affiche que ce que le MJ lui envoie.
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { versEcran, type Pointeur } from '../../services/pointeur';
 import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
 import { urlImage } from '../../etat/images';
 import { CarteZones, cadrer } from '../../composants/CarteZones';
@@ -9,7 +10,14 @@ export function EcranJoueurs() {
   const [url, setUrl] = useState<string>();
   const packId = vue?.packId;
 
-  useEffect(() => canalJoueurs(setVue), []);
+  const [pointeur, setPointeur] = useState<Pointeur>(null);
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
+  const racine = useRef<HTMLDivElement>(null);
+  useEffect(() => canalJoueurs(setVue, setPointeur), []);
+  // Redessine quand la fenêtre change de taille (carte recadrée, pointeur replacé).
+  const [taille, setTaille] = useState(0);
+  useEffect(() => { const f = () => setTaille((t) => t + 1); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  useLayoutEffect(() => { setPos(racine.current ? versEcran(racine.current, pointeur) : null); }, [pointeur, vue, url, taille]);
   useEffect(() => {
     let actif = true;
     setUrl(undefined);
@@ -20,7 +28,7 @@ export function EcranJoueurs() {
   const pleinEcran = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.(); };
 
   return (
-    <div onDoubleClick={pleinEcran} style={{ position: 'fixed', inset: 0, background: '#000', color: '#EEEAE0', overflow: 'hidden', cursor: 'default' }}>
+    <div ref={racine} onDoubleClick={pleinEcran} style={{ position: 'fixed', inset: 0, background: '#000', color: '#EEEAE0', overflow: 'hidden', cursor: 'default' }}>
       {!vue && <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: '#A8A49A' }}>En attente de l’écran du MJ… (double-clic pour le plein écran)</div>}
       {vue?.mode === 'illustration' && (
         <>
@@ -29,7 +37,7 @@ export function EcranJoueurs() {
             // le fond reprend la même image floutée pour éviter les bandes noires.
             <>
               <img src={url} alt="" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(28px) brightness(0.45)', transform: 'scale(1.1)' }} />
-              <img src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
+              <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
             </>
           ) : <div style={{ position: 'absolute', inset: 0, background: '#1E2029' }} />}
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '120px 56px 48px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))' }}>
@@ -40,7 +48,7 @@ export function EcranJoueurs() {
         </>
       )}
       {vue?.mode === 'region' && (url
-        ? <img src={url} alt="Carte de la région" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        ? <img data-pointeur src={url} alt="Carte de la région" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
         : <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }} className="t">{vue.titre}</div>)}
       {vue?.mode === 'carte' && vue.carte && (
         <>
@@ -58,6 +66,7 @@ export function EcranJoueurs() {
           )}
         </>
       )}
+      {pos && <div className="pointeur-mj" style={{ left: pos.x, top: pos.y }} aria-hidden />}
     </div>
   );
 }
