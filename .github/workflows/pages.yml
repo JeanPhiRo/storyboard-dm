@@ -1,7 +1,8 @@
 # Publie l'application (code seulement, aucun contenu d'aventure) sur GitHub Pages à chaque envoi sur main.
 name: Publier sur GitHub Pages
-# Déclenchement manuel tant que le dépôt est privé (GitHub Pages gratuit exige un dépôt public).
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
