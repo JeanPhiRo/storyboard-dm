@@ -1,0 +1,99 @@
+// Document d'une partie : il ne recopie jamais le contenu du pack,
+// il ne garde que des identifiants et des statuts.
+import type { StatutPnj, StatutQuete } from './pack';
+
+export const FORMAT_PARTIE = 1;
+
+export type StatutScene = 'non-visitee' | 'en-cours' | 'videe';
+export type TypeEntree = 'evenement' | 'combat' | 'px' | 'tresor' | 'note';
+export type ModeEcran = 'noir' | 'illustration' | 'region' | 'carte';
+export type Camp = 'pj' | 'monstre' | 'pnj';
+
+export interface Joueur {
+  id: string;
+  nom: string;
+  notes: string;
+}
+
+export interface Personnage {
+  id: string;
+  joueurId: string;
+  nom: string;
+  classe: string;
+  pvMax: number;
+  ca: number;
+  perception: number;
+  niveau: number;
+  objectif: string;
+  notes: string;
+}
+
+export interface Seance {
+  id: string;
+  numero: number;
+  debut: number;
+  fin?: number;
+  presents: string[];
+}
+
+export interface Entree {
+  id: string;
+  seance: number;
+  heure: number;
+  type: TypeEntree;
+  texte: string;
+}
+
+export interface Combattant {
+  id: string;
+  nom: string;
+  court: string;
+  camp: Camp;
+  ref?: string; // personnage, monstre ou PNJ
+  init: number;
+  pv: number;
+  pvMax: number;
+  ca: number;
+  etats: string[];
+  cache: boolean;
+  cible?: string;
+  x: number;
+  y: number;
+}
+
+export interface Combat {
+  scene: string;
+  round: number;
+  actif: number;
+  combattants: Combattant[];
+}
+
+export interface ElementInventaire {
+  id: string;
+  nom: string;
+  valeurPo?: number;
+  note: string;
+}
+
+export interface Partie {
+  format: number;
+  id: string;
+  packId: string;
+  nom: string;
+  creeLe: number;
+  modifieLe: number;
+  personnages: Personnage[];
+  seances: Seance[];
+  scenes: Record<string, { statut: StatutScene; revelee: boolean }>;
+  pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string }>;
+  quetes: Record<string, StatutQuete>;
+  evenements: Record<string, number>;
+  journal: Entree[];
+  px: number;
+  bourse: { po: number; pa: number; pc: number };
+  inventaire: ElementInventaire[];
+  notes: Record<string, string>;
+  combat: Combat | null;
+  ecran: { mode: ModeEcran; scene?: string };
+  sceneCourante: string;
+}

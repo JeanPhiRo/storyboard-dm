@@ -1,0 +1,69 @@
+// Diffusion vers la fenêtre des joueurs. Le MJ envoie une vue déjà filtrée :
+// la fenêtre des joueurs ne reçoit jamais de notes MJ, de zones cachées ni de pions cachés.
+import type { Aventure, Carte, Point } from '../modele/pack';
+import type { Camp, ModeEcran, Partie } from '../modele/partie';
+
+export interface VueJoueurs {
+  packId: string;
+  mode: ModeEcran;
+  surtitre: string;
+  titre: string;
+  image?: string;
+  carte?: {
+    largeur: number;
+    hauteur: number;
+    taillecase: number;
+    zones: { id: string; points: Point[] }[];
+    decor: Carte['decor'];
+  };
+  pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean }[];
+}
+
+export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
+  const sceneId = p.ecran.scene ?? p.sceneCourante;
+  const scene = av.scenes.find((s) => s.id === sceneId);
+  const chapitre = av.chapitres.find((c) => c.id === scene?.chapitre) ?? av.chapitres[0];
+  const surtitre = scene ? chapitre?.titre ?? '' : av.titre;
+  const vue: VueJoueurs = { packId: av.id, mode: p.ecran.mode, surtitre, titre: scene?.groupe ?? scene?.titre ?? av.titre, pions: [] };
+  if (p.ecran.mode === 'illustration') {
+    vue.titre = scene?.titre ?? av.titre;
+    vue.image = scene?.illustration ?? (sceneId === 'intro' ? chapitre?.illustration : undefined);
+  }
+  if (p.ecran.mode === 'region') {
+    vue.titre = 'La région';
+    vue.surtitre = av.titre;
+    vue.image = av.carteRegion;
+  }
+  if (p.ecran.mode === 'carte') {
+    const carte = av.cartes.find((c) => c.id === scene?.carte) ?? av.cartes.find((c) => c.usage === 'zones');
+    if (carte) {
+      const zones = av.scenes
+        .filter((s) => s.carte === carte.id && s.zone && p.scenes[s.id]?.revelee)
+        .map((s) => ({ id: s.id, points: s.zone as Point[] }));
+      vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, zones, decor: carte.decor };
+      if (p.combat && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
+        vue.pions = p.combat.combattants.filter((c) => !c.cache).map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
+      }
+    }
+  }
+  return vue;
+}
+
+const CANAL = 'storyboard-dm-joueurs';
+
+export function canalMJ() {
+  const canal = new BroadcastChannel(CANAL);
+  let derniere: VueJoueurs | null = null;
+  canal.onmessage = (e) => { if (e.data?.type === 'bonjour' && derniere) canal.postMessage({ type: 'vue', vue: derniere }); };
+  return {
+    envoyer(vue: VueJoueurs) { derniere = vue; canal.postMessage({ type: 'vue', vue }); },
+    fermer() { canal.close(); },
+  };
+}
+
+export function canalJoueurs(recevoir: (v: VueJoueurs) => void) {
+  const canal = new BroadcastChannel(CANAL);
+  canal.onmessage = (e) => { if (e.data?.type === 'vue') recevoir(e.data.vue); };
+  canal.postMessage({ type: 'bonjour' });
+  return () => canal.close();
+}

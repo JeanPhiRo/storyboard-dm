@@ -1,0 +1,111 @@
+// Carte dessinée à partir des zones du pack. Sert trois fois : carte MJ cliquable,
+// carte propre des joueurs (zones révélées seulement) et plateau léger de combat.
+import { useRef } from 'react';
+import type { Carte, Point } from '../modele/pack';
+import type { Camp } from '../modele/partie';
+
+export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; }
+export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; }
+
+const COULEUR: Record<Camp, string> = { pj: '#6FCF97', monstre: '#F2867E', pnj: '#F0B35A' };
+
+interface Props {
+  carte: Pick<Carte, 'largeur' | 'hauteur' | 'taillecase' | 'decor'>;
+  zones: ZoneDessin[];
+  imageFond?: string;
+  grille?: boolean;
+  numeros?: boolean;
+  pions?: PionDessin[];
+  liens?: [string, string][];
+  rayonPion?: number;
+  surZone?: (id: string) => void;
+  deplacer?: (id: string, x: number, y: number) => void;
+  choisirPion?: (id: string) => void;
+  style?: React.CSSProperties;
+  label: string;
+}
+
+export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label }: Props) {
+  const svg = useRef<SVGSVGElement>(null);
+  const glisse = useRef<string | null>(null);
+  const pas = carte.taillecase;
+  const r = rayonPion ?? pas * 0.42;
+  const visibles = zones.filter((z) => z.etat !== 'cachee');
+  const clipId = `clip-${label.replace(/\W/g, '')}`;
+
+  function position(e: React.PointerEvent): [number, number] {
+    const el = svg.current;
+    if (!el) return [0, 0];
+    const pt = el.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const m = el.getScreenCTM();
+    if (!m) return [0, 0];
+    const p = pt.matrixTransform(m.inverse());
+    return [Math.round(p.x / pas - 0.5) * pas + pas / 2, Math.round(p.y / pas - 0.5) * pas + pas / 2];
+  }
+
+  return (
+    <svg
+      ref={svg}
+      viewBox={`0 0 ${carte.largeur} ${carte.hauteur}`}
+      role="img"
+      aria-label={label}
+      style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', ...style }}
+      onPointerMove={(e) => { if (glisse.current && deplacer) { const [x, y] = position(e); deplacer(glisse.current, x, y); } }}
+      onPointerUp={() => { glisse.current = null; }}
+      onPointerLeave={() => { glisse.current = null; }}
+    >
+      <defs>
+        <clipPath id={clipId}>{visibles.map((z) => <polygon key={z.id} points={z.points.join(' ')} />)}</clipPath>
+        <pattern id={`${clipId}-g`} width={pas} height={pas} patternUnits="userSpaceOnUse">
+          <path d={`M ${pas} 0 L 0 0 0 ${pas}`} fill="none" stroke="#EEEAE0" strokeOpacity="0.12" strokeWidth="1" />
+        </pattern>
+      </defs>
+      {imageFond && <image href={imageFond} x="0" y="0" width={carte.largeur} height={carte.hauteur} preserveAspectRatio="none" />}
+      {!imageFond && visibles.map((z) => (
+        <polygon key={z.id} points={z.points.join(' ')} fill="#3A3B48" stroke="#8C8798" strokeWidth={2} strokeLinejoin="round" />
+      ))}
+      {!imageFond && (
+        <g clipPath={`url(#${clipId})`}>
+          {carte.decor.map((d, i) => (
+            <polyline key={i} points={d.points.join(' ')} fill="none" stroke={d.type === 'riviere' ? '#4F7A96' : '#C9C3B5'}
+              strokeWidth={d.type === 'riviere' ? pas * 0.7 : 2} strokeDasharray={d.type === 'trait' ? '3 6' : undefined} strokeLinecap="round" strokeLinejoin="round" opacity={d.type === 'riviere' ? 0.85 : 0.7} />
+          ))}
+          {grille && <rect width={carte.largeur} height={carte.hauteur} fill={`url(#${clipId}-g)`} />}
+        </g>
+      )}
+      {imageFond && zones.map((z) => (
+        <polygon key={z.id} points={z.points.join(' ')}
+          fill={z.etat === 'courante' ? 'rgba(212,178,106,0.28)' : z.etat === 'revelee' ? 'rgba(111,207,151,0.10)' : 'rgba(21,22,28,0.35)'}
+          stroke={z.etat === 'courante' ? '#D4B26A' : z.etat === 'revelee' ? '#6FCF97' : '#6E6A80'} strokeWidth={z.etat === 'courante' ? 3 : 1.5}
+          style={{ cursor: surZone ? 'pointer' : undefined }} onClick={() => surZone?.(z.id)}>
+          <title>{`Zone ${z.numero ?? ''}`}</title>
+        </polygon>
+      ))}
+      {!imageFond && surZone && zones.map((z) => (
+        <polygon key={`c-${z.id}`} points={z.points.join(' ')} fill="transparent" stroke={z.etat === 'courante' ? '#D4B26A' : 'none'} strokeWidth={3}
+          style={{ cursor: 'pointer' }} onClick={() => surZone(z.id)} />
+      ))}
+      {numeros && zones.filter((z) => z.numero !== undefined).map((z) => {
+        const cx = z.points.reduce((a, p) => a + p[0], 0) / z.points.length;
+        const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;
+        return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}</text>;
+      })}
+      {liens.map(([a, b]) => {
+        const pa = pions.find((p) => p.id === a); const pb = pions.find((p) => p.id === b);
+        if (!pa || !pb) return null;
+        return <line key={`${a}-${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="#EEEAE0" strokeOpacity="0.55" strokeWidth={1.5} strokeDasharray="5 4" pointerEvents="none" />;
+      })}
+      {pions.map((p) => (
+        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.4 : p.ko ? 0.55 : 1}
+          style={{ cursor: deplacer ? 'grab' : undefined }}
+          onPointerDown={(e) => { if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; } choisirPion?.(p.id); }}>
+          {p.actif && <circle r={r + 5} fill="none" stroke="#D4B26A" strokeWidth={3} />}
+          <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5} />
+          <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>
+          {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5} pointerEvents="none" />}
+        </g>
+      ))}
+    </svg>
+  );
+}

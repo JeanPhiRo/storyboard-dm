@@ -1,0 +1,158 @@
+// Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
+import type { Aventure, Effet, StatutPnj, StatutQuete } from '../modele/pack';
+import { FORMAT_PARTIE, type Entree, type Partie, type StatutScene, type TypeEntree } from '../modele/partie';
+
+export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
+
+export function niveauPourPx(px: number): number {
+  let n = 1;
+  SEUILS_PX.forEach((s, i) => { if (px >= s) n = i + 1; });
+  return n;
+}
+
+export function prochainSeuil(px: number): number | undefined {
+  return SEUILS_PX.find((s) => s > px);
+}
+
+export function nouvelId(prefixe: string): string {
+  return `${prefixe}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()): Partie {
+  const pnj: Partie['pnj'] = {};
+  av.pnj.forEach((p) => { pnj[p.id] = { statut: p.statutInitial, infos: {}, notes: '' }; });
+  const quetes: Partie['quetes'] = {};
+  av.quetes.forEach((q) => { quetes[q.id] = q.statutInitial; });
+  const scenes: Partie['scenes'] = {};
+  av.scenes.forEach((s) => { scenes[s.id] = { statut: 'non-visitee', revelee: false }; });
+  return {
+    format: FORMAT_PARTIE,
+    id: nouvelId('partie'),
+    packId: av.id,
+    nom,
+    creeLe: maintenant,
+    modifieLe: maintenant,
+    personnages: [],
+    seances: [{ id: nouvelId('seance'), numero: 1, debut: maintenant, presents: [] }],
+    scenes,
+    pnj,
+    quetes,
+    evenements: {},
+    journal: [],
+    px: 0,
+    bourse: { po: 0, pa: 0, pc: 0 },
+    inventaire: [],
+    notes: {},
+    combat: null,
+    ecran: { mode: av.carteRegion ? 'region' : 'noir' },
+    sceneCourante: 'intro',
+  };
+}
+
+export function seanceCourante(p: Partie) {
+  return p.seances[p.seances.length - 1];
+}
+
+export function journaliser(p: Partie, type: TypeEntree, texte: string, maintenant = Date.now()): Partie {
+  const e: Entree = { id: nouvelId('j'), seance: seanceCourante(p).numero, heure: maintenant, type, texte };
+  return { ...p, journal: [...p.journal, e] };
+}
+
+export function ajouterPx(p: Partie, montant: number, motif: string, maintenant = Date.now()): Partie {
+  const avant = niveauPourPx(p.px);
+  let r = journaliser({ ...p, px: p.px + montant }, 'px', `+${montant} PX par personnage : ${motif}`, maintenant);
+  const apres = niveauPourPx(r.px);
+  if (apres > avant) r = journaliser(r, 'note', `Le groupe atteint le niveau ${apres}.`, maintenant);
+  return r;
+}
+
+export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene): Partie {
+  const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
+  return { ...p, scenes: { ...p.scenes, [sceneId]: { ...actuel, statut } } };
+}
+
+export function revelerScene(p: Partie, sceneId: string, revelee: boolean): Partie {
+  const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
+  return { ...p, scenes: { ...p.scenes, [sceneId]: { ...actuel, revelee } } };
+}
+
+export function changerStatutPnj(p: Partie, pnjId: string, statut: StatutPnj): Partie {
+  const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, statut } } };
+}
+
+export function basculerInfoPnj(p: Partie, pnjId: string, infoId: string, maintenant = Date.now()): Partie {
+  const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
+  const infos = { ...actuel.infos };
+  if (infos[infoId]) delete infos[infoId]; else infos[infoId] = maintenant;
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, infos } } };
+}
+
+export function changerStatutQuete(p: Partie, queteId: string, statut: StatutQuete): Partie {
+  return { ...p, quetes: { ...p.quetes, [queteId]: statut } };
+}
+
+export const ORDRE_QUETE: StatutQuete[] = ['inconnue', 'connue', 'en-cours', 'terminee', 'echouee'];
+
+function appliquerEffet(av: Aventure, p: Partie, ef: Effet, maintenant: number): Partie {
+  switch (ef.type) {
+    case 'statutPnj': return changerStatutPnj(p, ef.pnj, ef.statut);
+    case 'statutQuete': return changerStatutQuete(p, ef.quete, ef.statut);
+    case 'infoPnj': {
+      const deja = p.pnj[ef.pnj]?.infos[ef.info];
+      return deja ? p : basculerInfoPnj(p, ef.pnj, ef.info, maintenant);
+    }
+    case 'px': return ajouterPx(p, ef.montant, 'événement', maintenant);
+    case 'objet': {
+      const o = av.objets.find((x) => x.id === ef.objet);
+      if (!o) return p;
+      return ajouterObjet(p, o.id, o.nom, o.valeurPo, o.monnaie, maintenant);
+    }
+  }
+}
+
+export function ajouterObjet(
+  p: Partie, id: string, nom: string, valeurPo?: number,
+  monnaie?: { po: number; pa: number; pc: number }, maintenant = Date.now(),
+): Partie {
+  if (p.inventaire.some((i) => i.id === id)) return p;
+  let r: Partie = { ...p, inventaire: [...p.inventaire, { id, nom, valeurPo, note: '' }] };
+  if (monnaie) r = { ...r, bourse: { po: r.bourse.po + monnaie.po, pa: r.bourse.pa + monnaie.pa, pc: r.bourse.pc + monnaie.pc } };
+  return journaliser(r, 'tresor', nom, maintenant);
+}
+
+// Un événement clef coché applique ses effets et s'inscrit au journal.
+export function realiserEvenement(av: Aventure, p: Partie, evtId: string, maintenant = Date.now()): Partie {
+  const evt = av.evenements.find((e) => e.id === evtId);
+  if (!evt || p.evenements[evtId]) return p;
+  let r: Partie = { ...p, evenements: { ...p.evenements, [evtId]: maintenant } };
+  r = journaliser(r, 'evenement', evt.libelle, maintenant);
+  for (const ef of evt.effets) r = appliquerEffet(av, r, ef, maintenant);
+  return r;
+}
+
+// Décocher un événement ne défait pas ses effets (le MJ les corrige à la main) : on le note au journal.
+export function annulerEvenement(av: Aventure, p: Partie, evtId: string, maintenant = Date.now()): Partie {
+  if (!p.evenements[evtId]) return p;
+  const evenements = { ...p.evenements };
+  delete evenements[evtId];
+  const evt = av.evenements.find((e) => e.id === evtId);
+  return journaliser({ ...p, evenements }, 'note', `Annulé : ${evt?.libelle ?? evtId}`, maintenant);
+}
+
+export function evenementLibre(p: Partie, texte: string, maintenant = Date.now()): Partie {
+  return journaliser(p, 'evenement', texte, maintenant);
+}
+
+export function nouvelleSeance(p: Partie, maintenant = Date.now()): Partie {
+  const prec = seanceCourante(p);
+  const seances = p.seances.map((s) => (s.id === prec.id && !s.fin ? { ...s, fin: maintenant } : s));
+  seances.push({ id: nouvelId('seance'), numero: prec.numero + 1, debut: maintenant, presents: prec.presents });
+  return { ...p, seances };
+}
+
+export function basculerPresence(p: Partie, persoId: string): Partie {
+  const s = seanceCourante(p);
+  const presents = s.presents.includes(persoId) ? s.presents.filter((x) => x !== persoId) : [...s.presents, persoId];
+  return { ...p, seances: p.seances.map((x) => (x.id === s.id ? { ...x, presents } : x)) };
+}

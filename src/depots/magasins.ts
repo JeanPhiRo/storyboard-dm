@@ -1,0 +1,43 @@
+// Couche Données : lecture et écriture dans IndexedDB (une base par magasin).
+import { createStore, del, entries, get, keys, set, delMany, setMany } from 'idb-keyval';
+import type { Aventure } from '../modele/pack';
+import type { Joueur, Partie } from '../modele/partie';
+
+const packs = createStore('sbdm-packs', 'packs');
+const images = createStore('sbdm-images', 'images');
+const joueurs = createStore('sbdm-joueurs', 'joueurs');
+const parties = createStore('sbdm-parties', 'parties');
+const reglages = createStore('sbdm-reglages', 'reglages');
+
+export const depotPacks = {
+  lire: (id: string) => get<Aventure>(id, packs),
+  ecrire: (av: Aventure) => set(av.id, av, packs),
+  tous: async () => (await entries<string, Aventure>(packs)).map(([, v]) => v),
+};
+
+export const depotImages = {
+  lire: (cle: string) => get<Blob>(cle, images),
+  ecrireTout: (liste: [string, Blob][]) => setMany(liste, images),
+  supprimerPack: async (packId: string) => {
+    const k = (await keys<string>(images)).filter((x) => x.startsWith(`${packId}/`));
+    await delMany(k, images);
+  },
+};
+
+export const depotJoueurs = {
+  tous: async () => (await entries<string, Joueur>(joueurs)).map(([, v]) => v),
+  ecrire: (j: Joueur) => set(j.id, j, joueurs),
+  supprimer: (id: string) => del(id, joueurs),
+};
+
+export const depotParties = {
+  lire: (id: string) => get<Partie>(id, parties),
+  ecrire: (p: Partie) => set(p.id, p, parties),
+  toutes: async () => (await entries<string, Partie>(parties)).map(([, v]) => v),
+  supprimer: (id: string) => del(id, parties),
+};
+
+export const depotReglages = {
+  lire: <T>(cle: string) => get<T>(cle, reglages),
+  ecrire: (cle: string, v: unknown) => set(cle, v, reglages),
+};

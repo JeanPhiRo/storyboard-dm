@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import demo from '../../exemples/pack-demo/aventure.json';
+import { Aventure } from '../../src/modele/pack';
+import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, niveauPourPx, realiserEvenement } from '../../src/services/partie';
+import { modifierPv, preparerCombat, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { vueJoueurs } from '../../src/services/diffusion';
+import type { Partie } from '../../src/modele/partie';
+
+const av = Aventure.parse(demo);
+const T = 1_000_000;
+
+function avecGroupe(): Partie {
+  let p = creerPartie(av, 'Test', T);
+  p = { ...p, personnages: [
+    { id: 'a', joueurId: 'j1', nom: 'Aria', classe: '', pvMax: 10, ca: 14, perception: 12, niveau: 1, objectif: '', notes: '' },
+    { id: 'b', joueurId: 'j2', nom: 'Bram', classe: '', pvMax: 12, ca: 16, perception: 10, niveau: 1, objectif: '', notes: '' },
+  ] };
+  return basculerPresence(basculerPresence(p, 'a'), 'b');
+}
+
+describe('PX et niveaux', () => {
+  it('suit la table des niveaux', () => {
+    expect(niveauPourPx(0)).toBe(1);
+    expect(niveauPourPx(299)).toBe(1);
+    expect(niveauPourPx(300)).toBe(2);
+    expect(niveauPourPx(900)).toBe(3);
+  });
+  it('note le passage de niveau au journal', () => {
+    const p = ajouterPx(creerPartie(av, 'x', T), 300, 'test', T);
+    expect(p.px).toBe(300);
+    expect(p.journal.map((j) => j.type)).toEqual(['px', 'note']);
+  });
+});
+
+describe('événements clefs', () => {
+  it('applique tous les effets une seule fois', () => {
+    let p = realiserEvenement(av, creerPartie(av, 'x', T), 'evt-nid', T);
+    p = realiserEvenement(av, p, 'evt-nid', T + 1);
+    expect(p.quetes['q-rats']).toBe('terminee');
+    expect(p.pnj['pnj-meunier'].infos.i1).toBe(T);
+    expect(p.px).toBe(50);
+    expect(p.journal.filter((j) => j.type === 'evenement')).toHaveLength(1);
+  });
+  it('ajoute la monnaie d’un trésor à la bourse, une seule fois', () => {
+    let p = ajouterObjet(creerPartie(av, 'x', T), 'obj-sac', 'Sac', undefined, { po: 2, pa: 5, pc: 0 }, T);
+    p = ajouterObjet(p, 'obj-sac', 'Sac', undefined, { po: 2, pa: 5, pc: 0 }, T);
+    expect(p.bourse).toEqual({ po: 2, pa: 5, pc: 0 });
+  });
+});
+
+describe('combat', () => {
+  it('reprend les présents et les créatures prévues, triés par initiative', () => {
+    const c = preparerCombat(av, avecGroupe(), 's2', () => 10);
+    expect(c.combattants.filter((x) => x.camp === 'pj')).toHaveLength(2);
+    expect(c.combattants.filter((x) => x.camp === 'monstre')).toHaveLength(3);
+    expect(c.combattants[0].camp).toBe('monstre'); // 10 + 2 > 0
+  });
+  it('passe les monstres à 0 PV et change de round', () => {
+    let c = preparerCombat(av, avecGroupe(), 's2', () => 10);
+    c = modifierPv(c, c.combattants[1].id, -99);
+    c = tourSuivant(c);
+    expect(c.actif).toBe(2);
+    c = tourSuivant(tourSuivant(tourSuivant(c)));
+    expect(c.round).toBe(2);
+  });
+  it('partage les PX des vaincus entre les personnages', () => {
+    const p = avecGroupe();
+    let c = preparerCombat(av, p, 's2', () => 10);
+    c.combattants.filter((x) => x.camp === 'monstre').forEach((x) => { c = modifierPv(c, x.id, -99); });
+    const fin = terminerCombat(av, { ...p, combat: c }, T);
+    expect(fin.combat).toBeNull();
+    expect(fin.px).toBe(37); // 75 PX / 2
+  });
+});
+
+describe('écran des joueurs', () => {
+  it('ne montre que les zones révélées et jamais les pions cachés', () => {
+    let p = avecGroupe();
+    p = { ...p, scenes: { ...p.scenes, s1: { statut: 'en-cours', revelee: true } }, ecran: { mode: 'carte', scene: 's2' } };
+    const c = preparerCombat(av, p, 's2', () => 10);
+    c.combattants[0].cache = true;
+    const v = vueJoueurs(av, { ...p, combat: c });
+    expect(v.carte?.zones.map((z) => z.id)).toEqual(['s1']);
+    expect(v.pions).toHaveLength(c.combattants.length - 1);
+    expect(JSON.stringify(v)).not.toContain('meunier');
+  });
+});

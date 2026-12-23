@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "demo",
+  "titre": "La cave du meunier (pack de démonstration)",
+  "introduction": [
+    { "id": "contexte", "titre": "Contexte", "texte": "Le meunier entend des grattements sous son moulin." },
+    { "id": "amorce", "titre": "Amorce", "lire": ["Le meunier vous attend devant la porte, une lanterne à la main."], "liste": ["Présenter les personnages"], "reserveMJ": false }
+  ],
+  "chapitres": [{ "id": "ch1", "numero": 1, "titre": "Sous le moulin", "description": "" }],
+  "cartes": [{ "id": "cave", "titre": "La cave", "usage": "zones", "largeur": 200, "hauteur": 120, "taillecase": 20 }],
+  "scenes": [
+    { "id": "s1", "chapitre": "ch1", "groupe": "La cave", "numero": 1, "titre": "L’escalier", "carte": "cave", "zone": [[0,0],[100,0],[100,120],[0,120]] },
+    { "id": "s2", "chapitre": "ch1", "groupe": "La cave", "numero": 2, "titre": "Le nid", "carte": "cave", "zone": [[100,0],[200,0],[200,120],[100,120]],
+      "creatures": [{ "monstre": "rat", "nombre": 3 }], "pnj": ["pnj-meunier"], "evenements": ["evt-nid"], "tresors": ["obj-sac"] }
+  ],
+  "pnj": [{ "id": "pnj-meunier", "nom": "Le meunier", "statutInitial": "rencontre", "infos": [{ "id": "i1", "texte": "Il a perdu une bague." }] }],
+  "monstres": [{ "id": "rat", "nom": "Rat géant", "type": "Petite bête", "ca": 12, "pv": 7, "vitesse": "9 m", "carac": [7,15,11,2,10,4], "fp": "1/8", "px": 25 }],
+  "quetes": [{ "id": "q-rats", "titre": "Chasser les rats", "statutInitial": "connue" }],
+  "evenements": [{ "id": "evt-nid", "libelle": "Nid détruit", "scene": "s2", "effets": [
+    { "type": "statutQuete", "quete": "q-rats", "statut": "terminee" },
+    { "type": "infoPnj", "pnj": "pnj-meunier", "info": "i1" },
+    { "type": "px", "montant": 50 }
+  ] }],
+  "objets": [{ "id": "obj-sac", "nom": "Sac de pièces", "monnaie": { "po": 2, "pa": 5, "pc": 0 } }]
+}

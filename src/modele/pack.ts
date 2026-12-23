@@ -1,0 +1,155 @@
+// Format d'un pack d'aventure (aventure.json dans un .zip avec un dossier images/).
+// Le contenu des aventures n'est jamais dans ce dépôt : seul le format y est décrit.
+import { z } from 'zod';
+
+const point = z.tuple([z.number(), z.number()]);
+
+export const StatutPnj = z.enum(['inconnu', 'rencontre', 'allie', 'captif', 'hostile', 'en-fuite', 'mort']);
+export const StatutQuete = z.enum(['inconnue', 'connue', 'en-cours', 'terminee', 'echouee']);
+
+export const Effet = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('statutPnj'), pnj: z.string(), statut: StatutPnj }),
+  z.object({ type: z.literal('statutQuete'), quete: z.string(), statut: StatutQuete }),
+  z.object({ type: z.literal('infoPnj'), pnj: z.string(), info: z.string() }),
+  z.object({ type: z.literal('px'), montant: z.number() }),
+  z.object({ type: z.literal('objet'), objet: z.string() }),
+]);
+
+export const Section = z.object({
+  id: z.string(),
+  titre: z.string(),
+  texte: z.string().default(''),
+  lire: z.array(z.string()).default([]),
+  liste: z.array(z.string()).default([]),
+  objets: z.array(z.string()).default([]),
+  reserveMJ: z.boolean().default(true),
+});
+
+export const Chapitre = z.object({
+  id: z.string(),
+  numero: z.number(),
+  titre: z.string(),
+  description: z.string().default(''),
+  illustration: z.string().optional(),
+});
+
+export const Scene = z.object({
+  id: z.string(),
+  chapitre: z.string(),
+  groupe: z.string().optional(),
+  numero: z.number().optional(),
+  titre: z.string(),
+  encadres: z.array(z.string()).default([]),
+  notes: z.string().default(''),
+  creatures: z.array(z.object({ monstre: z.string(), nombre: z.number(), note: z.string().optional() })).default([]),
+  pnj: z.array(z.string()).default([]),
+  dialogues: z.array(z.object({ pnj: z.string(), texte: z.string(), quand: z.string().optional() })).default([]),
+  tresors: z.array(z.string()).default([]),
+  evenements: z.array(z.string()).default([]),
+  illustration: z.string().optional(),
+  carte: z.string().optional(),
+  zone: z.array(point).optional(),
+  etiquette: point.optional(),
+});
+
+export const Carte = z.object({
+  id: z.string(),
+  titre: z.string(),
+  usage: z.enum(['region', 'zones']),
+  largeur: z.number(),
+  hauteur: z.number(),
+  image: z.string().optional(),
+  imageMJ: z.string().optional(),
+  caseMetres: z.number().default(1.5),
+  taillecase: z.number().default(20),
+  decor: z.array(z.object({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
+});
+
+export const Pnj = z.object({
+  id: z.string(),
+  nom: z.string(),
+  titre: z.string().default(''),
+  identite: z.string().default(''),
+  description: z.string().default(''),
+  personnalite: z.array(z.string()).default([]),
+  portrait: z.string().optional(),
+  statutInitial: StatutPnj.default('inconnu'),
+  infos: z.array(z.object({ id: z.string(), texte: z.string() })).default([]),
+  profil: z.string().optional(),
+  pv: z.number().optional(),
+});
+
+export const Monstre = z.object({
+  id: z.string(),
+  nom: z.string(),
+  type: z.string(),
+  ca: z.number(),
+  caNote: z.string().default(''),
+  pv: z.number(),
+  pvDes: z.string().default(''),
+  vitesse: z.string(),
+  carac: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
+  details: z.string().default(''),
+  fp: z.string(),
+  px: z.number(),
+  traits: z.array(z.object({ nom: z.string(), texte: z.string() })).default([]),
+  actions: z.array(z.object({ nom: z.string(), texte: z.string() })).default([]),
+  description: z.string().default(''),
+  illustration: z.string().optional(),
+});
+
+export const Quete = z.object({
+  id: z.string(),
+  titre: z.string(),
+  donneePar: z.string().default(''),
+  recompense: z.string().default(''),
+  description: z.string().default(''),
+  statutInitial: StatutQuete.default('inconnue'),
+});
+
+export const Evenement = z.object({
+  id: z.string(),
+  libelle: z.string(),
+  scene: z.string().optional(),
+  detail: z.string().default(''),
+  effets: z.array(Effet).default([]),
+});
+
+export const Objet = z.object({
+  id: z.string(),
+  nom: z.string(),
+  valeurPo: z.number().optional(),
+  monnaie: z.object({ po: z.number().default(0), pa: z.number().default(0), pc: z.number().default(0) }).optional(),
+  description: z.string().default(''),
+});
+
+export const Aventure = z.object({
+  format: z.literal(1),
+  id: z.string(),
+  titre: z.string(),
+  sousTitre: z.string().default(''),
+  introduction: z.array(Section).default([]),
+  carteRegion: z.string().optional(),
+  chapitres: z.array(Chapitre),
+  scenes: z.array(Scene),
+  cartes: z.array(Carte).default([]),
+  pnj: z.array(Pnj).default([]),
+  monstres: z.array(Monstre).default([]),
+  quetes: z.array(Quete).default([]),
+  evenements: z.array(Evenement).default([]),
+  objets: z.array(Objet).default([]),
+});
+
+export type Aventure = z.infer<typeof Aventure>;
+export type Scene = z.infer<typeof Scene>;
+export type Carte = z.infer<typeof Carte>;
+export type Pnj = z.infer<typeof Pnj>;
+export type Monstre = z.infer<typeof Monstre>;
+export type Quete = z.infer<typeof Quete>;
+export type Evenement = z.infer<typeof Evenement>;
+export type Effet = z.infer<typeof Effet>;
+export type Objet = z.infer<typeof Objet>;
+export type Section = z.infer<typeof Section>;
+export type StatutPnj = z.infer<typeof StatutPnj>;
+export type StatutQuete = z.infer<typeof StatutQuete>;
+export type Point = [number, number];

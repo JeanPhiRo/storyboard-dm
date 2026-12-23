@@ -1,0 +1,7 @@
+node_modules
+dist
+*.local
+# Contenu d'aventure : jamais dans ce dépôt
+packs/
+*.sbdm
+*.zip

@@ -1,0 +1,169 @@
+// Écran MJ d'une scène ou d'une salle : encadrés, notes, créatures, dialogues, événements, trésor, carte.
+import { useMagasin } from '../../../etat/magasin';
+import { useImage } from '../../../etat/images';
+import { Md } from '../../../composants/Md';
+import { CarteZones } from '../../../composants/CarteZones';
+import type { StatutScene } from '../../../modele/partie';
+import {
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, realiserEvenement, revelerScene,
+} from '../../../services/partie';
+import { preparerCombat } from '../../../services/combat';
+import { LIBELLE_PNJ } from '../pnj/EcranPnj';
+import { ApercuJoueurs } from './ApercuJoueurs';
+
+const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-cours', 'En cours'], ['videe', 'Vidée']];
+
+export function EcranScene() {
+  const { aventure, partie, maj, aller } = useMagasin();
+  const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
+  const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
+  const fond = useImage(aventure?.id, carte?.imageMJ);
+  if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
+  const etat = partie.scenes[scene.id] ?? { statut: 'non-visitee', revelee: false };
+  const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
+  const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
+  const totalPx = scene.creatures.reduce((s, c) => s + c.nombre * (aventure.monstres.find((m) => m.id === c.monstre)?.px ?? 0), 0);
+  const nbPj = Math.max(1, partie.seances[partie.seances.length - 1].presents.length || partie.personnages.length);
+  const index = aventure.scenes.findIndex((s) => s.id === scene.id);
+  const suivante = aventure.scenes[index + 1];
+
+  const lancerCombat = () => {
+    maj((av, p) => {
+      const p2 = changerStatutScene(revelerScene(p, scene.id, true), scene.id, 'en-cours');
+      return { ...p2, combat: preparerCombat(av, p2, scene.id), ecran: { mode: scene.carte ? 'carte' : p2.ecran.mode, scene: scene.id } };
+    });
+    aller('combat');
+  };
+
+  return (
+    <>
+      <main className="principal">
+        <div className="ligne fin">
+          <div style={{ flex: '1 1 320px' }}>
+            <div className="lab">{chapitre?.titre}{scene.groupe ? ` · ${scene.groupe}` : ''}</div>
+            <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} · </span>}{scene.titre}</h1>
+          </div>
+          <div className="segment" role="group" aria-label="Statut de la scène">
+            {STATUTS.map(([s, l]) => <button key={s} aria-pressed={etat.statut === s} onClick={() => maj((_, p) => changerStatutScene(p, scene.id, s))}>{l}</button>)}
+          </div>
+        </div>
+        <div className="ligne">
+          {scene.zone && (
+            <button className="btn" onClick={() => maj((_, p) => revelerScene(p, scene.id, !etat.revelee))}>{etat.revelee ? 'Masquer aux joueurs' : 'Révéler aux joueurs'}</button>
+          )}
+          <button className="btn" onClick={() => maj((_, p) => ({ ...p, ecran: { mode: 'illustration', scene: scene.id } }))}>Montrer l’illustration</button>
+          {scene.zone && <button className="btn" onClick={() => maj((_, p) => ({ ...revelerScene(p, scene.id, true), ecran: { mode: 'carte', scene: scene.id } }))}>Montrer la carte</button>}
+          {scene.creatures.length > 0 && (
+            partie.combat
+              ? <button className="btn or" onClick={() => aller('combat')}>Reprendre le combat</button>
+              : <button className="btn or" onClick={lancerCombat}>Lancer le combat</button>
+          )}
+          <span className="espace" />
+          {suivante && <button className="btn petit" onClick={() => maj((_, p) => ({ ...p, sceneCourante: suivante.id }))}>Suivante : {suivante.numero !== undefined ? `${suivante.numero} · ` : ''}{suivante.titre} ›</button>}
+        </div>
+
+        {scene.encadres.map((t, i) => (
+          <section key={i} className="carte lire"><div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div><Md texte={t} /></section>
+        ))}
+
+        <div className="grille2">
+          <section className="carte"><h2 className="t">Notes MJ</h2>{scene.notes ? <Md texte={scene.notes} /> : <span className="doux">Rien de particulier.</span>}</section>
+          <section className="carte">
+            <h2 className="t">Créatures</h2>
+            {scene.creatures.length === 0 && <span className="doux">Aucune créature.</span>}
+            {scene.creatures.map((c, i) => {
+              const m = aventure.monstres.find((x) => x.id === c.monstre);
+              return (
+                <button key={i} className="tuile ligne" style={{ border: 0, textAlign: 'left', gap: 10 }} onClick={() => aller('bestiaire', { monstre: c.monstre })}>
+                  <span className="n" style={{ fontSize: 20, width: 20 }}>{c.nombre}</span>
+                  <span style={{ flex: 1 }}><strong>{m?.nom ?? c.monstre}</strong>{c.note && <span className="petit doux"><br />{c.note}</span>}</span>
+                  {m && <span className="petit doux">CA {m.ca} · PV {m.pv} · {m.px} PX</span>}
+                </button>
+              );
+            })}
+            {totalPx > 0 && <span className="petit doux">Total si tous vaincus : {totalPx} PX, soit {Math.floor(totalPx / nbPj)} par personnage.</span>}
+          </section>
+        </div>
+
+        {(scene.dialogues.length > 0 || scene.pnj.length > 0) && (
+          <section className="carte">
+            <h2 className="t">Dialogues et PNJ</h2>
+            <div className="grille2">
+              {scene.pnj.map((id) => {
+                const pnj = aventure.pnj.find((x) => x.id === id);
+                if (!pnj) return null;
+                const ep = partie.pnj[id];
+                return (
+                  <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <button className="btn petit" style={{ alignSelf: 'flex-start' }} onClick={() => aller('pnj', { pnj: id })}>{pnj.nom} · {LIBELLE_PNJ[ep?.statut ?? 'inconnu']}</button>
+                    {scene.dialogues.filter((d) => d.pnj === id).map((d, i) => (
+                      <div key={i} className="tuile"><span className="t" style={{ fontSize: 16 }}>« {d.texte} »</span>{d.quand && <div className="petit doux">{d.quand}</div>}</div>
+                    ))}
+                    {pnj.infos.length > 0 && <div className="lab">Informations à révéler</div>}
+                    {pnj.infos.map((inf) => (
+                      <label key={inf.id} className="coche">
+                        <input type="checkbox" checked={!!ep?.infos[inf.id]} onChange={() => maj((_, p) => basculerInfoPnj(p, id, inf.id))} />
+                        <span className="petit">{inf.texte}</span>
+                      </label>
+                    ))}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        <section className="carte">
+          <h2 className="t">Mes notes</h2>
+          <textarea className="champ" value={partie.notes[scene.id] ?? ''} placeholder="Ce qui s’est passé ici, idées, rappels…"
+            onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, notes: { ...p.notes, [scene.id]: v } })); }} />
+        </section>
+      </main>
+
+      <aside className="cote">
+        {carte && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 className="t">Carte MJ</h2>
+            <div style={{ borderRadius: 14, overflow: 'hidden', border: '1px solid var(--bordure)', background: 'var(--creux)' }}>
+              <CarteZones carte={carte} imageFond={fond} numeros={!fond} label="Carte du MJ"
+                zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({
+                  id: s.id, points: s.zone!, numero: s.numero, etat: s.id === scene.id ? 'courante' : partie.scenes[s.id]?.revelee ? 'revelee' : 'cachee',
+                }))}
+                surZone={(id) => maj((_, p) => ({ ...p, sceneCourante: id }))} />
+            </div>
+            <span className="petit doux">Clique une zone pour l’ouvrir. En vert : zones visibles par les joueurs.</span>
+          </section>
+        )}
+        <ApercuJoueurs />
+        {evenements.length > 0 && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 className="t">Événements clefs</h2>
+            {evenements.map((e) => (
+              <label key={e.id} className="coche">
+                <input type="checkbox" checked={!!partie.evenements[e.id]}
+                  onChange={() => maj((av, p) => (p.evenements[e.id] ? annulerEvenement(av, p, e.id) : realiserEvenement(av, p, e.id)))} />
+                <span><strong className="petit">{e.libelle}</strong>{e.detail && <span className="petit doux"><br />{e.detail}</span>}</span>
+              </label>
+            ))}
+          </section>
+        )}
+        {scene.tresors.length > 0 && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 className="t">Trésor</h2>
+            {scene.tresors.map((id) => {
+              const o = aventure.objets.find((x) => x.id === id);
+              if (!o) return null;
+              const deja = partie.inventaire.some((i) => i.id === o.id);
+              return (
+                <div key={id} className="tuile" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <strong className="petit">{o.nom}</strong>
+                  {o.description && <span className="petit doux">{o.description}</span>}
+                  <button className="btn petit" disabled={deja} onClick={() => maj((_, p) => ajouterObjet(p, o.id, o.nom, o.valeurPo, o.monnaie))}>{deja ? 'Récupéré par le groupe' : 'Ajouter à l’inventaire du groupe'}</button>
+                </div>
+              );
+            })}
+          </section>
+        )}
+      </aside>
+    </>
+  );
+}
