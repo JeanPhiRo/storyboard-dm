@@ -69,6 +69,13 @@ export function EcranScene() {
           {suivante && <button className="btn petit" onClick={() => maj((_, p) => ({ ...p, sceneCourante: suivante.id }))}>Suivante : {suivante.numero !== undefined ? `${suivante.numero} · ` : ''}{suivante.titre} ›</button>}
         </div>
 
+        {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (
+          <div key={r.id} className="tuile petit" style={{ borderLeft: '3px solid var(--or)' }}>
+            Repère « {r.libelle} » sur la carte de la région : {etat.statut === 'videe'
+              ? <strong style={{ color: 'var(--soin)' }}>visible par les joueurs</strong>
+              : <>caché aux joueurs jusqu’à ce que la scène soit <strong>vidée</strong> (fin du combat ou bouton « Vidée »).</>}
+          </div>
+        ))}
         {scene.encadres.map((t, i) => (
           <section key={i} className="carte lire"><div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div><Md texte={t} /></section>
         ))}
