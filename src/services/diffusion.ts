@@ -35,7 +35,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     vue.titre = 'La région';
     vue.surtitre = av.titre;
     vue.image = av.carteRegion;
-    vue.reperes = av.reperesRegion
+    vue.reperes = (av.reperesRegion ?? [])
       .filter((r) => !r.apres || p.scenes[r.apres]?.statut === 'videe')
       .map(({ id, libelle, x, y }) => ({ id, libelle, x, y }));
   }

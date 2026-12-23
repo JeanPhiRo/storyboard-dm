@@ -1,6 +1,6 @@
 // Couche Données : lecture et écriture dans IndexedDB (une base par magasin).
 import { createStore, del, entries, get, keys, set, delMany, setMany } from 'idb-keyval';
-import type { Aventure } from '../modele/pack';
+import { Aventure } from '../modele/pack';
 import type { Joueur, Musique, Partie } from '../modele/partie';
 
 const packs = createStore('sbdm-packs', 'packs');
@@ -10,10 +10,17 @@ const parties = createStore('sbdm-parties', 'parties');
 const reglages = createStore('sbdm-reglages', 'reglages');
 const musiques = createStore('sbdm-musiques', 'musiques');
 
+/** Un pack enregistré par une version précédente de l'application est complété avec les valeurs par défaut
+ * des champs ajoutés depuis (ex. repères de la carte de la région), sans le réimporter. */
+function aJour(v: Aventure): Aventure {
+  const r = Aventure.safeParse(v);
+  return r.success ? r.data : v;
+}
+
 export const depotPacks = {
-  lire: (id: string) => get<Aventure>(id, packs),
+  lire: async (id: string) => { const v = await get<Aventure>(id, packs); return v && aJour(v); },
   ecrire: (av: Aventure) => set(av.id, av, packs),
-  tous: async () => (await entries<string, Aventure>(packs)).map(([, v]) => v),
+  tous: async () => (await entries<string, Aventure>(packs)).map(([, v]) => aJour(v)),
 };
 
 export const depotImages = {
