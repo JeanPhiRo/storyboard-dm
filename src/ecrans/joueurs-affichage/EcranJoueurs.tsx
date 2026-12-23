@@ -4,6 +4,7 @@ import { versEcran, type Pointeur } from '../../services/pointeur';
 import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
 import { urlImage } from '../../etat/images';
 import { CarteZones, cadrer } from '../../composants/CarteZones';
+import { ImageReperes } from '../../composants/ImageReperes';
 
 export function EcranJoueurs() {
   const [vue, setVue] = useState<VueJoueurs | null>(null);
@@ -48,7 +49,7 @@ export function EcranJoueurs() {
         </>
       )}
       {vue?.mode === 'region' && (url
-        ? <img data-pointeur src={url} alt="Carte de la région" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+        ? <ImageReperes url={url} reperes={vue.reperes ?? []} alt="Carte de la région" />
         : <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }} className="t">{vue.titre}</div>)}
       {vue?.mode === 'carte' && vue.carte && (
         <>

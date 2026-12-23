@@ -6,6 +6,7 @@ import { useImage } from '../../../etat/images';
 import { vueJoueurs } from '../../../services/diffusion';
 import { versContenu } from '../../../services/pointeur';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
+import { ImageReperes } from '../../../composants/ImageReperes';
 import { ouvrirEcranJoueurs } from '../Cadre';
 
 /** L'écran des joueurs en réduction, qui sert aussi de pavé pour le pointeur. */
@@ -27,7 +28,9 @@ export function VueApercu({ grand = false }: { grand?: boolean }) {
       {(vue.mode === 'illustration' || vue.mode === 'region') && (url
         ? <>
             {vue.mode === 'illustration' && <img src={url} alt="" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(14px) brightness(0.45)', transform: 'scale(1.1)' }} />}
-            <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
+            {vue.mode === 'region'
+              ? <ImageReperes url={url} reperes={vue.reperes} grand={grand} />
+              : <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
           </>
         : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
       {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length

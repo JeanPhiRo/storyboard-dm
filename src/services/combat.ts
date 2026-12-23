@@ -119,7 +119,8 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now())
   const nbPj = Math.max(1, c.combattants.filter((x) => x.camp === 'pj').length);
   const jalons = av.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons';
   const parPj = jalons ? 0 : Math.floor(total / nbPj);
-  let r: Partie = { ...p, combat: null };
+  // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
+  let r: Partie = { ...p, combat: null, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
   r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${vaincus(c).length} ennemis vaincus, ${total} PX au total${jalons ? ' (non attribués : ce chapitre donne les PX par jalons)' : ''}.`, maintenant);
   if (parPj > 0) r = ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant);
   return r;

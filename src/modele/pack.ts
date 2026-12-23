@@ -125,6 +125,16 @@ export const Objet = z.object({
   description: z.string().default(''),
 });
 
+/** Lieu marqué sur la carte de la région, montré aux joueurs une fois la scène `apres` vidée (ex. combat terminé). */
+export const RepereRegion = z.object({
+  id: z.string(),
+  libelle: z.string(),
+  x: z.number().min(0).max(1), // fraction de la largeur de l'image
+  y: z.number().min(0).max(1), // fraction de la hauteur
+  apres: z.string().optional(), // identifiant de scène ; absent = toujours visible
+});
+export type RepereRegion = z.infer<typeof RepereRegion>;
+
 export const Aventure = z.object({
   format: z.literal(1),
   id: z.string(),
@@ -132,6 +142,7 @@ export const Aventure = z.object({
   sousTitre: z.string().default(''),
   introduction: z.array(Section).default([]),
   carteRegion: z.string().optional(),
+  reperesRegion: z.array(RepereRegion).default([]),
   chapitres: z.array(Chapitre),
   scenes: z.array(Scene),
   cartes: z.array(Carte).default([]),

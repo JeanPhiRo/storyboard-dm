@@ -85,3 +85,19 @@ describe('écran des joueurs', () => {
     expect(JSON.stringify(v)).not.toContain('meunier');
   });
 });
+
+describe('Repères de la carte de la région', () => {
+  const sceneCombat = av.scenes.find((s) => s.creatures.length > 0)!;
+  const avR = { ...av, carteRegion: 'region.jpg', reperesRegion: [{ id: 'r', libelle: 'Embuscade', x: 0.5, y: 0.5, apres: sceneCombat.id }] };
+  const surRegion = (p: Partie): Partie => ({ ...p, ecran: { mode: 'region' } });
+  it('apparaît une fois le combat terminé et disparaît si le combat est relancé', () => {
+    let p = avecGroupe();
+    expect(vueJoueurs(avR, surRegion(p)).reperes).toHaveLength(0);
+    p = { ...p, combat: preparerCombat(avR, p, sceneCombat.id) };
+    p = terminerCombat(avR, p, T);
+    expect(p.scenes[sceneCombat.id].statut).toBe('videe');
+    expect(vueJoueurs(avR, surRegion(p)).reperes.map((r) => r.libelle)).toEqual(['Embuscade']);
+    p = { ...p, scenes: { ...p.scenes, [sceneCombat.id]: { ...p.scenes[sceneCombat.id], statut: 'en-cours' } } };
+    expect(vueJoueurs(avR, surRegion(p)).reperes).toHaveLength(0);
+  });
+});

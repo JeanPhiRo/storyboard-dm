@@ -10,6 +10,7 @@ export interface VueJoueurs {
   surtitre: string;
   titre: string;
   image?: string;
+  reperes: { id: string; libelle: string; x: number; y: number }[];
   carte?: {
     largeur: number;
     hauteur: number;
@@ -25,7 +26,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   const scene = av.scenes.find((s) => s.id === sceneId);
   const chapitre = av.chapitres.find((c) => c.id === scene?.chapitre) ?? av.chapitres[0];
   const surtitre = scene ? chapitre?.titre ?? '' : av.titre;
-  const vue: VueJoueurs = { packId: av.id, mode: p.ecran.mode, surtitre, titre: scene?.groupe ?? scene?.titre ?? av.titre, pions: [] };
+  const vue: VueJoueurs = { packId: av.id, mode: p.ecran.mode, surtitre, titre: scene?.groupe ?? scene?.titre ?? av.titre, pions: [], reperes: [] };
   if (p.ecran.mode === 'illustration') {
     vue.titre = scene?.titre ?? av.titre;
     vue.image = scene?.illustration ?? (sceneId === 'intro' ? chapitre?.illustration : undefined);
@@ -34,6 +35,9 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     vue.titre = 'La région';
     vue.surtitre = av.titre;
     vue.image = av.carteRegion;
+    vue.reperes = av.reperesRegion
+      .filter((r) => !r.apres || p.scenes[r.apres]?.statut === 'videe')
+      .map(({ id, libelle, x, y }) => ({ id, libelle, x, y }));
   }
   if (p.ecran.mode === 'carte') {
     const carte = av.cartes.find((c) => c.id === scene?.carte) ?? av.cartes.find((c) => c.usage === 'zones');
