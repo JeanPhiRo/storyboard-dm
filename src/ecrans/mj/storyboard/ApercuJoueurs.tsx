@@ -10,18 +10,19 @@ import { ouvrirEcranJoueurs } from '../Cadre';
 
 /** L'écran des joueurs en réduction, qui sert aussi de pavé pour le pointeur. */
 export function VueApercu({ grand = false }: { grand?: boolean }) {
-  const { aventure, partie } = useMagasin();
+  const { aventure, partie, pointeurActif } = useMagasin();
   const vue = aventure && partie ? vueJoueurs(aventure, partie) : null;
   const url = useImage(aventure?.id, vue?.image);
   const racine = useRef<HTMLDivElement>(null);
   const [survol, setSurvol] = useState(false);
   if (!vue) return null;
-  const bouger = (e: React.PointerEvent) => { if (racine.current) pointer(versContenu(racine.current, e.clientX, e.clientY)); };
+  const actif = pointeurActif && vue.mode !== 'noir';
+  const bouger = (e: React.PointerEvent) => { if (actif && racine.current) pointer(versContenu(racine.current, e.clientX, e.clientY)); };
   const sortir = () => { setSurvol(false); pointer(null); };
   return (
     <div ref={racine} onPointerEnter={() => setSurvol(true)} onPointerMove={bouger} onPointerLeave={sortir}
-      style={{ aspectRatio: '16 / 10', background: '#000', borderRadius: grand ? 16 : 14, overflow: 'hidden', position: 'relative', cursor: vue.mode === 'noir' ? 'default' : 'crosshair',
-        border: `${grand ? 2 : 1}px solid ${survol && vue.mode !== 'noir' ? 'var(--or)' : 'var(--bordure)'}` }}>
+      style={{ aspectRatio: '16 / 10', background: '#000', borderRadius: grand ? 16 : 14, overflow: 'hidden', position: 'relative', cursor: actif ? 'crosshair' : 'default',
+        border: `${grand ? 2 : 1}px solid ${survol && actif ? 'var(--or)' : 'var(--bordure)'}` }}>
       {vue.mode === 'noir' && <div className="vide petit">Écran noir</div>}
       {(vue.mode === 'illustration' || vue.mode === 'region') && (url
         ? <>
@@ -33,8 +34,19 @@ export function VueApercu({ grand = false }: { grand?: boolean }) {
         ? <CarteZones carte={vue.carte} cadre={cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille pions={vue.pions} label="Aperçu de la carte des joueurs" />
         : <div className="vide petit">Aucune zone révélée.</div>)}
       <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{vue.titre}</div>
-      {survol && vue.mode !== 'noir' && <div style={{ position: 'absolute', right: 10, top: 8, fontSize: 12, color: 'var(--or)', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>Les joueurs voient ton pointeur</div>}
+      {survol && actif && <div style={{ position: 'absolute', right: 10, top: 8, fontSize: 12, color: 'var(--or)', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>Les joueurs voient ton pointeur</div>}
     </div>
+  );
+}
+
+/** Case qui autorise le pointeur sur l'écran des joueurs. */
+function CasePointeur() {
+  const { pointeurActif, activerPointeur } = useMagasin();
+  return (
+    <label className="coche">
+      <input type="checkbox" checked={pointeurActif} onChange={(e) => activerPointeur(e.target.checked)} />
+      <span className="petit">Montrer mon pointeur aux joueurs</span>
+    </label>
   );
 }
 
@@ -46,7 +58,7 @@ export function ApercuJoueurs() {
         <button className="btn petit" onClick={ouvrirGrand}>Agrandir</button>
         <button className="btn petit" onClick={ouvrirEcranJoueurs}>Ouvrir</button></div>
       <VueApercu />
-      <span className="petit doux">Survole l’aperçu pour montrer un endroit aux joueurs.</span>
+      <CasePointeur />
     </section>
   );
 }
@@ -61,7 +73,8 @@ export function GrandApercu() {
       style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
       <div style={{ width: 'min(100%, calc((100vh - 120px) * 1.6))', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="ligne"><h2 className="t" style={{ flex: 1 }}>Écran joueurs</h2>
-          <span className="petit doux">Survole pour pointer · Échap pour fermer</span>
+          <CasePointeur />
+          <span className="petit doux">Échap pour fermer</span>
           <button className="btn petit" onClick={fermerApercu}>Fermer</button></div>
         <VueApercu grand />
       </div>

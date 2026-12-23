@@ -21,6 +21,9 @@ interface Etat {
   partie: Partie | null;
   page: Page;
   apercu: boolean;
+  /** Le pointeur n'est montré aux joueurs que si le MJ l'a activé (décoché à chaque ouverture). */
+  pointeurActif: boolean;
+  activerPointeur(actif: boolean): void;
   ouvrirApercu(): void;
   fermerApercu(): void;
   pnjSel?: string;
@@ -61,6 +64,8 @@ function diffuser(av: Aventure | null, p: Partie | null) {
 export const useMagasin = create<Etat>((set, get) => ({
   pret: false,
   apercu: false,
+  pointeurActif: false,
+  activerPointeur: (actif) => { if (!actif) pointer(null); set({ pointeurActif: actif }); },
   ouvrirApercu: () => set({ apercu: true }),
   fermerApercu: () => { pointer(null); set({ apercu: false }); },
   erreur: null,

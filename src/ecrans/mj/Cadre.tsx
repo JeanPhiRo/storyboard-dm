@@ -45,7 +45,7 @@ export function Cadre() {
               onClick={() => maj((_, p) => ({ ...p, ecran: { mode: m, scene: p.sceneCourante } }))}>{l}</button>
           ))}
         </div>
-        <button className="btn petit" onClick={ouvrirApercu} title="Voir l’écran joueurs en grand et y pointer avec la souris">Pointer</button>
+        <button className="btn petit" onClick={ouvrirApercu} title="Voir l’écran joueurs en grand (et y pointer si la case est cochée)">Aperçu</button>
         <button className="btn petit" onClick={ouvrirEcranJoueurs}>Ouvrir l’écran joueurs</button>
         <button className="btn petit" onClick={exporter} title="Télécharger une sauvegarde de la partie">Exporter</button>
       </header>
