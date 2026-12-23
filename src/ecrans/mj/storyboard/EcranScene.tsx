@@ -10,11 +10,14 @@ import {
 import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { ApercuJoueurs } from './ApercuJoueurs';
+import { jouerMusique, useMusiques } from '../../../etat/musiques';
+import type { TypeMusique } from '../../../modele/partie';
 
 const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-cours', 'En cours'], ['videe', 'Vidée']];
 
 export function EcranScene() {
   const { aventure, partie, maj, aller } = useMagasin();
+  const musiques = useMusiques((s) => s.musiques);
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const fond = useImage(aventure?.id, carte?.imageMJ);
@@ -32,8 +35,12 @@ export function EcranScene() {
       const p2 = changerStatutScene(revelerScene(p, scene.id, true), scene.id, 'en-cours');
       return { ...p2, combat: preparerCombat(av, p2, scene.id), ecran: { mode: scene.carte ? 'carte' : p2.ecran.mode, scene: scene.id } };
     });
+    jouerMusique(partie?.musiques?.[scene.id]?.combat);
     aller('combat');
   };
+  const choixMusique = partie.musiques?.[scene.id] ?? {};
+  const associer = (t: TypeMusique, id: string) =>
+    maj((_, p) => ({ ...p, musiques: { ...p.musiques, [scene.id]: { ...p.musiques?.[scene.id], [t]: id || undefined } } }));
 
   return (
     <>
@@ -114,6 +121,23 @@ export function EcranScene() {
             </div>
           </section>
         )}
+        <section className="carte">
+          <div className="ligne"><h2 className="t" style={{ flex: 1 }}>Musique</h2>
+            <button className="btn petit" onClick={() => aller('musique')}>Bibliothèque</button></div>
+          {musiques.length === 0
+            ? <span className="doux petit">Ajoute d’abord des morceaux dans la bibliothèque musicale.</span>
+            : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
+              <div key={t} className="ligne">
+                <span className="lab" style={{ width: 80 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
+                <select className="champ" style={{ flex: 1, minHeight: 36 }} value={choixMusique[t] ?? ''} onChange={(e) => associer(t, e.target.value)} aria-label={`Musique ${t}`}>
+                  <option value="">Aucune</option>
+                  {musiques.filter((m) => m.type === t).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
+                </select>
+                <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])}>▶ Jouer</button>
+              </div>
+            ))}
+          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat démarre toute seule au lancement du combat.</span>}
+        </section>
         <section className="carte">
           <h2 className="t">Mes notes</h2>
           <textarea className="champ" value={partie.notes[scene.id] ?? ''} placeholder="Ce qui s’est passé ici, idées, rappels…"

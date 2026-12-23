@@ -8,6 +8,8 @@ import {
 } from '../../../services/combat';
 import { changerStatutScene, revelerScene } from '../../../services/partie';
 import { ProfilMonstre } from '../bestiaire/EcranBestiaire';
+import { jouerMusique } from '../../../etat/musiques';
+import { audio } from '../../../services/audio';
 
 const COULEUR = { pj: 'var(--soin)', monstre: 'var(--danger)', pnj: 'var(--alerte)' };
 
@@ -58,7 +60,7 @@ export function EcranCombat() {
           <div className="lab">Combat · {scene?.groupe ? `${scene.groupe} · ` : ''}{scene?.numero !== undefined ? `zone ${scene.numero}` : scene?.titre}</div>
           <h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif?.nom ?? '—'}</h1>
         </div>
-        <button className="btn" onClick={() => { const jalons = aventure.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons'; if (confirm(jalons ? 'Terminer le combat ? Dans ce chapitre, les PX se donnent aux jalons de l’histoire (événements clefs).' : `Terminer le combat ? ${pxDuCombat(aventure, combat)} PX seront partagés entre les personnages.`)) { maj((av, p) => terminerCombat(av, p)); aller('storyboard'); } }}>Terminer le combat</button>
+        <button className="btn" onClick={() => { const jalons = aventure.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons'; if (confirm(jalons ? 'Terminer le combat ? Dans ce chapitre, les PX se donnent aux jalons de l’histoire (événements clefs).' : `Terminer le combat ? ${pxDuCombat(aventure, combat)} PX seront partagés entre les personnages.`)) { const ambiance = scene && partie.musiques?.[scene.id]?.ambiance; if (ambiance) jouerMusique(ambiance); else void audio.pause(); maj((av, p) => terminerCombat(av, p)); aller('storyboard'); } }}>Terminer le combat</button>
         <button className="btn or grand" onClick={() => { majC(tourSuivant); setSel(null); }}>Tour suivant</button>
       </div>
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>

@@ -1,13 +1,14 @@
 // Couche Données : lecture et écriture dans IndexedDB (une base par magasin).
 import { createStore, del, entries, get, keys, set, delMany, setMany } from 'idb-keyval';
 import type { Aventure } from '../modele/pack';
-import type { Joueur, Partie } from '../modele/partie';
+import type { Joueur, Musique, Partie } from '../modele/partie';
 
 const packs = createStore('sbdm-packs', 'packs');
 const images = createStore('sbdm-images', 'images');
 const joueurs = createStore('sbdm-joueurs', 'joueurs');
 const parties = createStore('sbdm-parties', 'parties');
 const reglages = createStore('sbdm-reglages', 'reglages');
+const musiques = createStore('sbdm-musiques', 'musiques');
 
 export const depotPacks = {
   lire: (id: string) => get<Aventure>(id, packs),
@@ -40,4 +41,11 @@ export const depotParties = {
 export const depotReglages = {
   lire: <T>(cle: string) => get<T>(cle, reglages),
   ecrire: (cle: string, v: unknown) => set(cle, v, reglages),
+};
+
+// Bibliothèque musicale du MJ : fichiers audio ajoutés depuis son ordinateur, jamais dans un pack.
+export const depotMusiques = {
+  toutes: async () => (await entries<string, Musique>(musiques)).map(([, v]) => v),
+  ecrire: (m: Musique) => set(m.id, m, musiques),
+  supprimer: (id: string) => del(id, musiques),
 };

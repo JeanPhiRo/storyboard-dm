@@ -8,7 +8,7 @@ import { creerPartie } from '../services/partie';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger } from '../services/import-export';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
 
-export type Page = 'accueil' | 'storyboard' | 'pnj' | 'quetes' | 'bestiaire' | 'combat' | 'journal' | 'joueurs';
+export type Page = 'accueil' | 'storyboard' | 'pnj' | 'quetes' | 'bestiaire' | 'combat' | 'journal' | 'joueurs' | 'musique';
 
 interface Etat {
   pret: boolean;

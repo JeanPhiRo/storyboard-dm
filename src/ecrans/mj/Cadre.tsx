@@ -10,10 +10,12 @@ import { EcranBestiaire } from './bestiaire/EcranBestiaire';
 import { EcranCombat } from './combat/EcranCombat';
 import { EcranJournal } from './journal/EcranJournal';
 import { EcranJoueursMJ } from './joueurs/EcranJoueursMJ';
+import { EcranMusique } from './musique/EcranMusique';
+import { Lecteur } from './musique/Lecteur';
 
 const PAGES: [Page, string][] = [
   ['storyboard', 'Storyboard'], ['pnj', 'PNJ'], ['quetes', 'Quêtes et événements'], ['bestiaire', 'Bestiaire'],
-  ['combat', 'Combat'], ['journal', 'Journal'], ['joueurs', 'Joueurs'],
+  ['combat', 'Combat'], ['journal', 'Journal'], ['joueurs', 'Joueurs'], ['musique', 'Musique'],
 ];
 
 const MODES: [ModeEcran, string][] = [['noir', 'Noir'], ['illustration', 'Illustration'], ['region', 'Région'], ['carte', 'Carte']];
@@ -52,6 +54,7 @@ export function Cadre() {
               {libelle}{id === 'combat' && partie.combat && <span className="pastille" style={{ color: 'var(--danger)' }}>en cours</span>}
             </button>
           ))}
+          <Lecteur />
           <div className="separateur" />
           <ArbreScenes />
         </nav>
@@ -62,6 +65,7 @@ export function Cadre() {
         {page === 'combat' && <EcranCombat />}
         {page === 'journal' && <EcranJournal />}
         {page === 'joueurs' && <EcranJoueursMJ />}
+        {page === 'musique' && <EcranMusique />}
       </div>
     </div>
   );

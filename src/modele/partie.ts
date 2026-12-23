@@ -93,7 +93,19 @@ export interface Partie {
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
   notes: Record<string, string>;
+  // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
+  musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;
   ecran: { mode: ModeEcran; scene?: string };
   sceneCourante: string;
+}
+
+export type TypeMusique = 'ambiance' | 'combat';
+
+export interface Musique {
+  id: string;
+  titre: string;
+  type: TypeMusique;
+  credit: string;
+  fichier: Blob;
 }
