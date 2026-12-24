@@ -7,7 +7,6 @@ import { vueJoueurs } from '../../../services/diffusion';
 import { versContenu } from '../../../services/pointeur';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { ImageReperes } from '../../../composants/ImageReperes';
-import { ouvrirEcranJoueurs } from '../Cadre';
 
 /** L'écran des joueurs en réduction, qui sert aussi de pavé pour le pointeur. */
 export function VueApercu({ grand = false }: { grand?: boolean }) {
@@ -17,7 +16,8 @@ export function VueApercu({ grand = false }: { grand?: boolean }) {
   const racine = useRef<HTMLDivElement>(null);
   const [survol, setSurvol] = useState(false);
   if (!vue) return null;
-  const actif = pointeurActif && vue.mode !== 'noir';
+  // Le pointeur ne part vers les joueurs que depuis le grand aperçu, case cochée.
+  const actif = grand && pointeurActif && vue.mode !== 'noir';
   const bouger = (e: React.PointerEvent) => { if (actif && racine.current) pointer(versContenu(racine.current, e.clientX, e.clientY)); };
   const sortir = () => { setSurvol(false); pointer(null); };
   return (
@@ -54,30 +54,32 @@ function CasePointeur() {
 }
 
 export function ApercuJoueurs() {
-  const ouvrirGrand = useMagasin((s) => s.ouvrirApercu);
   return (
     <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <div className="ligne"><h2 className="t">Écran joueurs</h2><span className="espace" />
-        <button className="btn petit" onClick={ouvrirGrand}>Agrandir</button>
-        <button className="btn petit" onClick={ouvrirEcranJoueurs}>Ouvrir</button></div>
+      <h2 className="t">Écran joueurs</h2>
       <VueApercu />
-      <CasePointeur />
     </section>
   );
 }
 
 /** Grand aperçu par-dessus l'écran du MJ, pour pointer avec précision. */
 export function GrandApercu() {
-  const { apercu, fermerApercu } = useMagasin();
+  const { apercu, fermerApercu, pointeurActif, activerPointeur } = useMagasin();
   if (!apercu) return null;
   return (
-    <div role="dialog" aria-label="Aperçu de l’écran joueurs" onKeyDown={(e) => e.key === 'Escape' && fermerApercu()} tabIndex={-1}
+    <div role="dialog" aria-label="Aperçu de l’écran joueurs" tabIndex={-1}
+      onKeyDownCapture={(e) => {
+        if (e.key === 'Escape') fermerApercu();
+        // Barre d'espace : coche ou décoche le pointeur, une seule fois, sans activer le bouton ou la case qui a le focus.
+        if (e.key === ' ' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) activerPointeur(!pointeurActif); }
+      }}
+      onKeyUpCapture={(e) => { if (e.key === ' ' || e.code === 'Space') e.preventDefault(); }}
       ref={(el) => el?.focus()} onClick={(e) => { if (e.target === e.currentTarget) fermerApercu(); }}
       style={{ position: 'fixed', inset: 0, zIndex: 50, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32 }}>
       <div style={{ width: 'min(100%, calc((100vh - 120px) * 1.6))', display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="ligne"><h2 className="t" style={{ flex: 1 }}>Écran joueurs</h2>
           <CasePointeur />
-          <span className="petit doux">Échap pour fermer</span>
+          <span className="petit doux">Espace : pointeur oui/non · Échap : fermer</span>
           <button className="btn petit" onClick={fermerApercu}>Fermer</button></div>
         <VueApercu grand />
       </div>

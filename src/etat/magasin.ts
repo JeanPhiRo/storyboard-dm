@@ -49,13 +49,8 @@ let minuterie: ReturnType<typeof setTimeout> | undefined;
 const canal = typeof BroadcastChannel !== 'undefined' ? canalMJ() : null;
 let derniereVue = '';
 
-/** Envoie le pointeur du MJ à l'écran des joueurs (au plus une fois par image affichée). */
-let pointeurEnAttente: Pointeur | undefined;
-export function pointer(p: Pointeur) {
-  if (!canal) return;
-  if (pointeurEnAttente === undefined) requestAnimationFrame(() => { canal.pointeur(pointeurEnAttente ?? null); pointeurEnAttente = undefined; });
-  pointeurEnAttente = p;
-}
+/** Envoie le pointeur du MJ à l'écran des joueurs (message très léger : envoyé à chaque mouvement). */
+export function pointer(p: Pointeur) { canal?.pointeur(p); }
 
 function diffuser(av: Aventure | null, p: Partie | null) {
   if (!canal || !av || !p) return;
