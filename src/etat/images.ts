@@ -9,6 +9,8 @@ export function urlImage(cle: string): Promise<string | undefined> {
   if (!p) {
     p = depotImages.lire(cle).then((b) => (b ? URL.createObjectURL(b) : undefined));
     cache.set(cle, p);
+    // Image absente : on ne retient pas l'échec, elle peut arriver avec le prochain import.
+    void p.then((u) => { if (!u && cache.get(cle) === p) cache.delete(cle); });
   }
   return p;
 }

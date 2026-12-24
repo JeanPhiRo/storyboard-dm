@@ -122,6 +122,7 @@ export const useMagasin = create<Etat>((set, get) => ({
       await depotImages.ecrireTout(images);
       await depotPacks.ecrire(aventure);
       oublierImages(aventure.id);
+      canal?.images(aventure.id);
       const aventures = [...get().aventures.filter((a) => a.id !== aventure.id), aventure];
       set({ aventures, aventure: get().aventure?.id === aventure.id ? aventure : get().aventure });
     } catch (e) {
