@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { ajouterCreature, armeDe, commencerCombat, effetCache, fixerInitiative, majCombattant, modifierPv, preparerCombat, retirerCombattant, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { ajouterCreature, armeDe, commencerCombat, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, preparerCombat, reporterDansFiche, retirerCombattant, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import type { Partie } from '../../src/modele/partie';
 
@@ -86,16 +86,19 @@ describe('déroulement du combat', () => {
     expect(c.combattants[c.actif].id).toBe('c-a');
     expect(c.combattants[0].cible).toBeUndefined();
   });
-  it('garde la cible d’un tour à l’autre, sinon vise celui qui l’attaque', () => {
+  it('ne choisit jamais de cible à la place du MJ, garde la sienne et oublie une cible vaincue', () => {
     let c = debut();
     const [, m1, m2] = c.combattants;
+    c = majCombattant(c, m2.id, { cible: 'c-a' });
     c = majCombattant(c, 'c-a', { cible: m1.id });
     c = tourSuivant(c);
-    expect(c.combattants[c.actif]).toMatchObject({ id: m1.id, cible: 'c-a' });
-    c = majCombattant(c, m2.id, { cible: 'c-a' });
+    expect(c.combattants[c.actif].cible).toBeUndefined();
+    const tourDeA = () => { do c = tourSuivant(c); while (c.combattants[c.actif].id !== 'c-a'); };
+    tourDeA();
+    expect(c.combattants[c.actif].cible).toBe(m1.id);
     c = modifierPv(c, m1.id, -99);
-    while (c.combattants[c.actif].id !== 'c-a') c = tourSuivant(c);
-    expect(c.combattants[c.actif].cible).toBe(m2.id);
+    tourDeA();
+    expect(c.combattants[c.actif].cible).toBeUndefined();
   });
   it('garde le tour en cours quand la liste change', () => {
     let c = tourSuivant(debut());
@@ -108,29 +111,49 @@ describe('déroulement du combat', () => {
     c = fixerInitiative(c, 'c-b', 25);
     expect(c.combattants[c.actif].id).toBe(joue);
   });
-  it('conserve les PV des personnages pour le combat suivant', () => {
+  it('repart des PV et de la CA de la fiche, sauf si le MJ les y reporte', () => {
     const p = avecGroupe();
     const fin = terminerCombat(av, { ...p, combat: modifierPv(debut(), 'c-a', -4) }, T);
-    expect(fin.personnages.map((x) => x.pv)).toEqual([6, undefined]);
-    const suite = preparerCombat(av, fin, 's2', () => 10);
-    expect(suite.combattants.find((x) => x.id === 'c-a')).toMatchObject({ pv: 6, pvMax: 10 });
+    expect(preparerCombat(av, fin, 's2').combattants.find((x) => x.id === 'c-a')).toMatchObject({ pv: 10, pvMax: 10, ca: 14 });
+    let c = fixerPvDepart(av, p, preparerCombat(av, p, 's2'), 'c-a', 7);
+    expect(c.combattants.find((x) => x.id === 'c-a')).toMatchObject({ pv: 7, pvMax: 10 });
+    c = majCombattant(fixerPvDepart(av, p, c, 'c-a', 15), 'c-a', { ca: 17 });
+    expect(c.combattants.find((x) => x.id === 'c-a')).toMatchObject({ pv: 15, pvMax: 15 });
+    const r = reporterDansFiche({ ...p, combat: c }, 'c-a', 15);
+    expect(r.personnages.map((x) => [x.pvMax, x.ca])).toEqual([[15, 17], [12, 16]]);
+  });
+  it('ouvre une partie qui contient encore les PV et l’arme d’un personnage', () => {
+    const p = avecGroupe();
+    const ancienne = { ...p, personnages: p.personnages.map((x) => ({ ...x, pv: 3, arme: { nom: 'Hache', toucher: '+5', degats: '1d8' } })) };
+    const pj = preparerCombat(av, ancienne, 's2').combattants.find((x) => x.id === 'c-a')!;
+    expect(pj.pv).toBe(10);
+    expect(armeDe(av, pj)).toBeUndefined();
+  });
+  it('place les créatures dans la zone, cachées, chacune sur sa case', () => {
+    const c = preparerCombat(av, avecGroupe(), 's2');
+    expect(c.combattants.filter((x) => x.camp !== 'pj').every((x) => x.cache)).toBe(true);
+    expect(c.combattants.every((x) => x.x > 100 && x.x < 200 && x.y > 0 && x.y < 120)).toBe(true);
+    expect(new Set(c.combattants.map((x) => `${x.x},${x.y}`)).size).toBe(c.combattants.length);
+  });
+  it('suit les positions et les armes du pack', () => {
+    const scenes = av.scenes.map((s) => (s.id !== 's2' ? s : {
+      ...s, positionsGroupe: [[10, 110]] as [number, number][],
+      creatures: s.creatures.map((cr) => ({ ...cr, positions: [[30, 30], [50, 30]] as [number, number][], armes: ['X', 'Y'] })),
+    }));
+    const c = preparerCombat({ ...av, scenes }, avecGroupe(), 's2');
+    const m = c.combattants.filter((x) => x.camp === 'monstre');
+    expect(m.slice(0, 2).map((x) => [x.x, x.y, x.arme])).toEqual([[30, 30, 'X'], [50, 30, 'Y']]);
+    expect(c.combattants.find((x) => x.id === 'c-a')).toMatchObject({ x: 10, y: 110 });
   });
   it('calcule le résultat à faire au d20 et l’effet d’un combattant caché', () => {
     expect(seuilPourToucher('+4', 18)).toBe(14);
     expect(seuilPourToucher('5', 5)).toBe(2);
     expect(seuilPourToucher('−1', 25)).toBe(20);
     expect(seuilPourToucher('', 15)).toBeUndefined();
-    const [a, b] = debut().combattants;
+    const [a, b] = debut().combattants.map((x) => ({ ...x, cache: false }));
     expect(effetCache({ ...a, cache: true }, b)).toContain('Avantage');
     expect(effetCache(a, { ...b, cache: true })).toContain('Désavantage');
     expect(effetCache({ ...a, cache: true }, { ...b, cache: true })).toBeUndefined();
-  });
-  it('prend l’arme notée dans la fiche du personnage', () => {
-    const p = avecGroupe();
-    const [a] = debut().combattants;
-    expect(armeDe(av, p, a)).toBeUndefined();
-    p.personnages[0] = { ...p.personnages[0], arme: { nom: 'Hache', toucher: '+5', degats: '1d8+3' } };
-    expect(armeDe(av, p, a)).toMatchObject({ nom: 'Hache', toucher: '+5' });
   });
 });
 
@@ -141,12 +164,26 @@ describe('écran des joueurs', () => {
     const prepa = preparerCombat(av, p, 's2', () => 10);
     expect(vueJoueurs(av, { ...p, combat: prepa }).pions).toHaveLength(0); // rien ne se dévoile pendant la préparation
     const c = commencerCombat(prepa);
+    expect(vueJoueurs(av, { ...p, combat: c }).pions.every((x) => x.camp === 'pj')).toBe(true); // créatures cachées par défaut
+    c.combattants.forEach((x) => { x.cache = false; });
     c.combattants[0].cache = true;
     c.combattants.find((x) => x.camp === 'pj')!.cache = true; // caché pour les monstres, pas pour ses joueurs
     const v = vueJoueurs(av, { ...p, combat: c });
     expect(v.carte?.zones.map((z) => z.id)).toEqual(['s1']);
     expect(v.pions).toHaveLength(c.combattants.length - 1);
     expect(JSON.stringify(v)).not.toContain('meunier');
+  });
+});
+
+describe('carte en image', () => {
+  it('n’envoie l’image aux joueurs qu’une fois la scène révélée', () => {
+    const avI = { ...av, cartes: [...av.cartes, { ...av.cartes[0], id: 'route', image: 'route.jpg', imageMJ: 'secret.jpg' }],
+      scenes: av.scenes.map((s) => (s.id === 's2' ? { ...s, carte: 'route', zone: undefined } : s)) };
+    const p: Partie = { ...avecGroupe(), ecran: { mode: 'carte', scene: 's2' } };
+    expect(vueJoueurs(avI, p).image).toBeUndefined();
+    const v = vueJoueurs(avI, { ...p, scenes: { ...p.scenes, s2: { statut: 'en-cours', revelee: true } } });
+    expect(v.image).toBe('route.jpg');
+    expect(JSON.stringify(v)).not.toContain('secret');
   });
 });
 

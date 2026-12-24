@@ -47,7 +47,14 @@ export const Scene = z.looseObject({
   titre: z.string(),
   encadres: z.array(z.string()).default([]),
   notes: z.string().default(''),
-  creatures: z.array(z.looseObject({ monstre: z.string(), nombre: z.number(), note: z.string().optional() })).default([]),
+  creatures: z.array(z.looseObject({
+    monstre: z.string(), nombre: z.number(), note: z.string().optional(),
+    // Une position (centre d'une case, dans le repère de la carte) et une arme par créature, dans l'ordre.
+    positions: z.array(point).optional(), armes: z.array(z.string()).optional(),
+  })).default([]),
+  // Départ des personnages (dans l'ordre) et des PNJ (par identifiant). Sans position, l'app les place elle-même.
+  positionsGroupe: z.array(point).optional(),
+  positionsPnj: z.record(z.string(), point).optional(),
   pnj: z.array(z.string()).default([]),
   dialogues: z.array(z.looseObject({ pnj: z.string(), texte: z.string(), quand: z.string().optional() })).default([]),
   tresors: z.array(z.string()).default([]),
@@ -64,6 +71,7 @@ export const Carte = z.looseObject({
   usage: z.enum(['region', 'zones']),
   largeur: z.number(),
   hauteur: z.number(),
+  // « image » se montre telle quelle aux joueurs, grille comprise ; « imageMJ » reste réservée au MJ.
   image: z.string().optional(),
   imageMJ: z.string().optional(),
   caseMetres: z.number().default(1.5),

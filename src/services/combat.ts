@@ -22,18 +22,60 @@ export function trier(c: Combattant[]): Combattant[] {
   return [...c].sort((a, b) => b.init - a.init || a.nom.localeCompare(b.nom));
 }
 
+function dansZone([x, y]: Point, zone: Point[]): boolean {
+  let dedans = false;
+  for (let i = 0, j = zone.length - 1; i < zone.length; j = i++) {
+    const [xi, yi] = zone[i], [xj, yj] = zone[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dedans = !dedans;
+  }
+  return dedans;
+}
+
+/** Une position du pack est prise telle quelle ; une position calculée va sur la case libre la plus proche dans la zone. */
+function placeur(zone: Point[] | undefined, pas: number) {
+  const cases: Point[] = [];
+  if (zone && zone.length > 2) {
+    const xs = zone.map((q) => q[0]), ys = zone.map((q) => q[1]);
+    for (let i = Math.floor(Math.min(...xs) / pas); i <= Math.max(...xs) / pas; i++) {
+      for (let j = Math.floor(Math.min(...ys) / pas); j <= Math.max(...ys) / pas; j++) {
+        const c: Point = [(i + 0.5) * pas, (j + 0.5) * pas];
+        if (dansZone(c, zone)) cases.push(c);
+      }
+    }
+  }
+  const prises = new Set<string>();
+  return (voulue: Point, duPack: boolean): { x: number; y: number } => {
+    let choix = voulue;
+    if (!duPack) {
+      const d = (c: Point) => Math.hypot(c[0] - voulue[0], c[1] - voulue[1]);
+      const libres = cases.filter((c) => !prises.has(c.join()));
+      if (libres.length > 0) choix = libres.reduce((a, b) => (d(b) < d(a) ? b : a));
+    }
+    prises.add(choix.join());
+    return { x: choix[0], y: choix[1] };
+  };
+}
+
 // Prépare un combat pour une scène : les personnages présents et les créatures prévues par le pack.
+// Tout est prêt sans saisie côté créatures : initiative tirée, arme choisie, placées sur la carte et cachées aux joueurs.
 export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = () => 1 + Math.floor(Math.random() * 20)): Combat {
   const scene = av.scenes.find((s) => s.id === sceneId);
   const carte = av.cartes.find((c) => c.id === scene?.carte);
   const pas = carte?.taillecase ?? 20;
   const [cx, cy] = centre(scene?.zone);
   const presents = seanceCourante(p).presents;
+  const placer = placeur(scene?.zone, pas);
   const persos = p.personnages.filter((x) => presents.length === 0 || presents.includes(x.id));
+  const groupe = scene?.positionsGroupe ?? [];
+  const departPj = (i: number): Point => {
+    if (groupe[i]) return groupe[i];
+    const dernier = groupe[groupe.length - 1];
+    return dernier ? [dernier[0] + (i - groupe.length + 1) * pas, dernier[1]] : [cx + (i - (persos.length - 1) / 2) * pas, cy + pas * 2];
+  };
   const liste: Combattant[] = persos.map((pj, i) => ({
     id: `c-${pj.id}`, nom: pj.nom, court: initiales(pj.nom), camp: 'pj', ref: pj.id,
-    init: 0, pv: Math.min(pj.pv ?? pj.pvMax, pj.pvMax), pvMax: pj.pvMax, ca: pj.ca, etats: [], cache: false,
-    x: cx + (i - (persos.length - 1) / 2) * pas, y: cy + pas * 2,
+    init: 0, pv: pj.pvMax, pvMax: pj.pvMax, ca: pj.ca, etats: [], cache: false,
+    ...placer(departPj(i), !!groupe[i]),
   }));
   let n = 0;
   const total = scene?.creatures.reduce((t, cr) => t + cr.nombre, 0) ?? 0;
@@ -46,8 +88,8 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
       const nom = cr.nombre > 1 ? `${m.nom} ${k + 1}` : m.nom;
       liste.push({
         id: `c-${m.id}-${n}`, nom, court: cr.nombre > 1 ? `${m.nom[0]}${k + 1}` : initiales(m.nom), camp: 'monstre', ref: m.id,
-        init, pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: false,
-        x: cx + (n - (total + 1) / 2) * pas, y: cy - pas * (1 + (n % 2)),
+        init, pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: true, arme: cr.armes?.[k],
+        ...placer(cr.positions?.[k] ?? [cx + (n - (total + 1) / 2) * pas, cy - pas * (1 + (n % 2))], !!cr.positions?.[k]),
       });
     }
   });
@@ -59,7 +101,7 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
     liste.push({
       id: `c-${pnj.id}`, nom: pnj.nom, court: initiales(pnj.nom), camp: allie && !prof ? 'pnj' : 'monstre', ref: pnj.id,
       init: prof ? d20() + Math.floor((prof.carac[1] - 10) / 2) : 0, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof?.ca ?? 10,
-      etats: [], cache: false, x: cx + pas * (3 + k * 2), y: cy - pas * 3,
+      etats: [], cache: true, ...placer(scene.positionsPnj?.[id] ?? [cx + pas * (3 + k * 2), cy - pas * 3], !!scene.positionsPnj?.[id]),
     });
   });
   return { scene: sceneId, preparation: true, round: 1, actif: 0, combattants: trier(liste) };
@@ -98,7 +140,7 @@ export function tourSuivant(c: Combat): Combat {
     const x = c.combattants[actif];
     if (x.pv > 0 || x.camp === 'pj') break;
   }
-  return viser({ ...c, actif, round });
+  return oublierCible({ ...c, actif, round });
 }
 
 /** Les monstres d'un côté, les personnages et leurs alliés de l'autre. */
@@ -106,14 +148,31 @@ export function adversaires(a: Combattant, b: Combattant): boolean {
   return (a.camp === 'monstre') !== (b.camp === 'monstre');
 }
 
-/** Au début d'un tour : garde la cible précédente si elle est debout, sinon vise un adversaire qui l'attaque, ou le dernier debout. */
-function viser(c: Combat): Combat {
+/** Au début d'un tour, une cible à terre est oubliée. La suivante est toujours choisie par le MJ. */
+function oublierCible(c: Combat): Combat {
   const moi = c.combattants[c.actif];
-  if (!moi) return c;
-  const debout = c.combattants.filter((x) => x.pv > 0 && adversaires(moi, x));
-  if (debout.some((x) => x.id === moi.cible)) return c;
-  const cible = debout.find((x) => x.cible === moi.id) ?? (debout.length === 1 ? debout[0] : undefined);
-  return majCombattant(c, moi.id, { cible: cible?.id });
+  const cible = c.combattants.find((x) => x.id === moi?.cible);
+  return moi?.cible && !(cible && cible.pv > 0) ? majCombattant(c, moi.id, { cible: undefined }) : c;
+}
+
+/** PV saisis à la préparation : au-dessus du maximum habituel, ils deviennent le maximum de ce combat. */
+export function fixerPvDepart(av: Aventure, p: Partie, c: Combat, id: string, pv: number): Combat {
+  const x = c.combattants.find((k) => k.id === id);
+  if (!x) return c;
+  const habituel = x.camp === 'pj' ? p.personnages.find((k) => k.id === x.ref)?.pvMax
+    : Math.max(profilDe(av, x)?.pv ?? 0, av.pnj.find((k) => k.id === x.ref)?.pv ?? 0);
+  return majCombattant(c, id, { pv, pvMax: Math.max(habituel ?? 0, pv, 1) });
+}
+
+/** Reporte dans la fiche du personnage les PV et la CA de ce combat : ils deviennent ses valeurs par défaut. */
+export function reporterDansFiche(p: Partie, id: string, pvMax: number): Partie {
+  const x = p.combat?.combattants.find((k) => k.id === id && k.camp === 'pj');
+  if (!p.combat || !x || pvMax < 1) return p;
+  return {
+    ...p,
+    personnages: p.personnages.map((pj) => (pj.id === x.ref ? { ...pj, pvMax, ca: x.ca } : pj)),
+    combat: majCombattant(p.combat, id, { pvMax, pv: Math.min(x.pv, pvMax) }),
+  };
 }
 
 /** Fin de la préparation : tri par initiative et premier tour. */
@@ -122,7 +181,7 @@ export function commencerCombat(c: Combat): Combat {
   const combattants = trier(c.combattants);
   // Le premier à jouer est le premier encore debout (un personnage à 0 PV garde son tour).
   const actif = Math.max(0, combattants.findIndex((x) => x.pv > 0 || x.camp === 'pj'));
-  return viser({ ...reste, combattants, round: 1, actif });
+  return oublierCible({ ...reste, combattants, round: 1, actif });
 }
 
 /** Change la liste sans changer celui dont c'est le tour. */
@@ -135,17 +194,17 @@ export function retirerCombattant(c: Combat, id: string): Combat {
   const reste = c.combattants.filter((x) => x.id !== id).map((x) => (x.cible === id ? { ...x, cible: undefined } : x));
   const actifRetire = c.combattants[c.actif]?.id === id;
   const r = remplacerListe(c, reste);
-  return actifRetire ? viser(r) : r;
+  return actifRetire ? oublierCible(r) : r;
 }
 
 /** Renfort : même initiative que les créatures du même type déjà présentes, sinon un nouveau jet. */
 export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1 + Math.floor(Math.random() * 20)): Combat {
   const memes = c.combattants.filter((x) => x.ref === m.id);
   const numero = Math.max(memes.length, ...memes.map((x) => parseInt(/(\d+)$/.exec(x.nom)?.[1] ?? '0', 10))) + 1;
-  const repere = c.combattants[0];
+  const repere = memes[0] ?? c.combattants[0];
   const x: Combattant = {
     id, nom: `${m.nom} ${numero}`, court: `${m.nom[0]}${numero}`, camp: 'monstre', ref: m.id,
-    init: memes[0]?.init ?? d20() + Math.floor((m.carac[1] - 10) / 2), pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: false,
+    init: memes[0]?.init ?? d20() + Math.floor((m.carac[1] - 10) / 2), pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: true,
     x: (repere?.x ?? 100) + 20, y: (repere?.y ?? 100) - 40,
   };
   return remplacerListe(c, trier([...c.combattants, x]));
@@ -159,16 +218,13 @@ export function profilDe(av: Aventure, c: Combattant): Monstre | undefined {
   return c.camp === 'pj' ? undefined : av.monstres.find((m) => m.id === ref);
 }
 
-export function attaquesDe(av: Aventure, p: Partie, c: Combattant): AttaqueCombat[] {
-  if (c.camp === 'pj') {
-    const arme = p.personnages.find((x) => x.id === c.ref)?.arme;
-    return arme?.nom ? [{ nom: arme.nom, toucher: arme.toucher, degats: arme.degats, detail: '', portee: '' }] : [];
-  }
+/** Attaques d'une créature. Les joueurs gèrent les leurs : l'app n'en sait rien. */
+export function attaquesDe(av: Aventure, c: Combattant): AttaqueCombat[] {
   return (profilDe(av, c)?.actions ?? []).flatMap((a) => (a.attaque ? [{ nom: a.nom, toucher: a.attaque.toucher, degats: a.attaque.degats, detail: a.attaque.detail, portee: a.attaque.portee }] : []));
 }
 
-export function armeDe(av: Aventure, p: Partie, c: Combattant): AttaqueCombat | undefined {
-  const l = attaquesDe(av, p, c);
+export function armeDe(av: Aventure, c: Combattant): AttaqueCombat | undefined {
+  const l = attaquesDe(av, c);
   return l.find((a) => a.nom === c.arme) ?? l[0];
 }
 
@@ -217,12 +273,7 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   const comptes = choix?.comptes ?? vaincus(c).length;
   const parPj = choix ? Math.max(0, Math.round(choix.parPj)) : prop.jalons ? 0 : Math.floor(total / prop.nbPj);
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
-  // Les personnages gardent leurs PV pour le combat suivant (rien à noter s'ils sont au maximum).
-  const personnages = p.personnages.map((pj) => {
-    const x = c.combattants.find((k) => k.camp === 'pj' && k.ref === pj.id);
-    return x ? { ...pj, pv: x.pv < pj.pvMax ? x.pv : undefined } : pj;
-  });
-  let r: Partie = { ...p, personnages, combat: null, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
+  let r: Partie = { ...p, combat: null, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
   r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
   if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant), `combat:${c.scene}`, parPj);
   return r;

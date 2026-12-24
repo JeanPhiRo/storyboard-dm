@@ -241,14 +241,14 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-liste { --cols: 30px minmax(0, 1.5fr) 74px 30px minmax(0, 0.75fr) minmax(0, 1.05fr) minmax(0, 0.9fr) 26px;
   flex: 1; min-width: 0; align-self: flex-start; max-height: 100%; overflow-y: auto; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
 .combat-liste.large { --cols: 36px minmax(0, 1.55fr) 178px 40px minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 84px; }
-.combat-liste.prepa { --cols: 92px minmax(0, 1.5fr) 150px 50px minmax(0, 1.2fr) 100px; width: 100%; }
+.combat-liste.prepa { --cols: 56px minmax(0, 1.2fr) 108px 56px 170px 84px; }
 .combat-rang { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 12px; height: 29px; padding: 0 14px 0 11px; border-left: 3px solid transparent; border-top: 1px solid var(--bordure); font-size: 14px; white-space: nowrap; }
 .combat-rang > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .combat-rang .n { font-size: 17px; }
 .combat-rang.entete-liste { height: 25px; border-top: 0; background: var(--creux); position: sticky; top: 0; z-index: 1; }
 .combat-rang.entete-liste .lab { font-size: 11px; }
-.combat-rang.choix { cursor: pointer; }
-.combat-rang.choix:hover { background: var(--creux); }
+.rang-choix { cursor: pointer; }
+.combat-rang.vu { outline: 1px solid var(--encre-douce); outline-offset: -1px; }
 .combat-rang.joue { background: var(--action); border-left-color: var(--or); }
 .combat-rang.joue > .n:first-child, .combat-rang.joue .combat-nom { color: var(--or); }
 .combat-rang.vise { background: color-mix(in srgb, var(--danger) 11%, transparent); border-left-color: var(--danger); }
@@ -271,6 +271,11 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-duel .pastille { background: var(--surface); color: var(--arcane); }
 .combat-fiche { min-width: 0; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 6px; border-top: 3px solid var(--or); }
 .combat-fiche.cible { border-top-color: var(--danger); border-left: 1px solid var(--bordure); }
+.combat-fiche.vue { border-top-color: var(--bordure-ctrl); border-left: 1px solid var(--bordure); }
+.combat-fiche.vue .combat-fiche-nom .lab { color: var(--encre-douce); }
+.choix-cible { width: auto; max-width: 220px; min-height: 28px; height: 28px; padding: 0 8px; font-weight: 600; border-color: var(--danger); background: var(--surface); }
+.choix-cible.a-definir { border-color: var(--or); color: var(--or); }
+.choix-cible option, .choix-cible optgroup { color: var(--encre); }
 .combat-fiche.vide { align-items: center; justify-content: center; }
 .combat-fiche-tete { display: flex; align-items: center; gap: 12px; }
 .combat-fiche-nom { flex: 1; min-width: 0; }
@@ -295,12 +300,12 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-carac strong { color: var(--encre); }
 .combat-actions { position: relative; display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .combat-actions .btn, .combat-actions .champ { min-height: 32px; height: 32px; padding: 0 12px; white-space: nowrap; }
-.combat-actions .champ { width: 56px; text-align: center; font-weight: 700; }
+.combat-actions .champ:not(select) { width: 56px; text-align: center; font-weight: 700; }
 .combat-menu { position: absolute; right: 0; bottom: 40px; z-index: 4; width: min(100%, 440px); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 12px; background: var(--surface); border: 1px solid var(--bordure-ctrl); border-radius: var(--r-14); box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
-.combat-prepa { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
-.combat-prepa .combat-liste { flex: 0 1 auto; max-height: none; min-height: 0; }
+.combat-prepa { display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
 .combat-prepa .combat-rang:not(.entete-liste) { height: 39px; }
-.combat-prepa .champ { width: 62px; min-height: 28px; height: 28px; padding: 0; text-align: center; border-radius: 8px; font-weight: 700; }
+.combat-prepa .champ { width: 54px; min-height: 28px; height: 28px; padding: 0; text-align: center; border-radius: 8px; font-weight: 700; }
+.combat-prepa select.champ { width: 100%; padding: 0 6px; text-align: left; font-weight: 400; border-color: var(--bordure); }
 .combat-prepa .champ.a-saisir { border-color: var(--or); }
 .combat-pv-depart { display: flex; align-items: center; gap: 8px; }
 /* Portable plus étroit : le plateau se réduit, puis passe sous la liste. */

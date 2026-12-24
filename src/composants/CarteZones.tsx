@@ -13,6 +13,8 @@ interface Props {
   carte: Pick<Carte, 'largeur' | 'hauteur' | 'taillecase' | 'decor'>;
   zones: ZoneDessin[];
   imageFond?: string;
+  /** Image montrable aux joueurs, limitée aux zones visibles s'il y en a. Sa grille est déjà dessinée. */
+  imageCarte?: string;
   grille?: boolean;
   numeros?: boolean;
   pions?: PionDessin[];
@@ -26,7 +28,7 @@ interface Props {
   cadre?: [number, number, number, number];
 }
 
-export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -71,10 +73,11 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
         </pattern>
       </defs>
       {imageFond && <image href={imageFond} x="0" y="0" width={carte.largeur} height={carte.hauteur} preserveAspectRatio="none" />}
-      {!imageFond && visibles.map((z) => (
+      {imageCarte && <image href={imageCarte} x="0" y="0" width={carte.largeur} height={carte.hauteur} preserveAspectRatio="none" clipPath={zones.length > 0 ? `url(#${clipId})` : undefined} />}
+      {!imageFond && !imageCarte && visibles.map((z) => (
         <polygon key={z.id} points={z.points.join(' ')} fill="#3A3B48" stroke="#8C8798" strokeWidth={2} strokeLinejoin="round" />
       ))}
-      {!imageFond && (
+      {!imageFond && !imageCarte && (
         <g clipPath={`url(#${clipId})`}>
           {carte.decor.map((d, i) => (
             <polyline key={i} points={d.points.join(' ')} fill="none" stroke={d.type === 'riviere' ? '#4F7A96' : '#C9C3B5'}
@@ -130,4 +133,12 @@ export function cadrer(zones: Point[][], marge: number, ratio?: number): [number
     if (w / h < ratio) { const nw = h * ratio; x0 -= (nw - w) / 2; x1 = x0 + nw; } else { const nh = w / ratio; y0 -= (nh - h) / 2; y1 = y0 + nh; }
   }
   return [x0, y0, x1 - x0, y1 - y0];
+}
+
+/** Garde le cadre à l'intérieur de l'image de la carte, sans rien montrer autour. */
+export function borner(cadre: [number, number, number, number] | undefined, carte: { largeur: number; hauteur: number }): [number, number, number, number] | undefined {
+  if (!cadre) return undefined;
+  const [x, y, w, h] = cadre;
+  if (w >= carte.largeur || h >= carte.hauteur) return undefined;
+  return [Math.min(Math.max(0, x), carte.largeur - w), Math.min(Math.max(0, y), carte.hauteur - h), w, h];
 }
