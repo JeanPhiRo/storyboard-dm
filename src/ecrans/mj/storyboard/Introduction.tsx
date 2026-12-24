@@ -64,10 +64,6 @@ export function Introduction() {
       </main>
       <aside className="cote">
         <ApercuJoueurs />
-        {aventure.carteRegion && (
-          <button className="btn grand contour-or" onClick={() => maj((_, p) => ({ ...p, ecran: { mode: 'region' } }))}>Montrer la carte de la région</button>
-        )}
-        <button className="btn" onClick={() => maj((_, p) => ({ ...p, ecran: { mode: 'illustration', scene: 'intro' } }))}>Montrer l’illustration d’ouverture</button>
       </aside>
     </>
   );
