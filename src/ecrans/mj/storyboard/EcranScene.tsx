@@ -6,7 +6,7 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { CarteZones } from '../../../composants/CarteZones';
 import type { StatutScene } from '../../../modele/partie';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, realiserEvenement, revelerScene,
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, illustrationPour, passerEnCours, realiserEvenement, revelerScene,
 } from '../../../services/partie';
 import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
@@ -37,8 +37,8 @@ export function EcranScene() {
 
   const lancerCombat = () => {
     maj((av, p) => {
-      const p2 = changerStatutScene(revelerScene(p, scene.id, true), scene.id, 'en-cours');
-      return { ...p2, combat: preparerCombat(av, p2, scene.id), ecran: { mode: scene.carte ? 'carte' : p2.ecran.mode, scene: scene.id } };
+      const p2 = passerEnCours(av, revelerScene(p, scene.id, true), scene.id);
+      return { ...p2, combat: preparerCombat(av, p2, scene.id), ecran: scene.carte ? { mode: 'carte', scene: scene.id } : p2.ecran };
     });
     jouerMusique(partie?.musiques?.[scene.id]?.combat);
     aller('combat');
@@ -56,14 +56,14 @@ export function EcranScene() {
             <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} · </span>}{scene.titre}</h1>
           </div>
           <div className="segment" role="group" aria-label="Statut de la scène">
-            {STATUTS.map(([s, l]) => <button key={s} aria-pressed={etat.statut === s} onClick={() => maj((_, p) => changerStatutScene(p, scene.id, s))}>{l}</button>)}
+            {STATUTS.map(([s, l]) => <button key={s} aria-pressed={etat.statut === s} onClick={() => maj((av, p) => (s === 'en-cours' ? passerEnCours(av, p, scene.id) : changerStatutScene(p, scene.id, s)))}>{l}</button>)}
           </div>
         </div>
         <div className="ligne">
           {scene.zone && (
             <button className="btn" onClick={() => maj((_, p) => revelerScene(p, scene.id, !etat.revelee))}>{etat.revelee ? 'Masquer aux joueurs' : 'Révéler aux joueurs'}</button>
           )}
-          <button className="btn" onClick={() => maj((_, p) => ({ ...p, ecran: { mode: 'illustration', scene: scene.id } }))}>Montrer l’illustration</button>
+          <button className="btn" onClick={() => maj((av, p) => { const src = illustrationPour(av, p, scene.id); return { ...p, ecran: { mode: 'illustration', scene: scene.id, illustrationDe: src !== scene.id ? src : undefined } }; })}>Montrer l’illustration</button>
           {scene.zone && <button className="btn" onClick={() => maj((_, p) => ({ ...revelerScene(p, scene.id, true), ecran: { mode: 'carte', scene: scene.id } }))}>Montrer la carte</button>}
           {scene.creatures.length > 0 && (
             partie.combat

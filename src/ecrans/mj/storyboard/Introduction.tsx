@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
-import { ajouterObjet, changerStatutScene } from '../../../services/partie';
+import { ajouterObjet, changerStatutScene, passerEnCours } from '../../../services/partie';
 import { ApercuJoueurs } from './ApercuJoueurs';
 
 export function Introduction() {
@@ -20,7 +20,7 @@ export function Introduction() {
         <div className="ligne fin">
           <div style={{ flex: '1 1 300px' }}><div className="lab">Avant la première scène</div><h1 className="t">Introduction de l’aventure</h1></div>
           {premiere && (
-            <button className="btn or grand" onClick={() => maj((_, p) => ({ ...changerStatutScene(p, 'intro', 'videe'), sceneCourante: premiere.id }))}>
+            <button className="btn or grand" onClick={() => maj((av, p) => ({ ...passerEnCours(av, changerStatutScene(p, 'intro', 'videe'), premiere.id), sceneCourante: premiere.id }))}>
               Commencer : {premiere.titre}
             </button>
           )}

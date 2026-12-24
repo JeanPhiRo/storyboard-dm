@@ -6,7 +6,7 @@ import type { Combat, Combattant } from '../../../modele/partie';
 import {
   basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, preparerCombat, pxDuCombat, terminerCombat, tourSuivant, trier,
 } from '../../../services/combat';
-import { changerStatutScene, revelerScene } from '../../../services/partie';
+import { passerEnCours, revelerScene } from '../../../services/partie';
 import { ProfilMonstre } from '../bestiaire/EcranBestiaire';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -30,8 +30,8 @@ export function EcranCombat() {
         <div className="grille2">
           {scenes.map((s) => (
             <button key={s.id} className="carte" style={{ textAlign: 'left' }} onClick={() => maj((av, p) => {
-              const p2 = changerStatutScene(revelerScene(p, s.id, true), s.id, 'en-cours');
-              return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: { mode: s.carte ? 'carte' : p2.ecran.mode, scene: s.id } };
+              const p2 = passerEnCours(av, revelerScene(p, s.id, true), s.id);
+              return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: s.carte ? { mode: 'carte', scene: s.id } : p2.ecran };
             })}>
               <strong>{s.groupe ? `${s.groupe} · ` : ''}{s.numero !== undefined ? `${s.numero} · ` : ''}{s.titre}</strong>
               <span className="petit doux">{s.creatures.map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>

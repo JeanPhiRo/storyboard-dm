@@ -1,7 +1,7 @@
 // Cadre commun des écrans MJ : en-tête (PX, séance, écran joueurs) et navigation.
 import { useMagasin, type Page } from '../../etat/magasin';
 import type { ModeEcran } from '../../modele/partie';
-import { niveauPourPx, prochainSeuil, sceneEnCours, seanceCourante } from '../../services/partie';
+import { illustrationPour, niveauPourPx, prochainSeuil, sceneEnCours, seanceCourante } from '../../services/partie';
 import { Storyboard } from './storyboard/Storyboard';
 import { ArbreScenes } from './storyboard/ArbreScenes';
 import { EcranPnj } from './pnj/EcranPnj';
@@ -35,7 +35,11 @@ export function ModesEcran() {
     <div className="segment" role="group" aria-label="Écran des joueurs">
       {MODES.map(([m, l]) => (
         <button key={m} aria-pressed={partie.ecran.mode === m} disabled={m === 'region' && !aventure.carteRegion}
-          onClick={() => maj((_, p) => ({ ...p, ecran: { mode: m, scene: p.sceneCourante } }))}>{l}</button>
+          onClick={() => maj((av, p) => {
+            if (m !== 'illustration') return { ...p, ecran: { mode: m, scene: p.sceneCourante } };
+            const src = illustrationPour(av, p, p.sceneCourante);
+            return { ...p, ecran: { mode: m, scene: p.sceneCourante, illustrationDe: src !== p.sceneCourante ? src : undefined } };
+          })}>{l}</button>
       ))}
     </div>
   );

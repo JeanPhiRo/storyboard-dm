@@ -45,7 +45,7 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
     inventaire: [],
     notes: {},
     combat: null,
-    ecran: { mode: av.carteRegion ? 'region' : 'noir' },
+    ecran: { mode: 'illustration', scene: 'intro' },
     sceneCourante: 'intro',
   };
 }
@@ -74,6 +74,28 @@ export function changerStatutScene(p: Partie, sceneId: string, statut: StatutSce
     for (const [id, e] of Object.entries(scenes)) if (id !== sceneId && e.statut === 'en-cours') scenes[id] = { ...e, statut: 'visitee' };
   }
   return { ...p, scenes };
+}
+
+/** Scène dont l'illustration accompagne une étape : la sienne, sinon celle de la dernière étape terminée
+ * (« vidée » ou « visitée ») qui en a une, sinon celle de l'introduction. */
+export function illustrationPour(av: Aventure, p: Partie, sceneId: string): string {
+  const i = av.scenes.findIndex((s) => s.id === sceneId);
+  if (i < 0 || av.scenes[i].illustration) return sceneId;
+  for (let k = i - 1; k >= 0; k--) {
+    const s = av.scenes[k];
+    const st = p.scenes[s.id]?.statut;
+    if (s.illustration && (st === 'videe' || st === 'visitee')) return s.id;
+  }
+  return 'intro';
+}
+
+/** L'étape devient « en cours ». Au moment du passage seulement, l'écran des joueurs montre son illustration ;
+ * si elle l'était déjà, rien ne change à l'écran (les choix du MJ restent en place). */
+export function passerEnCours(av: Aventure, p: Partie, sceneId: string): Partie {
+  if (p.scenes[sceneId]?.statut === 'en-cours') return p;
+  const r = changerStatutScene(p, sceneId, 'en-cours');
+  const source = illustrationPour(av, r, sceneId);
+  return { ...r, ecran: { mode: 'illustration', scene: sceneId, illustrationDe: source !== sceneId ? source : undefined } };
 }
 
 /** Scène « en cours » de la partie, s'il y en a une. */

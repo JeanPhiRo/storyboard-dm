@@ -121,3 +121,21 @@ describe('Une seule scène en cours', () => {
     expect(r.scenes[a.id].statut).toBe('visitee');
   });
 });
+
+describe('Illustration montrée au passage d’une étape', () => {
+  it('montre l’illustration de l’étape, sinon celle de la dernière étape terminée, une seule fois', async () => {
+    const { passerEnCours, changerStatutScene } = await import('../../src/services/partie');
+    const [a, b2] = av.scenes;
+    const avI = { ...av, scenes: av.scenes.map((s) => (s.id === a.id ? { ...s, illustration: 'a.jpg' } : { ...s, illustration: undefined })) };
+    let p = creerPartie(avI, 'x', T);
+    expect(p.ecran).toEqual({ mode: 'illustration', scene: 'intro' });
+    p = passerEnCours(avI, p, a.id);
+    expect(p.ecran.scene).toBe(a.id);
+    expect(vueJoueurs(avI, p).image).toBe('a.jpg');
+    p = { ...p, ecran: { mode: 'noir' } };
+    expect(passerEnCours(avI, p, a.id).ecran.mode).toBe('noir'); // déjà en cours : rien ne change
+    p = passerEnCours(avI, changerStatutScene(p, a.id, 'videe'), b2.id);
+    expect(p.ecran.illustrationDe).toBe(a.id);
+    expect(vueJoueurs(avI, p).image).toBe('a.jpg');
+  });
+});

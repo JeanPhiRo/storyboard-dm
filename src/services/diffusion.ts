@@ -29,7 +29,8 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   const vue: VueJoueurs = { packId: av.id, mode: p.ecran.mode, surtitre, titre: scene?.groupe ?? scene?.titre ?? av.titre, pions: [], reperes: [] };
   if (p.ecran.mode === 'illustration') {
     vue.titre = scene?.titre ?? av.titre;
-    vue.image = scene?.illustration ?? (sceneId === 'intro' ? chapitre?.illustration : undefined);
+    const source = p.ecran.illustrationDe ?? sceneId;
+    vue.image = source === 'intro' ? chapitre?.illustration : av.scenes.find((s) => s.id === source)?.illustration;
   }
   if (p.ecran.mode === 'region') {
     vue.titre = 'La région';

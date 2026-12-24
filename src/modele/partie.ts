@@ -101,7 +101,8 @@ export interface Partie {
   // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
   musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;
-  ecran: { mode: ModeEcran; scene?: string };
+  // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
+  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string };
   sceneCourante: string;
 }
 
