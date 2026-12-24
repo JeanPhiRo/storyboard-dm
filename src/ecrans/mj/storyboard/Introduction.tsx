@@ -2,11 +2,12 @@
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
+import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { ajouterObjet, changerStatutScene } from '../../../services/partie';
 import { ApercuJoueurs } from './ApercuJoueurs';
 
 export function Introduction() {
-  const { aventure, partie, maj } = useMagasin();
+  const { aventure, partie, maj, textes, ecrireTexte } = useMagasin();
   const [onglet, setOnglet] = useState(0);
   if (!aventure || !partie) return null;
   const sections = aventure.introduction;
@@ -30,14 +31,16 @@ export function Introduction() {
           ))}
         </div>
         {s && (
-          <section className="carte" role="tabpanel">
-            {s.reserveMJ && <div className="lab">Réservé au MJ</div>}
-            <h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2>
-            {s.texte && <Md texte={s.texte} />}
+          <section key={`${s.id}-texte`} className="carte" role="tabpanel">
+            <TexteModifiable original={s.texte} modifie={textes[`intro/${s.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${s.id}/texte`, v)} vide="Pas de texte."
+              titre={<>{s.reserveMJ && <div className="lab">Réservé au MJ</div>}<h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2></>} />
           </section>
         )}
         {s?.lire.map((t, i) => (
-          <section key={i} className="carte lire"><div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div><Md texte={t} /></section>
+          <section key={`${s.id}-lire-${i}`} className="carte lire">
+            <TexteModifiable original={t} modifie={textes[`intro/${s.id}/lire/${i}`]} enregistrer={(v) => ecrireTexte(`intro/${s.id}/lire/${i}`, v)}
+              titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
+          </section>
         ))}
         {s && s.liste.length > 0 && (
           <section className="carte">
