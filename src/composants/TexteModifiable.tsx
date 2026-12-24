@@ -33,7 +33,7 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, vide = 
               <button className="btn petit" onClick={() => setBrouillon(null)}>Annuler</button>
               <span className="espace" />
               {estModifie && <button className="btn petit" onClick={() => { enregistrer(undefined); setBrouillon(null); }}>Revenir au texte du livre</button>}
-              <span className="petit doux">**gras**, *italique*</span>
+              <span className="petit doux">Entrée : à la ligne · **gras** · *italique* · « - » en début de ligne : liste</span>
             </div>
           </>
         )}
