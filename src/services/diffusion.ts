@@ -4,6 +4,7 @@ import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estTerminee } from './partie';
+import { decorsDe } from './combat';
 
 export interface VueJoueurs {
   packId: string;
@@ -19,6 +20,7 @@ export interface VueJoueurs {
     zones: { id: string; points: Point[] }[];
     decor: Carte['decor'];
   };
+  decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
   pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean }[];
 }
 
@@ -54,6 +56,9 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = av.scenes.some((s) => s.carte === carte.id && s.zone);
       if (carte.image && (aZones ? zones.length > 0 : scene?.carte === carte.id && p.scenes[scene.id]?.revelee)) vue.image = carte.image;
+      if (scene?.carte === carte.id && p.scenes[scene.id]?.revelee) {
+        vue.decors = decorsDe(av, p, scene.id).map(({ nom: _nom, ...d }) => d);
+      }
       if (p.combat && !(p.combat.preparation && !p.combat.reprise) && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
         vue.pions = p.combat.combattants.filter((c) => !c.cache || c.camp === 'pj').map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));

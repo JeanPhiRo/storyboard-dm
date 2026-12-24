@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { versEcran, type Pointeur } from '../../services/pointeur';
 import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
-import { oublierImages, urlImage } from '../../etat/images';
+import { oublierImages, urlImage, useImages } from '../../etat/images';
 import { CarteZones, cadrer } from '../../composants/CarteZones';
 import { ImageReperes } from '../../composants/ImageReperes';
 
@@ -36,6 +36,9 @@ export function EcranJoueurs() {
     return () => { actif = false; };
   }, [packId, vue?.image, lecture]);
 
+  const decors = vue?.decors ?? [];
+  const imagesDecors = useImages(packId, decors.map((d) => d.image), lecture);
+
   const pleinEcran = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.(); };
 
   return (
@@ -64,7 +67,7 @@ export function EcranJoueurs() {
       {vue?.mode === 'carte' && vue.carte && (
         <>
           <div style={{ position: 'absolute', inset: '96px 32px 48px' }}>
-            <CarteZones carte={vue.carte} imageCarte={url} cadre={vue.image ? undefined : cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), (innerWidth - 64) / (innerHeight - 144))} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille pions={vue.pions} label="Carte explorée" />
+            <CarteZones carte={vue.carte} imageCarte={url} cadre={vue.image ? undefined : cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), (innerWidth - 64) / (innerHeight - 144))} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} label="Carte explorée" />
           </div>
           <div style={{ position: 'absolute', left: 32, top: 24 }}>
             <div className="lab" style={{ color: '#D4B26A' }}>{vue.surtitre}</div>

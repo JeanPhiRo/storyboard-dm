@@ -63,6 +63,7 @@ export function EcranCombat() {
   const { aventure, partie, maj, aller } = useMagasin();
   const [fenetre, setFenetre] = useState<'fin' | 'ajout' | null>(null);
   const [consulte, setConsulte] = useState<{ tour: string; id: string } | null>(null);
+  const [carteAgrandie, setCarteAgrandie] = useState(false);
   if (!aventure || !partie) return null;
   const combat = partie.combat;
   if (!combat) return <ChoixDuCombat />;
@@ -77,7 +78,9 @@ export function EcranCombat() {
     return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj((_, p) => ({ ...p, combat: null })); aller('storyboard'); }} />;
   }
 
+  // Sans carte dans cette scène, il n'y a rien à agrandir.
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
+  const grand = aCarte && carteAgrandie;
   const actif = combat.combattants[combat.actif];
   const cible = combat.combattants.find((c) => c.id === actif?.cible);
   // Dégâts moyens proposés seulement quand une créature attaque : les joueurs lancent leurs propres dés.
@@ -99,10 +102,10 @@ export function EcranCombat() {
         <button className="btn or grand" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
       </div>
       <div className="combat-zone">
-        <ListeCombat combat={combat} large={!aCarte} vu={vu?.id} voir={voir} />
-        <Plateau combat={combat} actif={actif?.id} choisir={voir} />
+        <ListeCombat combat={combat} large={!aCarte} mini={grand} vu={vu?.id} voir={voir} />
+        <Plateau combat={combat} actif={actif?.id} choisir={voir} grand={grand} agrandir={() => setCarteAgrandie(!grand)} />
       </div>
-      {actif && (
+      {actif && !grand && (
         <section className="combat-face">
           <Duel actif={actif} cible={cible} combat={combat} />
           <FicheCombattant key={`joue-${tour}`} c={actif} role="joue" degats="" />

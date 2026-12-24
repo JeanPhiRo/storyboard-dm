@@ -2,7 +2,7 @@
 // un pointeur apparaît au même endroit sur l'écran des joueurs.
 import { useRef, useState } from 'react';
 import { pointer, useMagasin } from '../../../etat/magasin';
-import { useImage } from '../../../etat/images';
+import { useImage, useImages } from '../../../etat/images';
 import { vueJoueurs } from '../../../services/diffusion';
 import { versContenu } from '../../../services/pointeur';
 import { BoutonsEcran, ModesEcran } from '../Cadre';
@@ -14,6 +14,8 @@ export function VueApercu({ grand = false }: { grand?: boolean }) {
   const { aventure, partie, pointeurActif } = useMagasin();
   const vue = aventure && partie ? vueJoueurs(aventure, partie) : null;
   const url = useImage(aventure?.id, vue?.image);
+  const decors = vue?.decors ?? [];
+  const imagesDecors = useImages(aventure?.id, decors.map((d) => d.image));
   const racine = useRef<HTMLDivElement>(null);
   const [survol, setSurvol] = useState(false);
   if (!vue) return null;
@@ -35,7 +37,7 @@ export function VueApercu({ grand = false }: { grand?: boolean }) {
           </>
         : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
       {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length || vue.image
-        ? <CarteZones carte={vue.carte} imageCarte={url} cadre={vue.image ? undefined : cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille pions={vue.pions} label="Aperçu de la carte des joueurs" />
+        ? <CarteZones carte={vue.carte} imageCarte={url} cadre={vue.image ? undefined : cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} label="Aperçu de la carte des joueurs" />
         : <div className="vide petit">Rien de révélé sur cette carte.</div>)}
       <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{vue.titre}</div>
       {survol && actif && <div style={{ position: 'absolute', right: 10, top: 8, fontSize: 12, color: 'var(--or)', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>Les joueurs voient ton pointeur</div>}

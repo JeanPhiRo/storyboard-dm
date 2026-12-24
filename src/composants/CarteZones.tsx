@@ -7,6 +7,9 @@ import type { Camp } from '../modele/partie';
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; }
 export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; }
 
+/** Objet posé sur la carte, sous les pions. Position = centre, angle en degrés dans le sens horaire. */
+export interface DecorPose { id: string; url?: string; x: number; y: number; largeur: number; hauteur: number; angle: number }
+
 const COULEUR: Record<Camp, string> = { pj: '#6FCF97', monstre: '#F2867E', pnj: '#F0B35A' };
 
 interface Props {
@@ -18,6 +21,10 @@ interface Props {
   grille?: boolean;
   numeros?: boolean;
   pions?: PionDessin[];
+  decors?: DecorPose[];
+  decorChoisi?: string;
+  deplacerDecor?: (id: string, x: number, y: number) => void;
+  choisirDecor?: (id: string) => void;
   liens?: [string, string][];
   rayonPion?: number;
   surZone?: (id: string) => void;
@@ -28,11 +35,13 @@ interface Props {
   cadre?: [number, number, number, number];
 }
 
-export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
   const depart = useRef<{ id: string; x: number; y: number; bouge: boolean } | null>(null);
+  // Objet en cours de glissement, avec l'écart entre la souris et son centre.
+  const objet = useRef<{ id: string; dx: number; dy: number } | null>(null);
   // Pendant un glissement, le cadre reste celui du départ : sinon la carte bougerait sous le pion.
   const [cadreGele, setCadreGele] = useState<Props['cadre']>();
   const vue = cadreGele ?? cadre;
@@ -43,7 +52,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
   const visibles = zones.filter((z) => z.etat !== 'cachee');
   const clipId = `clip-${label.replace(/\W/g, '')}`;
 
-  function position(e: React.PointerEvent): [number, number] {
+  function pointSvg(e: React.PointerEvent): [number, number] {
     const el = svg.current;
     if (!el) return [0, 0];
     const pt = el.createSVGPoint();
@@ -51,8 +60,13 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
     const m = el.getScreenCTM();
     if (!m) return [0, 0];
     const p = pt.matrixTransform(m.inverse());
-    return [Math.round(p.x / pas - 0.5) * pas + pas / 2, Math.round(p.y / pas - 0.5) * pas + pas / 2];
+    return [p.x, p.y];
   }
+  function position(e: React.PointerEvent): [number, number] {
+    const [x, y] = pointSvg(e);
+    return [Math.round(x / pas - 0.5) * pas + pas / 2, Math.round(y / pas - 0.5) * pas + pas / 2];
+  }
+  const lacher = () => { glisse.current = null; objet.current = null; depart.current = null; setCadreGele(undefined); };
 
   return (
     <svg
@@ -64,9 +78,16 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       onPointerMove={(e) => {
         const d = depart.current;
         if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) d.bouge = true;
-        if (glisse.current && deplacer && d?.bouge) { const [x, y] = position(e); deplacer(glisse.current, x, y); } }}
-      onPointerUp={() => { if (depart.current && !depart.current.bouge) choisirPion?.(depart.current.id); glisse.current = null; depart.current = null; setCadreGele(undefined); }}
-      onPointerLeave={() => { glisse.current = null; depart.current = null; setCadreGele(undefined); }}
+        if (glisse.current && deplacer && d?.bouge) { const [x, y] = position(e); deplacer(glisse.current, x, y); }
+        const o = objet.current;
+        if (o && deplacerDecor && d?.bouge) {
+          // Un quart de case de précision, sans sortir de la carte.
+          const [x, y] = pointSvg(e); const q = pas / 4;
+          const caler = (v: number, max: number) => Math.min(max, Math.max(0, Math.round(v / q) * q));
+          deplacerDecor(o.id, caler(x - o.dx, carte.largeur), caler(y - o.dy, carte.hauteur));
+        } }}
+      onPointerUp={() => { const d = depart.current; if (d && !d.bouge) (objet.current ? choisirDecor : choisirPion)?.(d.id); lacher(); }}
+      onPointerLeave={lacher}
     >
       <defs>
         <clipPath id={clipId}>{visibles.map((z) => <polygon key={z.id} points={z.points.join(' ')} />)}</clipPath>
@@ -105,6 +126,19 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;
         return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}</text>;
       })}
+      {decors.map((d) => d.url && (
+        <g key={d.id} transform={`translate(${d.x} ${d.y}) rotate(${d.angle})`} style={{ cursor: deplacerDecor ? 'grab' : undefined }}
+          onPointerDown={deplacerDecor && ((e) => {
+            (e.target as Element).setPointerCapture?.(e.pointerId);
+            const [x, y] = pointSvg(e);
+            objet.current = { id: d.id, dx: x - d.x, dy: y - d.y };
+            depart.current = { id: d.id, x: e.clientX, y: e.clientY, bouge: false };
+            setCadreGele(cadre);
+          })}>
+          <image href={d.url} x={-d.largeur / 2} y={-d.hauteur / 2} width={d.largeur} height={d.hauteur} />
+          {d.id === decorChoisi && <rect x={-d.largeur / 2} y={-d.hauteur / 2} width={d.largeur} height={d.hauteur} rx={pas / 5} fill="none" stroke="#D4B26A" strokeWidth={2 * trait} strokeDasharray={`${5 * trait} ${4 * trait}`} />}
+        </g>
+      ))}
       {liens.map(([a, b]) => {
         const pa = pions.find((p) => p.id === a); const pb = pions.find((p) => p.id === b);
         if (!pa || !pb) return null;

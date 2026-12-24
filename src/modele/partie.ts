@@ -78,7 +78,11 @@ export interface Combat {
   round: number;
   actif: number;
   combattants: Combattant[];
+  /** Objets de la carte déplacés pendant ce combat (sinon : leur place dans le pack). */
+  decors?: Record<string, PoseDecor>;
 }
+
+export interface PoseDecor { x: number; y: number; angle: number }
 
 export interface ElementInventaire {
   id: string;
@@ -100,6 +104,8 @@ export interface Partie {
   seances: Seance[];
   // statut 'videe' = « Terminée ». terminee : étape terminée rouverte avec Précédente/Suivante, elle redevient Terminée en la quittant.
   scenes: Record<string, { statut: StatutScene; revelee: boolean; terminee?: boolean }>;
+  /** Où les combats terminés ont laissé les objets de la carte, par scène. */
+  decors?: Record<string, Record<string, PoseDecor>>;
   pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string }>;
   quetes: Record<string, StatutQuete>;
   evenements: Record<string, number>;
