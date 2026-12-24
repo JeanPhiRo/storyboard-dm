@@ -22,7 +22,7 @@ export function trier(c: Combattant[]): Combattant[] {
   return [...c].sort((a, b) => b.init - a.init || a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
 }
 
-function dansZone([x, y]: Point, zone: Point[]): boolean {
+export function dansZone([x, y]: Point, zone: Point[]): boolean {
   let dedans = false;
   for (let i = 0, j = zone.length - 1; i < zone.length; j = i++) {
     const [xi, yi] = zone[i], [xj, yj] = zone[j];

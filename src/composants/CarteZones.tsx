@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import type { Carte, Point } from '../modele/pack';
 import type { Camp } from '../modele/partie';
 import type { VueJoueurs } from '../services/diffusion';
+import { dansZone } from '../services/combat';
 
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; }
 export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean; }
@@ -185,6 +186,11 @@ export function borner(cadre: [number, number, number, number] | undefined, cart
  * Une carte illustrée sans zones se montre en entier. */
 export function cadreJoueurs(vue: Pick<VueJoueurs, 'image' | 'carte' | 'pions'>, ratio: number): Props['cadre'] {
   if (!vue.carte || (vue.image && vue.carte.zones.length === 0)) return undefined;
-  const enCombat = vue.pions.length > 0;
-  return cadrer(enCombat ? [vue.pions.map((p) => [p.x, p.y] as Point)] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (!enCombat ? 1 : vue.image ? 3 : 6), ratio);
+  const pions = vue.pions.map((p) => [p.x, p.y] as Point);
+  const zones = vue.carte.zones.map((z) => z.points);
+  const pas = vue.carte.taillecase;
+  if (pions.length === 0) return cadrer(zones, pas, ratio);
+  if (!vue.image) return cadrer([pions], pas * 6, ratio);
+  // Carte illustrée en combat : les salles où il y a des pions, en entier.
+  return cadrer([pions, ...zones.filter((z) => pions.some((p) => dansZone(p, z)))], pas, ratio);
 }
