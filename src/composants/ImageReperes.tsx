@@ -20,14 +20,12 @@ export function ImageReperes({ url, reperes, alt = '', grand = true }: { url: st
               <Pastille n={r.numero} />
             </g>
           ))}
-          {/* Légende, ancrée en bas à gauche à l'intérieur du cadre de la carte */}
+          {/* Légende sans cadre, en bas à gauche dans la mer ; le texte a un liseré clair pour rester lisible */}
           <g transform={`translate(${taille[0] * 0.075} ${taille[1] * 0.945}) scale(${k})`}>
-            <rect x={0} y={-(reperes.length * ligne + marge * 2)} width={210} height={reperes.length * ligne + marge * 2} rx={8}
-              fill="#F6EBD0" fillOpacity={0.93} stroke="#6B4A22" strokeWidth={2} />
             {reperes.map((r, i) => (
               <g key={r.id} transform={`translate(${marge + 12} ${-(reperes.length - i) * ligne - marge + ligne / 2})`}>
                 <Pastille n={r.numero} />
-                <text x={22} y={7} fontFamily="Marcellus, serif" fontSize={20} fill="#2A1A0A">{r.libelle}</text>
+                <text x={22} y={7} fontFamily="Marcellus, serif" fontSize={22} fill="#2A1A0A" stroke="#FFF4D6" strokeWidth={5} paintOrder="stroke" strokeLinejoin="round">{r.libelle}</text>
               </g>
             ))}
           </g>

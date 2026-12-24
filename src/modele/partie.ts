@@ -93,6 +93,8 @@ export interface Partie {
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
   notes: Record<string, string>;
+  // Textes du pack réécrits par le MJ (clé « scène/lire/0 », « scène/notes »). Gardés au réimport du pack.
+  textes?: Record<string, string>;
   // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
   musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;

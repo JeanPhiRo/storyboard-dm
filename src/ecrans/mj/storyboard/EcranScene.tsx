@@ -2,6 +2,7 @@
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
+import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { CarteZones } from '../../../composants/CarteZones';
 import type { StatutScene } from '../../../modele/partie';
 import {
@@ -38,6 +39,11 @@ export function EcranScene() {
     jouerMusique(partie?.musiques?.[scene.id]?.combat);
     aller('combat');
   };
+  const ecrireTexte = (cle: string, v: string | undefined) => maj((_, p) => {
+    const textes = { ...p.textes };
+    if (v === undefined) delete textes[cle]; else textes[cle] = v;
+    return { ...p, textes };
+  });
   const choixMusique = partie.musiques?.[scene.id] ?? {};
   const associer = (t: TypeMusique, id: string) =>
     maj((_, p) => ({ ...p, musiques: { ...p.musiques, [scene.id]: { ...p.musiques?.[scene.id], [t]: id || undefined } } }));
@@ -77,11 +83,17 @@ export function EcranScene() {
           </div>
         ))}
         {scene.encadres.map((t, i) => (
-          <section key={i} className="carte lire"><div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div><Md texte={t} /></section>
+          <section key={`${scene.id}-${i}`} className="carte lire">
+            <TexteModifiable original={t} modifie={partie.textes?.[`${scene.id}/lire/${i}`]} enregistrer={(v) => ecrireTexte(`${scene.id}/lire/${i}`, v)}
+              titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
+          </section>
         ))}
 
         <div className="grille2">
-          <section className="carte"><h2 className="t">Notes MJ</h2>{scene.notes ? <Md texte={scene.notes} /> : <span className="doux">Rien de particulier.</span>}</section>
+          <section key={`${scene.id}-notes`} className="carte">
+            <TexteModifiable original={scene.notes ?? ''} modifie={partie.textes?.[`${scene.id}/notes`]} enregistrer={(v) => ecrireTexte(`${scene.id}/notes`, v)}
+              titre={<h2 className="t">Notes MJ</h2>} />
+          </section>
           <section className="carte">
             <h2 className="t">Créatures</h2>
             {scene.creatures.length === 0 && <span className="doux">Aucune créature.</span>}
