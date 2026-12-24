@@ -162,6 +162,8 @@ export const Aventure = z.object({
   introduction: z.array(Section).default([]),
   carteRegion: z.string().optional(),
   reperesRegion: z.array(RepereRegion).default([]),
+  // Les deux lignes affichées sur l'illustration d'ouverture, côté joueurs (sinon le titre de l'aventure).
+  titresIntro: z.object({ surtitre: z.string(), titre: z.string() }).optional(),
   chapitres: z.array(Chapitre),
   scenes: z.array(Scene),
   cartes: z.array(Carte).default([]),

@@ -30,6 +30,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   const vue: VueJoueurs = { packId: av.id, mode: p.ecran.mode, surtitre, titre: scene?.groupe ?? scene?.titre ?? av.titre, pions: [], reperes: [] };
   if (p.ecran.mode === 'illustration') {
     vue.titre = scene?.titre ?? av.titre;
+    if (!scene && av.titresIntro && (p.ecran.illustrationDe ?? sceneId) === 'intro') { vue.surtitre = av.titresIntro.surtitre; vue.titre = av.titresIntro.titre; }
     const source = p.ecran.illustrationDe ?? sceneId;
     vue.image = source === 'intro' ? chapitre?.illustration : av.scenes.find((s) => s.id === source)?.illustration;
   }
