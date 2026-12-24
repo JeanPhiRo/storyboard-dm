@@ -1,3 +1,5 @@
+// Les objets du pack sont « loose » : un champ inconnu de cette version de l’app est conservé à l’import,
+// pour qu’une version plus récente le retrouve sans réimporter le pack.
 // Format d'un pack d'aventure (aventure.json dans un .zip avec un dossier images/).
 // Le contenu des aventures n'est jamais dans ce dépôt : seul le format y est décrit.
 import { z } from 'zod';
@@ -8,14 +10,14 @@ export const StatutPnj = z.enum(['inconnu', 'rencontre', 'allie', 'captif', 'hos
 export const StatutQuete = z.enum(['inconnue', 'connue', 'en-cours', 'terminee', 'echouee']);
 
 export const Effet = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('statutPnj'), pnj: z.string(), statut: StatutPnj }),
-  z.object({ type: z.literal('statutQuete'), quete: z.string(), statut: StatutQuete }),
-  z.object({ type: z.literal('infoPnj'), pnj: z.string(), info: z.string() }),
-  z.object({ type: z.literal('px'), montant: z.number() }),
-  z.object({ type: z.literal('objet'), objet: z.string() }),
+  z.looseObject({ type: z.literal('statutPnj'), pnj: z.string(), statut: StatutPnj }),
+  z.looseObject({ type: z.literal('statutQuete'), quete: z.string(), statut: StatutQuete }),
+  z.looseObject({ type: z.literal('infoPnj'), pnj: z.string(), info: z.string() }),
+  z.looseObject({ type: z.literal('px'), montant: z.number() }),
+  z.looseObject({ type: z.literal('objet'), objet: z.string() }),
 ]);
 
-export const Section = z.object({
+export const Section = z.looseObject({
   id: z.string(),
   titre: z.string(),
   texte: z.string().default(''),
@@ -24,10 +26,10 @@ export const Section = z.object({
   objets: z.array(z.string()).default([]),
   reserveMJ: z.boolean().default(true),
   // Cadres « Réservé au MJ » affichés sous les encadrés à lire. Le texte modifié est rangé sous intro/<id>/texte.
-  cadresMJ: z.array(z.object({ id: z.string(), titre: z.string(), texte: z.string() })).default([]),
+  cadresMJ: z.array(z.looseObject({ id: z.string(), titre: z.string(), texte: z.string() })).default([]),
 });
 
-export const Chapitre = z.object({
+export const Chapitre = z.looseObject({
   id: z.string(),
   numero: z.number(),
   titre: z.string(),
@@ -37,7 +39,7 @@ export const Chapitre = z.object({
   px: z.enum(['jalons', 'monstres']).default('monstres'),
 });
 
-export const Scene = z.object({
+export const Scene = z.looseObject({
   id: z.string(),
   chapitre: z.string(),
   groupe: z.string().optional(),
@@ -45,9 +47,9 @@ export const Scene = z.object({
   titre: z.string(),
   encadres: z.array(z.string()).default([]),
   notes: z.string().default(''),
-  creatures: z.array(z.object({ monstre: z.string(), nombre: z.number(), note: z.string().optional() })).default([]),
+  creatures: z.array(z.looseObject({ monstre: z.string(), nombre: z.number(), note: z.string().optional() })).default([]),
   pnj: z.array(z.string()).default([]),
-  dialogues: z.array(z.object({ pnj: z.string(), texte: z.string(), quand: z.string().optional() })).default([]),
+  dialogues: z.array(z.looseObject({ pnj: z.string(), texte: z.string(), quand: z.string().optional() })).default([]),
   tresors: z.array(z.string()).default([]),
   evenements: z.array(z.string()).default([]),
   illustration: z.string().optional(),
@@ -56,7 +58,7 @@ export const Scene = z.object({
   etiquette: point.optional(),
 });
 
-export const Carte = z.object({
+export const Carte = z.looseObject({
   id: z.string(),
   titre: z.string(),
   usage: z.enum(['region', 'zones']),
@@ -66,10 +68,10 @@ export const Carte = z.object({
   imageMJ: z.string().optional(),
   caseMetres: z.number().default(1.5),
   taillecase: z.number().default(20),
-  decor: z.array(z.object({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
+  decor: z.array(z.looseObject({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
 });
 
-export const Pnj = z.object({
+export const Pnj = z.looseObject({
   id: z.string(),
   nom: z.string(),
   titre: z.string().default(''),
@@ -78,12 +80,12 @@ export const Pnj = z.object({
   personnalite: z.array(z.string()).default([]),
   portrait: z.string().optional(),
   statutInitial: StatutPnj.default('inconnu'),
-  infos: z.array(z.object({ id: z.string(), texte: z.string() })).default([]),
+  infos: z.array(z.looseObject({ id: z.string(), texte: z.string() })).default([]),
   profil: z.string().optional(),
   pv: z.number().optional(),
 });
 
-export const Attaque = z.object({
+export const Attaque = z.looseObject({
   toucher: z.string(),
   degats: z.string(),
   detail: z.string().default(''),
@@ -91,7 +93,7 @@ export const Attaque = z.object({
   portee: z.string().default(''),
 });
 
-export const Monstre = z.object({
+export const Monstre = z.looseObject({
   id: z.string(),
   nom: z.string(),
   type: z.string(),
@@ -104,21 +106,21 @@ export const Monstre = z.object({
   details: z.string().default(''),
   fp: z.string(),
   px: z.number(),
-  traits: z.array(z.object({ nom: z.string(), texte: z.string(), etiquette: z.string().optional() })).default([]),
+  traits: z.array(z.looseObject({ nom: z.string(), texte: z.string(), etiquette: z.string().optional() })).default([]),
   // « attaque » : valeurs séparées, affichées en ligne ; sans elle, on affiche « texte ».
-  actions: z.array(z.object({ nom: z.string(), texte: z.string(), attaque: Attaque.optional() })).default([]),
+  actions: z.array(z.looseObject({ nom: z.string(), texte: z.string(), attaque: Attaque.optional() })).default([]),
   description: z.string().default(''),
   illustration: z.string().optional(),
   // Champs ajoutés après la première version : ils restent facultatifs (sans « default »), car un pack
   // déjà installé est relu tel quel, sans repasser par ce schéma.
   detouree: z.boolean().optional(),
-  portrait: z.object({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
+  portrait: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   tactique: z.array(z.string()).optional(),
-  competences: z.array(z.object({ nom: z.string(), valeur: z.string() })).optional(),
+  competences: z.array(z.looseObject({ nom: z.string(), valeur: z.string() })).optional(),
   savoirPlus: z.string().optional(),
 });
 
-export const Quete = z.object({
+export const Quete = z.looseObject({
   id: z.string(),
   titre: z.string(),
   donneePar: z.string().default(''),
@@ -127,7 +129,7 @@ export const Quete = z.object({
   statutInitial: StatutQuete.default('inconnue'),
 });
 
-export const Evenement = z.object({
+export const Evenement = z.looseObject({
   id: z.string(),
   libelle: z.string(),
   scene: z.string().optional(),
@@ -135,16 +137,16 @@ export const Evenement = z.object({
   effets: z.array(Effet).default([]),
 });
 
-export const Objet = z.object({
+export const Objet = z.looseObject({
   id: z.string(),
   nom: z.string(),
   valeurPo: z.number().optional(),
-  monnaie: z.object({ po: z.number().default(0), pa: z.number().default(0), pc: z.number().default(0) }).optional(),
+  monnaie: z.looseObject({ po: z.number().default(0), pa: z.number().default(0), pc: z.number().default(0) }).optional(),
   description: z.string().default(''),
 });
 
 /** Lieu marqué sur la carte de la région, montré aux joueurs une fois la scène `apres` vidée (ex. combat terminé). */
-export const RepereRegion = z.object({
+export const RepereRegion = z.looseObject({
   id: z.string(),
   libelle: z.string(),
   x: z.number().min(0).max(1), // fraction de la largeur de l'image
@@ -153,7 +155,7 @@ export const RepereRegion = z.object({
 });
 export type RepereRegion = z.infer<typeof RepereRegion>;
 
-export const Aventure = z.object({
+export const Aventure = z.looseObject({
   format: z.literal(1),
   id: z.string(),
   titre: z.string(),
@@ -165,7 +167,7 @@ export const Aventure = z.object({
   carteRegion: z.string().optional(),
   reperesRegion: z.array(RepereRegion).default([]),
   // Les deux lignes affichées sur l'illustration d'ouverture, côté joueurs (sinon le titre de l'aventure).
-  titresIntro: z.object({ surtitre: z.string(), titre: z.string() }).optional(),
+  titresIntro: z.looseObject({ surtitre: z.string(), titre: z.string() }).optional(),
   chapitres: z.array(Chapitre),
   scenes: z.array(Scene),
   cartes: z.array(Carte).default([]),
