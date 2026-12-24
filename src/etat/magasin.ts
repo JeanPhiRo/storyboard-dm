@@ -21,6 +21,9 @@ interface Etat {
   partie: Partie | null;
   page: Page;
   apercu: boolean;
+  /** Textes du pack réécrits par le MJ pour l'aventure ouverte (valables pour toutes ses parties). */
+  textes: Record<string, string>;
+  ecrireTexte(cle: string, v: string | undefined): void;
   /** Le pointeur n'est montré aux joueurs que si le MJ l'a activé (décoché à chaque ouverture). */
   pointeurActif: boolean;
   activerPointeur(actif: boolean): void;
@@ -64,6 +67,14 @@ function diffuser(av: Aventure | null, p: Partie | null) {
 export const useMagasin = create<Etat>((set, get) => ({
   pret: false,
   apercu: false,
+  textes: {},
+  ecrireTexte(cle, v) {
+    const av = get().aventure; if (!av) return;
+    const textes = { ...get().textes };
+    if (v === undefined) delete textes[cle]; else textes[cle] = v;
+    set({ textes });
+    void depotReglages.ecrire(`textes:${av.id}`, textes);
+  },
   pointeurActif: false,
   activerPointeur: (actif) => { if (!actif) pointer(null); set({ pointeurActif: actif }); },
   ouvrirApercu: () => set({ apercu: true }),
@@ -118,8 +129,17 @@ export const useMagasin = create<Etat>((set, get) => ({
     const av = get().aventures.find((a) => a.id === p.packId) ?? null;
     if (!av) { set({ erreur: 'Le pack d’aventure de cette partie n’est pas installé. Importe-le d’abord.' }); return; }
     await depotReglages.ecrire('derniere-partie', id);
-    set({ partie: p, aventure: av, page: 'storyboard' });
-    diffuser(av, p);
+    // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
+    let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
+    let partie = p;
+    if (p.textes && Object.keys(p.textes).length) {
+      textes = { ...textes, ...p.textes };
+      await depotReglages.ecrire(`textes:${av.id}`, textes);
+      partie = { ...p, textes: undefined };
+      await depotParties.ecrire(partie);
+    }
+    set({ partie, aventure: av, textes, page: 'storyboard' });
+    diffuser(av, partie);
   },
 
   fermerPartie() { set({ partie: null, aventure: null, page: 'accueil' }); void depotReglages.ecrire('derniere-partie', null); },
@@ -145,16 +165,20 @@ export const useMagasin = create<Etat>((set, get) => ({
   },
 
   exporter() {
-    const { partie, joueurs } = get();
+    const { partie, joueurs, textes } = get();
     if (!partie) return;
     const date = new Date().toISOString().slice(0, 10);
-    telecharger(exporterPartie(partie, joueurs), `${partie.nom.replace(/[^\p{L}\p{N}]+/gu, '-')}-${date}.sbdm`);
+    telecharger(exporterPartie(partie, joueurs, Date.now(), textes), `${partie.nom.replace(/[^\p{L}\p{N}]+/gu, '-')}-${date}.sbdm`);
     void depotReglages.ecrire('dernier-export', Date.now());
   },
 
   async importerSauvegarde(f) {
     try {
       const s = await lireSauvegarde(f);
+      if (s.textes && Object.keys(s.textes).length) {
+        const cle = `textes:${s.partie.packId}`;
+        await depotReglages.ecrire(cle, { ...((await depotReglages.lire<Record<string, string>>(cle)) ?? {}), ...s.textes });
+      }
       for (const j of s.joueurs) await depotJoueurs.ecrire(j);
       await depotParties.ecrire(s.partie);
       const joueurs = [...get().joueurs.filter((x) => !s.joueurs.some((j) => j.id === x.id)), ...s.joueurs];

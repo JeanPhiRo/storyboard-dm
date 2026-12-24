@@ -37,10 +37,12 @@ export interface Sauvegarde {
   exporteLe: number;
   partie: Partie;
   joueurs: Joueur[];
+  /** Textes de l'aventure réécrits par le MJ (communs à toutes ses parties). */
+  textes?: Record<string, string>;
 }
 
-export function exporterPartie(partie: Partie, joueurs: Joueur[], maintenant = Date.now()): Blob {
-  const s: Sauvegarde = { type: 'storyboard-dm-sauvegarde', format: FORMAT_PARTIE, exporteLe: maintenant, partie, joueurs };
+export function exporterPartie(partie: Partie, joueurs: Joueur[], maintenant = Date.now(), textes: Record<string, string> = {}): Blob {
+  const s: Sauvegarde = { type: 'storyboard-dm-sauvegarde', format: FORMAT_PARTIE, exporteLe: maintenant, partie, joueurs, textes };
   return new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' });
 }
 

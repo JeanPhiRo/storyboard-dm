@@ -19,6 +19,8 @@ const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-
 export function EcranScene() {
   const { aventure, partie, maj, aller } = useMagasin();
   const musiques = useMusiques((s) => s.musiques);
+  const textes = useMagasin((s) => s.textes);
+  const ecrireTexte = useMagasin((s) => s.ecrireTexte);
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const fond = useImage(aventure?.id, carte?.imageMJ);
@@ -39,11 +41,6 @@ export function EcranScene() {
     jouerMusique(partie?.musiques?.[scene.id]?.combat);
     aller('combat');
   };
-  const ecrireTexte = (cle: string, v: string | undefined) => maj((_, p) => {
-    const textes = { ...p.textes };
-    if (v === undefined) delete textes[cle]; else textes[cle] = v;
-    return { ...p, textes };
-  });
   const choixMusique = partie.musiques?.[scene.id] ?? {};
   const associer = (t: TypeMusique, id: string) =>
     maj((_, p) => ({ ...p, musiques: { ...p.musiques, [scene.id]: { ...p.musiques?.[scene.id], [t]: id || undefined } } }));
@@ -84,14 +81,14 @@ export function EcranScene() {
         ))}
         {scene.encadres.map((t, i) => (
           <section key={`${scene.id}-${i}`} className="carte lire">
-            <TexteModifiable original={t} modifie={partie.textes?.[`${scene.id}/lire/${i}`]} enregistrer={(v) => ecrireTexte(`${scene.id}/lire/${i}`, v)}
+            <TexteModifiable original={t} modifie={textes[`${scene.id}/lire/${i}`]} enregistrer={(v) => ecrireTexte(`${scene.id}/lire/${i}`, v)}
               titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
           </section>
         ))}
 
         <div className="grille2">
           <section key={`${scene.id}-notes`} className="carte">
-            <TexteModifiable original={scene.notes ?? ''} modifie={partie.textes?.[`${scene.id}/notes`]} enregistrer={(v) => ecrireTexte(`${scene.id}/notes`, v)}
+            <TexteModifiable original={scene.notes ?? ''} modifie={textes[`${scene.id}/notes`]} enregistrer={(v) => ecrireTexte(`${scene.id}/notes`, v)}
               titre={<h2 className="t">Notes MJ</h2>} />
           </section>
           <section className="carte">
