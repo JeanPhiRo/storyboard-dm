@@ -29,7 +29,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
           {!combat.reprise && <button type="button" className="btn" onClick={annuler}>Annuler</button>}
           <button type="submit" className="btn or grand">{combat.reprise ? 'Reprendre le combat' : 'Commencer le combat'}</button>
         </div>
-        <p className="doux" style={{ margin: 0 }}>{pjs.length > 0
+        <p className="doux" style={{ margin: 0 }}>{combat.reprise ? 'Corrige ce qu’il faut : le round, le tour en cours et les cibles sont gardés.' : pjs.length > 0
           ? 'Demande à chaque joueur son initiative, ses PV et sa CA. Les créatures sont prêtes, et cachées aux joueurs.'
           : 'Aucun personnage : ajoute-les dans « Joueurs » avant de lancer le combat.'}</p>
         <div className="combat-zone">
