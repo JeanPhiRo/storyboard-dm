@@ -21,6 +21,7 @@ export const depotPacks = {
   lire: async (id: string) => { const v = await get<Aventure>(id, packs); return v && aJour(v); },
   ecrire: (av: Aventure) => set(av.id, av, packs),
   tous: async () => (await entries<string, Aventure>(packs)).map(([, v]) => aJour(v)),
+  supprimer: (id: string) => del(id, packs),
 };
 
 export const depotImages = {

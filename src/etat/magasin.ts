@@ -5,7 +5,9 @@ import type { Aventure } from '../modele/pack';
 import type { Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotPacks, depotParties, depotReglages } from '../depots/magasins';
 import { creerPartie, uneSeuleEnCours } from '../services/partie';
-import { exporterPartie, lirePack, lireSauvegarde, telecharger } from '../services/import-export';
+import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type Sauvegarde } from '../services/import-export';
+import { nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
+import { oublierImages } from './images';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
 import type { Pointeur } from '../services/pointeur';
 
@@ -33,7 +35,10 @@ interface Etat {
   monstreSel?: string;
   init(): Promise<void>;
   aller(page: Page, opts?: { pnj?: string; monstre?: string }): void;
-  importerPack(f: File): Promise<void>;
+  /** Lit un fichier sans rien installer : l'accueil demande confirmation si le pack est déjà là. */
+  lireFichierPack(f: File): Promise<PackLu | null>;
+  installerPack(lu: PackLu): Promise<void>;
+  supprimerPack(id: string): Promise<void>;
   nouvellePartie(packId: string, nom: string): Promise<void>;
   ouvrirPartie(id: string): Promise<void>;
   fermerPartie(): void;
@@ -41,7 +46,10 @@ interface Etat {
   maj(f: (av: Aventure, p: Partie) => Partie): void;
   ecrireJoueur(j: Joueur): Promise<void>;
   exporter(): void;
-  importerSauvegarde(f: File): Promise<void>;
+  /** Exporte une partie sans l'ouvrir, avec le même contenu que depuis la partie ouverte. */
+  exporterDepuisAccueil(id: string): Promise<void>;
+  lireFichierSauvegarde(f: File): Promise<Sauvegarde | null>;
+  restaurer(s: Sauvegarde, nom: string): Promise<void>;
   effacerErreur(): void;
 }
 
@@ -84,9 +92,12 @@ export const useMagasin = create<Etat>((set, get) => ({
 
   async init() {
     try {
-      const [aventures, parties, joueurs, derniere] = await Promise.all([
+      const [aventures, lues, joueurs, derniere] = await Promise.all([
         depotPacks.tous(), depotParties.toutes(), depotJoueurs.tous(), depotReglages.lire<string>('derniere-partie'),
       ]);
+      // Les anciennes parties pouvaient porter le même nom : la plus ancienne le garde, les autres reçoivent « (2) »…
+      const parties = nomsUniques(lues);
+      for (const p of parties) if (!lues.includes(p)) await depotParties.ecrire(p);
       set({ aventures, parties, joueurs, pret: true });
       if (derniere && parties.some((p) => p.id === derniere)) await get().ouvrirPartie(derniere);
     } catch (e) {
@@ -96,12 +107,21 @@ export const useMagasin = create<Etat>((set, get) => ({
 
   aller(page, opts) { set({ page, pnjSel: opts?.pnj ?? get().pnjSel, monstreSel: opts?.monstre ?? get().monstreSel }); },
 
-  async importerPack(f) {
+  async lireFichierPack(f) {
     try {
-      const { aventure, images } = await lirePack(f);
+      return await lirePack(f);
+    } catch (e) {
+      set({ erreur: (e as Error).message });
+      return null;
+    }
+  },
+
+  async installerPack({ aventure, images }) {
+    try {
       await depotImages.supprimerPack(aventure.id);
       await depotImages.ecrireTout(images);
       await depotPacks.ecrire(aventure);
+      oublierImages(aventure.id);
       const aventures = [...get().aventures.filter((a) => a.id !== aventure.id), aventure];
       set({ aventures, aventure: get().aventure?.id === aventure.id ? aventure : get().aventure });
     } catch (e) {
@@ -109,10 +129,25 @@ export const useMagasin = create<Etat>((set, get) => ({
     }
   },
 
+  async supprimerPack(id) {
+    try {
+      const av = get().aventures.find((a) => a.id === id);
+      // Les parties restent : elles se rouvrent si le pack est réinstallé. On y note son titre pour pouvoir le citer.
+      const parties = get().parties.map((p) => (av && p.packId === id ? { ...p, packTitre: av.titre } : p));
+      for (const p of parties) if (p.packId === id) await depotParties.ecrire(p);
+      await depotPacks.supprimer(id);
+      await depotImages.supprimerPack(id);
+      oublierImages(id);
+      set({ parties, aventures: get().aventures.filter((a) => a.id !== id) });
+    } catch (e) {
+      set({ erreur: (e as Error).message });
+    }
+  },
+
   async nouvellePartie(packId, nom) {
     const av = get().aventures.find((a) => a.id === packId);
-    if (!av) return;
-    const p = creerPartie(av, nom || 'Nouvelle partie');
+    if (!av || nomPris(get().parties, nom)) return;
+    const p = creerPartie(av, nom.trim());
     await depotParties.ecrire(p);
     set({ parties: [...get().parties, p] });
     await get().ouvrirPartie(p.id);
@@ -138,7 +173,14 @@ export const useMagasin = create<Etat>((set, get) => ({
     diffuser(av, partie);
   },
 
-  fermerPartie() { set({ partie: null, aventure: null, page: 'accueil' }); void depotReglages.ecrire('derniere-partie', null); },
+  fermerPartie() {
+    // Une modification peut encore attendre son enregistrement regroupé : on l'écrit avant de quitter la partie.
+    const ouverte = get().partie;
+    clearTimeout(minuterie);
+    if (ouverte) void depotParties.ecrire(ouverte);
+    set({ partie: null, aventure: null, page: 'accueil' });
+    void depotReglages.ecrire('derniere-partie', null);
+  },
 
   async supprimerPartie(id) {
     await depotParties.supprimer(id);
@@ -163,23 +205,44 @@ export const useMagasin = create<Etat>((set, get) => ({
   exporter() {
     const { partie, joueurs, textes } = get();
     if (!partie) return;
-    const date = new Date().toISOString().slice(0, 10);
-    telecharger(exporterPartie(partie, joueurs, Date.now(), textes), `${partie.nom.replace(/[^\p{L}\p{N}]+/gu, '-')}-${date}.sbdm`);
+    telecharger(exporterPartie(partie, joueurs, Date.now(), textes), nomFichierExport(partie.nom));
     void depotReglages.ecrire('dernier-export', Date.now());
   },
 
-  async importerSauvegarde(f) {
+  async exporterDepuisAccueil(id) {
+    const partie = get().parties.find((p) => p.id === id);
+    if (!partie) return;
     try {
-      const s = await lireSauvegarde(f);
+      const textes = { ...(await depotReglages.lire<Record<string, string>>(`textes:${partie.packId}`)), ...partie.textes };
+      telecharger(exporterPartie(partie, get().joueurs, Date.now(), textes), nomFichierExport(partie.nom));
+      void depotReglages.ecrire('dernier-export', Date.now());
+    } catch (e) {
+      set({ erreur: (e as Error).message });
+    }
+  },
+
+  async lireFichierSauvegarde(f) {
+    try {
+      return await lireSauvegarde(f);
+    } catch (e) {
+      set({ erreur: (e as Error).message });
+      return null;
+    }
+  },
+
+  async restaurer(s, nom) {
+    if (nomPris(get().parties, nom, s.partie.id)) return;
+    try {
+      const partie = { ...s.partie, nom: nom.trim() };
       if (s.textes && Object.keys(s.textes).length) {
         const cle = `textes:${s.partie.packId}`;
         await depotReglages.ecrire(cle, { ...((await depotReglages.lire<Record<string, string>>(cle)) ?? {}), ...s.textes });
       }
       for (const j of s.joueurs) await depotJoueurs.ecrire(j);
-      await depotParties.ecrire(s.partie);
+      await depotParties.ecrire(partie);
       const joueurs = [...get().joueurs.filter((x) => !s.joueurs.some((j) => j.id === x.id)), ...s.joueurs];
-      set({ joueurs, parties: [...get().parties.filter((p) => p.id !== s.partie.id), s.partie] });
-      await get().ouvrirPartie(s.partie.id);
+      set({ joueurs, parties: [...get().parties.filter((p) => p.id !== partie.id), partie] });
+      await get().ouvrirPartie(partie.id);
     } catch (e) {
       set({ erreur: (e as Error).message });
     }

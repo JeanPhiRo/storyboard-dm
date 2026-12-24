@@ -171,3 +171,36 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .segment-plein .segment button { flex: 1; padding: 0 6px; }
 .liste-musique { flex: 1; min-width: 0; min-height: 34px; padding: 6px 10px; font-size: 13px; background: var(--fond); border-color: var(--bordure); }
 .btn.compact { white-space: nowrap; padding: 0 8px; font-size: 12px; min-height: 30px; }
+
+/* Accueil : parties en cours et packs d'aventure */
+.accueil { max-width: 1120px; margin: 0 auto; width: 100%; padding: 28px 32px; display: flex; flex-direction: column; gap: 32px; }
+.accueil > section { display: flex; flex-direction: column; gap: 12px; }
+.accueil h1.t { margin: 0; font-size: 24px; line-height: 30px; }
+.accueil p { margin: 0; }
+.rang { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); padding: 16px 20px; display: grid; align-items: center; gap: 20px; overflow-wrap: anywhere; }
+.rang.partie { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) 76px auto; }
+.rang.pack { grid-template-columns: minmax(0, 1fr) auto; }
+.rang.pack.avec-image { grid-template-columns: 64px minmax(0, 1fr) auto; }
+.rang h3.t { font-size: 20px; line-height: 26px; }
+.rang .image, .rang .image-vide { width: 64px; height: 84px; border-radius: 10px; }
+.rang-nombre { font-size: 22px; line-height: 28px; }
+.rang-actions { display: flex; gap: 8px; }
+.pastille.version { background: var(--action); color: var(--or); font-family: var(--texte); white-space: nowrap; vertical-align: 3px; }
+.alerte { color: var(--alerte); }
+.btn.rouge { background: var(--danger); border-color: var(--danger); color: var(--sur-or); }
+@media (max-width: 960px) {
+  .rang.partie { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 76px; }
+  .rang.partie .rang-actions { grid-column: 1 / -1; }
+}
+
+/* Fenêtre de confirmation ou de saisie */
+.fenetre { width: 540px; max-width: calc(100vw - 32px); padding: 24px; background: var(--surface); color: var(--encre); border: 1px solid var(--bordure); border-radius: var(--r-20); overflow-wrap: anywhere; }
+.fenetre::backdrop { background: rgba(8, 9, 12, 0.72); }
+.fenetre form, .fenetre label { display: flex; flex-direction: column; gap: 16px; }
+.fenetre label { gap: 6px; }
+.fenetre h2.t { font-size: 24px; line-height: 30px; }
+.fenetre p { margin: 0; }
+.fenetre ul { margin: 0; padding-left: 20px; }
+.fenetre-actions { justify-content: flex-end; gap: 8px; }
+.fenetre-version { font-size: 24px; line-height: 32px; }
+.fenetre-version.nouvelle { color: var(--or); }
