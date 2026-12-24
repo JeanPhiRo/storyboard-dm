@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
-import { ajouterObjet, changerStatutScene, passerEnCours } from '../../../services/partie';
+import { ajouterObjet } from '../../../services/partie';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { NavEtapes } from './NavEtapes';
 
@@ -13,18 +13,12 @@ export function Introduction() {
   if (!aventure || !partie) return null;
   const sections = aventure.introduction;
   const s = sections[Math.min(onglet, sections.length - 1)];
-  const premiere = aventure.scenes[0];
   const cle = (i: number) => `intro:${s.id}:${i}`;
   return (
     <>
       <main className="principal">
         <div className="ligne fin">
           <div style={{ flex: '1 1 300px' }}><div className="lab">Avant la première scène</div><h1 className="t">Introduction de l’aventure</h1></div>
-          {premiere && (
-            <button className="btn or grand" onClick={() => maj((av, p) => ({ ...passerEnCours(av, changerStatutScene(p, 'intro', 'videe'), premiere.id), sceneCourante: premiere.id }))}>
-              Commencer : {premiere.titre}
-            </button>
-          )}
         </div>
         <NavEtapes />
         <div className="onglets" role="tablist">

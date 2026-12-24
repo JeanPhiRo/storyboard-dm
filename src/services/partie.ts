@@ -25,6 +25,8 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
   av.quetes.forEach((q) => { quetes[q.id] = q.statutInitial; });
   const scenes: Partie['scenes'] = {};
   av.scenes.forEach((s) => { scenes[s.id] = { statut: 'non-visitee', revelee: false }; });
+  // Une partie commence sur l'introduction, qui est donc l'étape en cours (Suivante démarre la première scène).
+  if (av.introduction.length) scenes.intro = { statut: 'en-cours', revelee: false };
   return {
     format: FORMAT_PARTIE,
     id: nouvelId('partie'),

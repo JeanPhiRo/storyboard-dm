@@ -66,7 +66,8 @@ export function etapeEnCours(av: Aventure, p: Partie): { titre: string; detail: 
   const id = sceneEnCours(p) ?? p.sceneCourante;
   const scene = av.scenes.find((s) => s.id === id);
   if (!scene) {
-    const commencee = Object.values(p.scenes).some((s) => s.statut !== 'non-visitee');
+    // L'introduction est « en cours » dès la création : elle ne compte pas comme un début de partie.
+    const commencee = Object.entries(p.scenes).some(([k, s]) => k !== 'intro' && s.statut !== 'non-visitee');
     return { titre: 'Introduction', detail: commencee ? '' : 'Pas encore commencée' };
   }
   return {
