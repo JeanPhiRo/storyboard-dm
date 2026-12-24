@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import type { Partie } from '../../src/modele/partie';
 
@@ -157,6 +157,30 @@ describe('déroulement du combat', () => {
     expect(r.pnj['pnj-chef'].statut).toBe('rencontre');
     expect(r.combat!.combattants.find((x) => x.id === chef.id)).toMatchObject({ nom: 'Grand Chef', court: 'GC' });
     expect(betes(preparerCombat(avN, r, 's2', () => 10)).map((x) => x[0]).sort()).toEqual([`${L}1`, `${L}2`, 'Grand Chef'].sort());
+  });
+  it('donne le tour à n’importe qui sans toucher à l’ordre ni au round', () => {
+    let c = commencerCombat(preparerCombat(av, avecGroupe(), 's2', () => 10));
+    const ordre = c.combattants.map((x) => x.id);
+    c = donnerTour(c, ordre[2]);
+    expect([c.actif, c.round]).toEqual([2, 1]);
+    expect(c.combattants.map((x) => x.id)).toEqual(ordre);
+    expect(tourSuivant(c).actif).toBe(3);
+    expect(donnerTour(c, 'inconnu')).toBe(c);
+  });
+  it('déplace un objet de la carte, aussi sur l’écran des joueurs, et le laisse là après le combat', () => {
+    const avD = Aventure.parse({ ...demo, scenes: demo.scenes.map((s) => (s.id !== 's2' ? s : { ...s, decors: [
+      { id: 'char', nom: 'Charrette', image: 'char.webp', position: [120, 60], largeur: 50, hauteur: 20, angle: -60 }] })) });
+    const p0 = { ...avecGroupe(), ecran: { mode: 'carte' as const, scene: 's2' } };
+    expect(vueJoueurs(avD, p0).decors).toBeUndefined();
+    const p = { ...p0, scenes: { ...p0.scenes, s2: { ...p0.scenes.s2, revelee: true } } };
+    expect(vueJoueurs(avD, p).decors).toMatchObject([{ x: 120, y: 60, angle: -60 }]);
+    const combat = poserDecor(commencerCombat(preparerCombat(avD, p, 's2', () => 10)), 'char', { x: 150, y: 70, angle: 15 });
+    expect(combat.combattants.some((x) => x.id === 'char')).toBe(false);
+    expect(vueJoueurs(avD, { ...p, combat }).decors).toMatchObject([{ x: 150, y: 70, angle: 15 }]);
+    const fini = terminerCombat(avD, { ...p, combat }, T);
+    expect(decorsDe(avD, fini, 's2')).toMatchObject([{ x: 150, y: 70, angle: 15 }]);
+    // Un nouveau combat repart de la place prévue par le pack.
+    expect(decorsDe(avD, { ...fini, combat: preparerCombat(avD, fini, 's2', () => 10) }, 's2')).toMatchObject([{ x: 120, y: 60 }]);
   });
   it('fait entrer un nouveau personnage dans un combat en cours', () => {
     const p0 = avecGroupe();

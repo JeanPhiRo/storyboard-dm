@@ -238,11 +238,12 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-tete .btn { white-space: nowrap; }
 .combat-tete .btn.grand { min-height: 42px; }
 .combat-zone { display: flex; gap: 14px; flex: 1 1 0; min-height: 190px; }
-.combat-plateau { flex: 0 0 400px; min-width: 0; background: var(--fond); border: 1px solid var(--bordure); border-radius: var(--r-14); overflow: hidden; }
-.combat-liste { --cols: 30px minmax(0, 1.5fr) 74px 30px minmax(0, 0.75fr) minmax(0, 1.05fr) minmax(0, 0.9fr) 26px;
-  flex: 1; min-width: 0; align-self: flex-start; max-height: 100%; overflow-y: auto; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
-.combat-liste.large { --cols: 36px minmax(0, 1.55fr) 178px 40px minmax(0, 0.9fr) minmax(0, 1.1fr) minmax(0, 1.1fr) 84px; }
-.combat-liste.prepa { --cols: 56px minmax(0, 1.2fr) 108px 56px 170px 84px; }
+.combat-plateau { position: relative; flex: 1 1 0; min-width: 0; background: var(--fond); border: 1px solid var(--bordure); border-radius: var(--r-14); overflow: hidden; }
+.combat-liste { --cols: 30px minmax(0, 1.2fr) 74px 30px minmax(0, 1fr) 100px 26px;
+  flex: 0 1 560px; min-width: 0; align-self: flex-start; max-height: 100%; overflow-y: auto; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
+.combat-liste.large { flex: 1; --cols: 36px minmax(0, 1.4fr) 178px 40px minmax(0, 1fr) 110px 84px; }
+.combat-liste.mini { flex: 0 0 310px; --cols: 32px minmax(0, 1fr) 64px 58px; }
+.combat-liste.prepa { flex: 0 0 780px; --cols: 56px minmax(0, 1.2fr) 108px 56px 170px 84px; }
 .combat-rang { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 12px; height: 29px; padding: 0 14px 0 11px; border-left: 3px solid transparent; border-top: 1px solid var(--bordure); font-size: 14px; white-space: nowrap; }
 .combat-rang > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .combat-rang .n { font-size: 17px; }
@@ -260,6 +261,11 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-pv { display: flex; align-items: center; gap: 9px; }
 .combat-pv .jauge { flex: 1; background: var(--bordure-ctrl); }
 .combat-pv strong { width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
+.donner-tour { justify-self: start; height: 23px; padding: 0 9px; border: 1px solid var(--bordure-ctrl); border-radius: 999px; background: none; color: var(--encre-douce); font-size: 12px; }
+.donner-tour:hover, .donner-tour:focus-visible { border-color: var(--or); color: var(--or); }
+.plateau-taille { position: absolute; top: 8px; right: 8px; min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
+.plateau-decor { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--bordure-ctrl); border-radius: var(--r-12); font-size: 14px; }
+.plateau-decor .btn { min-height: 30px; height: 30px; padding: 0 10px; }
 .combat-etat { color: var(--alerte); font-size: 13px; font-weight: 600; }
 .oeil { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px; border: 0; background: none; color: var(--encre-douce); font-size: 13px; }
 .oeil:hover { color: var(--encre); }
@@ -316,5 +322,5 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-choix.courante { border-color: var(--or); }
 .combat-choix.courante .lab { color: var(--or); }
 /* Portable plus étroit : le plateau se réduit, puis passe sous la liste. */
-@container (max-width: 1080px) { .combat-plateau { flex-basis: 300px; } .combat-rang { gap: 8px; } }
-@container (max-width: 860px) { .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste { width: 100%; } }
+@container (max-width: 1080px) { .combat-liste { flex-basis: 500px; } .combat-liste.prepa { flex-basis: 690px; } .combat-rang { gap: 8px; } }
+@container (max-width: 860px) { .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste, .combat-liste.mini, .combat-liste.prepa { flex: 0 0 auto; width: 100%; } }

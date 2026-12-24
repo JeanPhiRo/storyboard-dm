@@ -1,6 +1,6 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point } from '../modele/pack';
-import type { Combat, Combattant, Partie, Personnage } from '../modele/partie';
+import type { Combat, Combattant, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { ajouterPx, basculerPresence, changerStatutPnj, journaliser, noterPxDonnes, seanceCourante } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
@@ -174,6 +174,25 @@ export function tourSuivant(c: Combat): Combat {
   return oublierCible({ ...c, actif, round });
 }
 
+/** Donne le tour à un combattant : l'ordre d'initiative et le round ne changent pas, la suite reprend à partir de lui. */
+export function donnerTour(c: Combat, id: string): Combat {
+  const actif = c.combattants.findIndex((x) => x.id === id);
+  return actif < 0 || actif === c.actif ? c : oublierCible({ ...c, actif });
+}
+
+/** Objets déplaçables d'une scène, là où ils se trouvent maintenant. */
+export function decorsDe(av: Aventure, p: Partie, sceneId: string | undefined) {
+  const poses = p.combat && p.combat.scene === sceneId ? p.combat.decors : p.decors?.[sceneId ?? ''];
+  return (av.scenes.find((s) => s.id === sceneId)?.decors ?? []).map((d) => ({
+    id: d.id, nom: d.nom, image: d.image, largeur: d.largeur, hauteur: d.hauteur,
+    ...(poses?.[d.id] ?? { x: d.position[0], y: d.position[1], angle: d.angle }),
+  }));
+}
+
+export function poserDecor(c: Combat, id: string, pose: PoseDecor): Combat {
+  return { ...c, decors: { ...c.decors, [id]: pose } };
+}
+
 /** Les monstres d'un côté, les personnages et leurs alliés de l'autre. */
 export function adversaires(a: Combattant, b: Combattant): boolean {
   return (a.camp === 'monstre') !== (b.camp === 'monstre');
@@ -333,6 +352,7 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   const parPj = choix ? Math.max(0, Math.round(choix.parPj)) : prop.jalons ? 0 : Math.floor(total / prop.nbPj);
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
   let r: Partie = { ...p, combat: null, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
+  if (c.decors) r = { ...r, decors: { ...r.decors, [c.scene]: c.decors } };
   r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
   if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant), `combat:${c.scene}`, parPj);
   return r;

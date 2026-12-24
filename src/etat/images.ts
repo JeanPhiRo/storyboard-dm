@@ -30,3 +30,17 @@ export function useImage(packId: string | undefined, chemin: string | undefined)
   }, [packId, chemin]);
   return url;
 }
+
+/** Plusieurs images à la fois, par chemin. `lecture` change quand il faut les relire. */
+export function useImages(packId: string | undefined, chemins: string[], lecture = 0): Record<string, string> {
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const cle = [...new Set(chemins)].sort().join('|');
+  useEffect(() => {
+    let actif = true;
+    const liste = packId && cle ? cle.split('|') : [];
+    void Promise.all(liste.map(async (c) => [c, await urlImage(`${packId}/${c}`)] as const))
+      .then((l) => { if (actif) setUrls(Object.fromEntries(l.filter((x): x is [string, string] => !!x[1]))); });
+    return () => { actif = false; };
+  }, [packId, cle, lecture]);
+  return urls;
+}

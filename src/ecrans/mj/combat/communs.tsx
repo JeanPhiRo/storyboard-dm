@@ -1,10 +1,11 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, borner, cadrer } from '../../../composants/CarteZones';
-import { useImage } from '../../../etat/images';
-import { adversaires, ajouterCreature, ajouterPersonnage, libelle, majCombattant } from '../../../services/combat';
+import { useImage, useImages } from '../../../etat/images';
+import { adversaires, ajouterCreature, ajouterPersonnage, decorsDe, libelle, majCombattant, poserDecor } from '../../../services/combat';
+import type { Point } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
 
 export const COULEUR = { pj: 'var(--soin)', monstre: 'var(--danger)', pnj: 'var(--alerte)' };
@@ -91,25 +92,64 @@ export function BoutonMontrerTout({ combat }: { combat: Combat }) {
   );
 }
 
+/** Taille affichée d'un élément, suivie quand la fenêtre ou la disposition change. */
+function useTaille(ref: React.RefObject<HTMLElement | null>, present: boolean): [number, number] {
+  const [taille, setTaille] = useState<[number, number]>([600, 400]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mesurer = () => { if (el.clientWidth && el.clientHeight) setTaille([el.clientWidth, el.clientHeight]); };
+    mesurer();
+    const o = new ResizeObserver(mesurer);
+    o.observe(el);
+    return () => o.disconnect();
+  }, [ref, present]);
+  return taille;
+}
+
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte. */
-export function Plateau({ combat, actif, choisir }: { combat: Combat; actif?: string; choisir?: (id: string) => void }) {
-  const aventure = useMagasin((s) => s.aventure);
+export function Plateau({ combat, actif, choisir, grand = false, agrandir }: {
+  combat: Combat; actif?: string; choisir?: (id: string) => void; grand?: boolean; agrandir?: () => void;
+}) {
+  const { aventure, partie } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const image = useImage(aventure?.id, carte?.image);
+  const racine = useRef<HTMLElement>(null);
+  const [large, haut] = useTaille(racine, !!carte);
+  const [choisi, setChoisi] = useState<string>();
+  const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
+  const urls = useImages(aventure?.id, decors.map((d) => d.image));
   if (!aventure || !carte) return null;
-  const large = cadrer([combat.combattants.map((c) => [c.x, c.y] as [number, number])], carte.taillecase * 2, image ? undefined : 1.1);
-  const cadre = image ? borner(large, carte) : large;
-  // Le plateau fait environ 400 points de large : un pion garde au moins 11 points de rayon, pour que son code se lise.
-  const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), ((cadre?.[2] ?? carte.largeur) / 400) * 11);
+  const points = [...combat.combattants.map((c) => [c.x, c.y] as Point), ...decors.map((d) => [d.x, d.y] as Point)];
+  const autour = cadrer([points], carte.taillecase * (grand ? 4 : 2), large / haut);
+  // Une carte illustrée se voit en entier quand elle est agrandie.
+  const cadre = !image ? autour : grand ? undefined : borner(autour, carte);
+  const echelle = Math.min(large / (cadre?.[2] ?? carte.largeur), haut / (cadre?.[3] ?? carte.hauteur));
+  // Un pion garde au moins 11 points de rayon à l'écran, pour que son code se lise.
+  const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), 11 / echelle);
+  const decor = decors.find((d) => d.id === choisi);
+  const tourner = (de: number) => { if (decor) majCombat((c) => poserDecor(c, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
   return (
-    <section className="combat-plateau" title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}.`}>
+    <section ref={racine} className="combat-plateau" title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}.`}>
       <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
         pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif }))}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
         deplacer={(id, x, y) => majCombat((c) => majCombattant(c, id, { x, y }))}
-        choisirPion={choisir} />
+        choisirPion={(id) => { setChoisi(undefined); choisir?.(id); }}
+        decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
+        deplacerDecor={(id, x, y) => { setChoisi(id); majCombat((c) => poserDecor(c, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
+        choisirDecor={(id) => setChoisi(id === choisi ? undefined : id)} />
+      {agrandir && <button type="button" className="btn plateau-taille" onClick={agrandir}>{grand ? 'Réduire la carte' : 'Agrandir la carte'}</button>}
+      {decor && (
+        <div className="plateau-decor">
+          <strong>{decor.nom}</strong>
+          <button type="button" className="btn" aria-label={`Tourner vers la gauche : ${decor.nom}`} title="Tourner vers la gauche" onClick={() => tourner(-15)}>↺</button>
+          <button type="button" className="btn" aria-label={`Tourner vers la droite : ${decor.nom}`} title="Tourner vers la droite" onClick={() => tourner(15)}>↻</button>
+          <button type="button" className="btn" onClick={() => setChoisi(undefined)}>Fermer</button>
+        </div>
+      )}
     </section>
   );
 }

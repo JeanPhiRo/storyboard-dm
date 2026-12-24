@@ -57,6 +57,11 @@ export const Scene = z.looseObject({
   // Départ des personnages (dans l'ordre) et des PNJ (par identifiant). Sans position, l'app les place elle-même.
   positionsGroupe: z.array(point).optional(),
   positionsPnj: z.record(z.string(), point).optional(),
+  // Objets que le MJ déplace et tourne pendant le combat (une charrette). Position = centre ; taille dans le repère de la carte, à l'angle 0.
+  decors: z.array(z.looseObject({
+    id: z.string(), nom: z.string(), image: z.string(), position: point,
+    largeur: z.number(), hauteur: z.number(), angle: z.number().default(0),
+  })).optional(),
   pnj: z.array(z.string()).default([]),
   dialogues: z.array(z.looseObject({ pnj: z.string(), texte: z.string(), quand: z.string().optional() })).default([]),
   tresors: z.array(z.string()).default([]),
