@@ -139,9 +139,7 @@ export function EcranCombat() {
           </section>
           {profil && (
             <section className="carte" style={{ flex: '2 1 520px' }}>
-              <div className="lab">Profil {choisi.id === actif?.id ? 'du combattant actif' : 'sélectionné'}</div>
-              <h2 className="t">{profil.nom} <span className="petit doux">· {profil.type}</span></h2>
-              <ProfilMonstre m={profil} compact />
+              <ProfilMonstre m={profil} packId={aventure.id} surtitre={`Profil ${choisi.id === actif?.id ? 'du combattant actif' : 'sélectionné'}`} />
             </section>
           )}
         </div>
