@@ -23,6 +23,8 @@ export const Section = z.object({
   liste: z.array(z.string()).default([]),
   objets: z.array(z.string()).default([]),
   reserveMJ: z.boolean().default(true),
+  // Cadres « Réservé au MJ » affichés sous les encadrés à lire. Le texte modifié est rangé sous intro/<id>/texte.
+  cadresMJ: z.array(z.object({ id: z.string(), titre: z.string(), texte: z.string() })).default([]),
 });
 
 export const Chapitre = z.object({

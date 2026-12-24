@@ -43,6 +43,12 @@ export function Introduction() {
               titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
           </section>
         ))}
+        {s?.cadresMJ.map((c) => (
+          <section key={`${s.id}-${c.id}`} className="carte style-lire">
+            <TexteModifiable original={c.texte} modifie={textes[`intro/${c.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${c.id}/texte`, v)}
+              titre={<><div className="lab">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{c.titre}</h2></>} />
+          </section>
+        ))}
         {s?.objets.map((id) => {
           const o = aventure.objets.find((x) => x.id === id);
           if (!o) return null;
