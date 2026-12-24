@@ -116,6 +116,8 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
 
 /** Précédente / Suivante / retour à l'étape en cours : l'étape visée devient en cours et est affichée. */
 export function allerEtape(av: Aventure, p: Partie, sceneId: string): Partie {
+  // Quitter l'introduction en cours pour la suite : elle est terminée (les autres étapes quittées restent « visitées »).
+  if (sceneId !== 'intro' && sceneEnCours(p) === 'intro') p = { ...p, scenes: { ...p.scenes, intro: { ...p.scenes.intro, terminee: true } } };
   return { ...passerEnCours(av, p, sceneId, { forcer: true, garderTerminee: true }), sceneCourante: sceneId };
 }
 

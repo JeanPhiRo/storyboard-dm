@@ -157,3 +157,15 @@ describe('Précédente / Suivante', () => {
     expect(estTerminee(p, a.id)).toBe(false);
   });
 });
+
+describe('Suivante depuis l’introduction', () => {
+  it('termine l’introduction, mais une scène quittée reste visitée', async () => {
+    const { creerPartie, allerEtape, ordreEtapes } = await import('../../src/services/partie');
+    let p = creerPartie(av, 'T');
+    const [, s1, s2] = ordreEtapes(av);
+    p = allerEtape(av, p, s1);
+    expect(p.scenes.intro.statut).toBe('videe');
+    p = allerEtape(av, p, s2);
+    expect(p.scenes[s1].statut).toBe('visitee');
+  });
+});
