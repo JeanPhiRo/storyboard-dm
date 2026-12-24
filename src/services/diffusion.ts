@@ -71,15 +71,18 @@ export function canalMJ() {
   canal.onmessage = (e) => { if (e.data?.type === 'bonjour' && derniere) canal.postMessage({ type: 'vue', vue: derniere }); };
   return {
     envoyer(vue: VueJoueurs) { derniere = vue; canal.postMessage({ type: 'vue', vue }); },
+    /** Les images d'un pack ont changé : la fenêtre des joueurs doit les relire. */
+    images(packId: string) { canal.postMessage({ type: 'images', packId }); },
     pointeur(p: Pointeur) { canal.postMessage({ type: 'pointeur', p }); },
     fermer() { canal.close(); },
   };
 }
 
-export function canalJoueurs(recevoir: (v: VueJoueurs) => void, pointer?: (p: Pointeur) => void) {
+export function canalJoueurs(recevoir: (v: VueJoueurs) => void, pointer?: (p: Pointeur) => void, imagesChangees?: (packId: string) => void) {
   const canal = new BroadcastChannel(CANAL);
   canal.onmessage = (e) => {
     if (e.data?.type === 'vue') recevoir(e.data.vue);
+    if (e.data?.type === 'images') imagesChangees?.(e.data.packId);
     if (e.data?.type === 'pointeur') pointer?.(e.data.p ?? null);
   };
   canal.postMessage({ type: 'bonjour' });

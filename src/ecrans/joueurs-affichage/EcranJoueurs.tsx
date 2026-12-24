@@ -2,7 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { versEcran, type Pointeur } from '../../services/pointeur';
 import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
-import { urlImage } from '../../etat/images';
+import { oublierImages, urlImage } from '../../etat/images';
 import { CarteZones, cadrer } from '../../composants/CarteZones';
 import { ImageReperes } from '../../composants/ImageReperes';
 
@@ -14,7 +14,17 @@ export function EcranJoueurs() {
   const [pointeur, setPointeur] = useState<Pointeur>(null);
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null);
   const racine = useRef<HTMLDivElement>(null);
-  useEffect(() => canalJoueurs(setVue, setPointeur), []);
+  // Change après chaque import de pack : l'image affichée est alors relue.
+  const [lecture, setLecture] = useState(0);
+  useEffect(() => canalJoueurs(setVue, setPointeur, (id) => { oublierImages(id); setLecture((n) => n + 1); }), []);
+  // Nouvelle version de l'app installée : cette fenêtre se recharge seule, puis redemande la vue au MJ.
+  useEffect(() => {
+    const sw = navigator.serviceWorker;
+    if (!sw?.controller) return;
+    const recharger = () => location.reload();
+    sw.addEventListener('controllerchange', recharger);
+    return () => sw.removeEventListener('controllerchange', recharger);
+  }, []);
   // Redessine quand la fenêtre change de taille (carte recadrée, pointeur replacé).
   const [taille, setTaille] = useState(0);
   useEffect(() => { const f = () => setTaille((t) => t + 1); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
@@ -24,7 +34,7 @@ export function EcranJoueurs() {
     setUrl(undefined);
     if (packId && vue?.image) void urlImage(`${packId}/${vue.image}`).then((u) => { if (actif) setUrl(u); });
     return () => { actif = false; };
-  }, [packId, vue?.image]);
+  }, [packId, vue?.image, lecture]);
 
   const pleinEcran = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.(); };
 
