@@ -213,3 +213,9 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .nav-etapes .etape-centre { align-items: center; text-align: center; justify-self: center; }
 .nav-etapes .etape-centre.actuelle { display: flex; border-radius: var(--r-12); border: 1px solid var(--alerte); background: color-mix(in srgb, var(--alerte) 12%, transparent); }
 .nav-etapes .etape-centre.actuelle .lab, .nav-etapes button.etape-centre .lab { color: var(--alerte); }
+
+/* Miniature de l'illustration de l'étape (en-tête du storyboard) */
+.miniature { position: relative; flex: 0 0 auto; width: 100px; height: 64px; align-self: center; border-radius: var(--r-12); overflow: hidden; border: 1px solid var(--bordure); background: #000; }
+.miniature img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.miniature.reprise img { opacity: 0.55; filter: grayscale(0.4); }
+.miniature .badge { position: absolute; left: 6px; bottom: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--encre); background: rgba(0,0,0,0.65); padding: 1px 6px; border-radius: 999px; }

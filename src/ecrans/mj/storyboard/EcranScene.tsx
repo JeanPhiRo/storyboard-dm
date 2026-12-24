@@ -6,13 +6,29 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { CarteZones } from '../../../composants/CarteZones';
 import type { StatutScene } from '../../../modele/partie';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, passerEnCours, realiserEvenement, revelerScene,
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, illustrationPour, passerEnCours, realiserEvenement, revelerScene,
 } from '../../../services/partie';
 import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { NavEtapes } from './NavEtapes';
+
+/** Miniature de l'illustration de l'étape (ou, à défaut, de celle que verront les joueurs). */
+function Miniature({ sceneId }: { sceneId: string }) {
+  const { aventure, partie } = useMagasin();
+  const source = aventure && partie ? illustrationPour(aventure, partie, sceneId) : sceneId;
+  const s = aventure?.scenes.find((x) => x.id === source);
+  const image = source === 'intro' ? aventure?.chapitres[0]?.illustration : s?.illustration;
+  const url = useImage(aventure?.id, image);
+  const reprise = source !== sceneId;
+  return (
+    <div className={`miniature ${reprise ? 'reprise' : ''}`} title={reprise ? 'Pas d’illustration propre : les joueurs voient celle de l’étape précédente' : 'Illustration de l’étape'}>
+      {url && <img src={url} alt="" />}
+      {reprise && <span className="badge">reprise</span>}
+    </div>
+  );
+}
 import { CommandesLecteur } from '../musique/Lecteur';
 import { jouerMusique, useMusiques } from '../../../etat/musiques';
 import type { TypeMusique } from '../../../modele/partie';
@@ -49,8 +65,9 @@ export function EcranScene() {
   return (
     <>
       <main className="principal">
-        <div className="ligne fin">
-          <div style={{ flex: '1 1 320px' }}>
+        <div className="ligne fin" style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
+          <Miniature sceneId={scene.id} />
+          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
             <div className="lab">{chapitre?.titre}{scene.groupe ? ` · ${scene.groupe}` : ''}</div>
             <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} · </span>}{scene.titre}</h1>
           </div>
