@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point } from '../modele/pack';
 import type { Combat, Combattant, Partie } from '../modele/partie';
-import { ajouterPx, journaliser, noterPxDonnes, seanceCourante } from './partie';
+import { ajouterPx, changerStatutPnj, journaliser, noterPxDonnes, seanceCourante } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
 
@@ -19,7 +19,7 @@ function initiales(nom: string): string {
 }
 
 export function trier(c: Combattant[]): Combattant[] {
-  return [...c].sort((a, b) => b.init - a.init || a.nom.localeCompare(b.nom));
+  return [...c].sort((a, b) => b.init - a.init || a.nom.localeCompare(b.nom, 'fr', { numeric: true }));
 }
 
 function dansZone([x, y]: Point, zone: Point[]): boolean {
@@ -56,6 +56,37 @@ function placeur(zone: Point[] | undefined, pas: number) {
   };
 }
 
+/** Code suivant pour une initiale (G1, G2…), sans répétition : deux types de même initiale partagent la numérotation. */
+function codeSuivant(liste: Combattant[], initiale: string): string {
+  const numeros = liste.map((x) => new RegExp(`^${initiale}(\\d+)$`).exec(x.court)?.[1]).filter((n) => n !== undefined).map(Number);
+  return `${initiale}${Math.max(0, ...numeros) + 1}`;
+}
+
+/** Les joueurs connaissent-ils ce PNJ ? */
+function rencontre(p: Partie, pnjId: string | undefined): boolean {
+  return !!pnjId && (p.pnj[pnjId]?.statut ?? 'inconnu') !== 'inconnu';
+}
+
+/** Le code ne dévoile rien aux joueurs ; un PNJ déjà rencontré garde son nom. */
+function identite(p: Partie, liste: Combattant[], initiale: string, nomPropre?: string, pnj?: string): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
+  if (nomPropre && rencontre(p, pnj)) return { nom: nomPropre, court: initiales(nomPropre), nomPropre, pnj };
+  const code = codeSuivant(liste, initiale);
+  return { nom: code, court: code, nomPropre, pnj };
+}
+
+/** « G1 (Grikk) » : pour les écrans du MJ où le code seul ne suffit pas. */
+export function libelle(c: Combattant): string {
+  return c.nomPropre && c.nomPropre !== c.nom ? `${c.nom} (${c.nomPropre})` : c.nom;
+}
+
+/** Les joueurs découvrent qui est ce PNJ : son nom remplace son code, et il est noté comme rencontré. */
+export function reconnaitre(p: Partie, id: string): Partie {
+  const x = p.combat?.combattants.find((c) => c.id === id);
+  if (!p.combat || !x?.pnj || !x.nomPropre) return p;
+  const r = rencontre(p, x.pnj) ? p : changerStatutPnj(p, x.pnj, 'rencontre');
+  return { ...r, combat: majCombattant(p.combat, id, { nom: x.nomPropre, court: initiales(x.nomPropre) }) };
+}
+
 // Prépare un combat pour une scène : les personnages présents et les créatures prévues par le pack.
 // Tout est prêt sans saisie côté créatures : initiative tirée, arme choisie, placées sur la carte et cachées aux joueurs.
 export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = () => 1 + Math.floor(Math.random() * 20)): Combat {
@@ -85,9 +116,9 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
     const init = d20() + Math.floor((m.carac[1] - 10) / 2);
     for (let k = 0; k < cr.nombre; k++) {
       n++;
-      const nom = cr.nombre > 1 ? `${m.nom} ${k + 1}` : m.nom;
+      const incarne = k === 0 ? av.pnj.find((x) => x.id === cr.pnj) : undefined;
       liste.push({
-        id: `c-${m.id}-${n}`, nom, court: cr.nombre > 1 ? `${m.nom[0]}${k + 1}` : initiales(m.nom), camp: 'monstre', ref: m.id,
+        id: `c-${m.id}-${n}`, ...identite(p, liste, m.nom[0].toUpperCase(), incarne?.nom ?? cr.noms?.[k], incarne?.id), camp: 'monstre', ref: m.id,
         init, pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: true, arme: cr.armes?.[k],
         ...placer(cr.positions?.[k] ?? [cx + (n - (total + 1) / 2) * pas, cy - pas * (1 + (n % 2))], !!cr.positions?.[k]),
       });
@@ -99,7 +130,7 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
     const prof = av.monstres.find((m) => m.id === pnj.profil);
     const allie = ['allie', 'captif', 'rencontre'].includes(p.pnj[pnj.id]?.statut ?? '') || !prof;
     liste.push({
-      id: `c-${pnj.id}`, nom: pnj.nom, court: initiales(pnj.nom), camp: allie && !prof ? 'pnj' : 'monstre', ref: pnj.id,
+      id: `c-${pnj.id}`, ...identite(p, liste, prof ? prof.nom[0].toUpperCase() : 'P', pnj.nom, pnj.id), camp: allie && !prof ? 'pnj' : 'monstre', ref: pnj.id,
       init: prof ? d20() + Math.floor((prof.carac[1] - 10) / 2) : 0, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof?.ca ?? 10,
       etats: [], cache: true, ...placer(scene.positionsPnj?.[id] ?? [cx + pas * (3 + k * 2), cy - pas * 3], !!scene.positionsPnj?.[id]),
     });
@@ -177,11 +208,18 @@ export function reporterDansFiche(p: Partie, id: string, pvMax: number): Partie 
 
 /** Fin de la préparation : tri par initiative et premier tour. */
 export function commencerCombat(c: Combat): Combat {
-  const { preparation: _p, ...reste } = c;
+  const { preparation: _p, reprise, ...reste } = c;
   const combattants = trier(c.combattants);
+  // Préparation rouverte en plein combat : le round et le tour reprennent où ils en étaient.
+  if (reprise) return oublierCible({ ...reste, combattants, actif: Math.max(0, combattants.findIndex((x) => x.id === reprise)) });
   // Le premier à jouer est le premier encore debout (un personnage à 0 PV garde son tour).
   const actif = Math.max(0, combattants.findIndex((x) => x.pv > 0 || x.camp === 'pj'));
   return oublierCible({ ...reste, combattants, round: 1, actif });
+}
+
+/** Rouvre la préparation sans perdre le round, le tour ni les cibles. */
+export function rouvrirPreparation(c: Combat): Combat {
+  return { ...c, preparation: true, reprise: c.combattants[c.actif]?.id };
 }
 
 /** Change la liste sans changer celui dont c'est le tour. */
@@ -200,10 +238,11 @@ export function retirerCombattant(c: Combat, id: string): Combat {
 /** Renfort : même initiative que les créatures du même type déjà présentes, sinon un nouveau jet. */
 export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1 + Math.floor(Math.random() * 20)): Combat {
   const memes = c.combattants.filter((x) => x.ref === m.id);
-  const numero = Math.max(memes.length, ...memes.map((x) => parseInt(/(\d+)$/.exec(x.nom)?.[1] ?? '0', 10))) + 1;
+  const code = codeSuivant(c.combattants, m.nom[0].toUpperCase());
+  const nomPropre = m.noms?.find((n) => !c.combattants.some((x) => x.nomPropre === n));
   const repere = memes[0] ?? c.combattants[0];
   const x: Combattant = {
-    id, nom: `${m.nom} ${numero}`, court: `${m.nom[0]}${numero}`, camp: 'monstre', ref: m.id,
+    id, nom: code, court: code, nomPropre, camp: 'monstre', ref: m.id,
     init: memes[0]?.init ?? d20() + Math.floor((m.carac[1] - 10) / 2), pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: true,
     x: (repere?.x ?? 100) + 20, y: (repere?.y ?? 100) - 40,
   };
@@ -245,7 +284,7 @@ export function vaincus(c: Combat) {
 }
 
 export function pxDuCombat(av: Aventure, c: Combat): number {
-  return vaincus(c).reduce((s, x) => s + (av.monstres.find((m) => m.id === x.ref)?.px ?? 0), 0);
+  return vaincus(c).reduce((s, x) => s + (profilDe(av, x)?.px ?? 0), 0);
 }
 
 /** Ce que l'app propose en fin de combat : les monstres (vaincus cochés), le nombre de personnages présents,
@@ -254,7 +293,7 @@ export function propositionPx(av: Aventure, p: Partie) {
   const c = p.combat;
   const scene = av.scenes.find((s) => s.id === c?.scene);
   const monstres = (c?.combattants ?? []).filter((x) => x.camp === 'monstre')
-    .map((x) => ({ id: x.id, nom: x.nom, px: av.monstres.find((m) => m.id === x.ref)?.px ?? 0, vaincu: x.pv === 0 }));
+    .map((x) => ({ id: x.id, nom: libelle(x), px: profilDe(av, x)?.px ?? 0, vaincu: x.pv === 0 }));
   return {
     monstres,
     nbPj: Math.max(1, (c?.combattants ?? []).filter((x) => x.camp === 'pj').length),

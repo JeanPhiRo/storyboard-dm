@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { ajouterCreature, armeDe, commencerCombat, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, preparerCombat, reporterDansFiche, retirerCombattant, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { ajouterCreature, armeDe, commencerCombat, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import type { Partie } from '../../src/modele/partie';
 
@@ -134,6 +134,42 @@ describe('déroulement du combat', () => {
     expect(c.combattants.filter((x) => x.camp !== 'pj').every((x) => x.cache)).toBe(true);
     expect(c.combattants.every((x) => x.x > 100 && x.x < 200 && x.y > 0 && x.y < 120)).toBe(true);
     expect(new Set(c.combattants.map((x) => `${x.x},${x.y}`)).size).toBe(c.combattants.length);
+  });
+  it('montre un code aux joueurs tant que le PNJ n’est pas rencontré, et le vrai nom au MJ', () => {
+    const m = av.monstres[0];
+    const L = m.nom[0].toUpperCase();
+    const scenes = av.scenes.map((s) => (s.id !== 's2' ? s : { ...s, creatures: [
+      { monstre: m.id, nombre: 1, pnj: 'pnj-chef' }, { monstre: m.id, nombre: 2, noms: ['Un', 'Deux'] },
+    ] }));
+    const avN = { ...av, monstres: [{ ...m, noms: ['Un', 'Trois'] }, ...av.monstres.slice(1)], scenes,
+      pnj: [...av.pnj, { ...av.pnj[0], id: 'pnj-chef', nom: 'Grand Chef' }] };
+    const p = avecGroupe();
+    const c = preparerCombat(avN, p, 's2', () => 10);
+    const betes = (k: typeof c) => k.combattants.filter((x) => x.ref === m.id).map((x) => [x.nom, x.court, x.nomPropre]);
+    expect(betes(c)).toEqual([[`${L}1`, `${L}1`, 'Grand Chef'], [`${L}2`, `${L}2`, 'Un'], [`${L}3`, `${L}3`, 'Deux']]);
+    const joue = commencerCombat({ ...c, combattants: c.combattants.map((x) => ({ ...x, cache: false })) });
+    const vu = JSON.stringify(vueJoueurs(avN, { ...p, combat: joue, ecran: { mode: 'carte', scene: 's2' } }));
+    expect(vu).toContain(`${L}1`);
+    expect(vu).not.toContain('Chef');
+    expect(ajouterCreature(joue, avN.monstres[0], 'r').combattants.find((x) => x.id === 'r')).toMatchObject({ nom: `${L}4`, nomPropre: 'Trois' });
+    const chef = joue.combattants.find((x) => x.pnj === 'pnj-chef')!;
+    const r = reconnaitre({ ...p, combat: joue }, chef.id);
+    expect(r.pnj['pnj-chef'].statut).toBe('rencontre');
+    expect(r.combat!.combattants.find((x) => x.id === chef.id)).toMatchObject({ nom: 'Grand Chef', court: 'GC' });
+    expect(betes(preparerCombat(avN, r, 's2', () => 10)).map((x) => x[0]).sort()).toEqual([`${L}1`, `${L}2`, 'Grand Chef'].sort());
+  });
+  it('rouvre la préparation en plein combat sans perdre le round ni le tour', () => {
+    let c = commencerCombat(preparerCombat(av, avecGroupe(), 's2', () => 10));
+    for (let i = 0; i <= c.combattants.length; i++) c = tourSuivant(c);
+    const joue = c.combattants[c.actif].id;
+    const dernier = c.combattants[c.combattants.length - 1].id;
+    const round = c.round;
+    c = commencerCombat(majCombattant(rouvrirPreparation(c), dernier, { init: 40 }));
+    expect(c.round).toBe(round);
+    expect(c.combattants[0].id).toBe(dernier);
+    expect(c.combattants[c.actif].id).toBe(joue);
+    expect(c.reprise).toBeUndefined();
+    expect(c.preparation).toBeUndefined();
   });
   it('suit les positions et les armes du pack', () => {
     const scenes = av.scenes.map((s) => (s.id !== 's2' ? s : {

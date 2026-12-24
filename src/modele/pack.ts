@@ -51,6 +51,8 @@ export const Scene = z.looseObject({
     monstre: z.string(), nombre: z.number(), note: z.string().optional(),
     // Une position (centre d'une case, dans le repère de la carte) et une arme par créature, dans l'ordre.
     positions: z.array(point).optional(), armes: z.array(z.string()).optional(),
+    // Un nom propre par créature, réservé au MJ. « pnj » : cette créature est un PNJ (nom et statut repris de lui).
+    noms: z.array(z.string()).optional(), pnj: z.string().optional(),
   })).default([]),
   // Départ des personnages (dans l'ordre) et des PNJ (par identifiant). Sans position, l'app les place elle-même.
   positionsGroupe: z.array(point).optional(),
@@ -126,6 +128,8 @@ export const Monstre = z.looseObject({
   tactique: z.array(z.string()).optional(),
   competences: z.array(z.looseObject({ nom: z.string(), valeur: z.string() })).optional(),
   savoirPlus: z.string().optional(),
+  // Réserve de noms propres pour les créatures ajoutées en plein combat.
+  noms: z.array(z.string()).optional(),
 });
 
 export const Quete = z.looseObject({

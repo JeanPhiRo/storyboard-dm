@@ -1,7 +1,7 @@
 // Fiche d'un combattant sous la liste : celui qui joue à gauche ; à droite sa cible, ou un combattant simplement consulté.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { armeDe, attaquesDe, basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, profilDe, reporterDansFiche, retirerCombattant } from '../../../services/combat';
+import { armeDe, attaquesDe, basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, profilDe, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat } from './communs';
@@ -21,7 +21,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
   const [menu, setMenu] = useState<'etat' | 'plus' | null>(null);
   if (!aventure || !partie?.combat) return null;
   const pj = c.camp === 'pj' ? partie.personnages.find((x) => x.id === c.ref) : undefined;
-  const pnj = aventure.pnj.find((x) => x.id === c.ref);
+  const pnj = aventure.pnj.find((x) => x.id === (c.pnj ?? c.ref));
   const profil = profilDe(aventure, c);
   const attaques = attaquesDe(aventure, c);
   const choisie = armeDe(aventure, c);
@@ -29,14 +29,15 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
   const n = parseInt(montant, 10) || 0;
   const appliquer = (delta: number) => { majCombat((k) => modifierPv(k, c.id, delta)); setMontant(''); };
   const titre = { joue: 'À son tour', cible: 'Sa cible', vue: 'Simple consultation' }[role];
-  const sousTitre = pj ? [pj.classe, `niveau ${pj.niveau}`].filter(Boolean).join(' · ') : profil ? `${profil.nom} · vitesse ${profil.vitesse}` : pnj?.titre;
+  const sousTitre = pj ? [pj.classe, `niveau ${pj.niveau}`].filter(Boolean).join(' · ')
+    : [c.nomPropre && c.nomPropre !== c.nom ? c.nom : '', ...(profil ? [profil.nom, `vitesse ${profil.vitesse}`] : [pnj?.titre])].filter(Boolean).join(' · ');
   return (
     <article className={`combat-fiche ${role}`} aria-label={`${titre} : ${c.nom}`}>
       <div className="combat-fiche-tete">
         {profil?.illustration ? <Portrait packId={aventure.id} m={profil} /> : <div className={`combat-initiales ${c.camp}`}>{c.court}</div>}
         <div className="combat-fiche-nom">
           <div className="lab">{titre}</div>
-          <h2 className="t">{c.nom} <span className="petit doux">{sousTitre}</span></h2>
+          <h2 className="t">{c.nomPropre ?? c.nom} <span className="petit doux">{sousTitre}</span></h2>
         </div>
         <Mini l="CA">{c.ca}</Mini>
         <Mini l="PV">{c.pv}<span className="doux"> / {c.pvMax}</span></Mini>
@@ -80,6 +81,9 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
                 {role !== 'joue' && <label className="petit doux">Sa cible <ChoixCible c={c} combat={partie.combat} /></label>}
                 {pj && (pj.pvMax !== c.pvMax || pj.ca !== c.ca) && (
                   <button type="button" className="btn" title="Deviennent ses valeurs par défaut" onClick={() => maj((_, p) => reporterDansFiche(p, c.id, c.pvMax))}>Reporter dans sa fiche : {c.pvMax} PV, CA {c.ca}</button>
+                )}
+                {c.pnj && c.nomPropre !== c.nom && (
+                  <button type="button" className="btn" title="Son nom remplace son code dans la liste et sur la carte" onClick={() => maj((_, p) => reconnaitre(p, c.id))}>Les joueurs le reconnaissent</button>
                 )}
                 <button type="button" className="btn danger" onClick={() => majCombat((k) => retirerCombattant(k, c.id))}>Retirer du combat</button>
               </>}

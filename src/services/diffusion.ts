@@ -54,7 +54,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = av.scenes.some((s) => s.carte === carte.id && s.zone);
       if (carte.image && (aZones ? zones.length > 0 : scene?.carte === carte.id && p.scenes[scene.id]?.revelee)) vue.image = carte.image;
-      if (p.combat && !p.combat.preparation && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
+      if (p.combat && !(p.combat.preparation && !p.combat.reprise) && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
         vue.pions = p.combat.combattants.filter((c) => !c.cache || c.camp === 'pj').map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
       }

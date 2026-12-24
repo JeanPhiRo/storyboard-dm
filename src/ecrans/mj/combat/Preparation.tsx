@@ -26,8 +26,8 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
           <div><div className="lab">{lieu}</div><h1 className="t">Préparer le combat</h1></div>
           <BoutonMontrerTout combat={combat} />
           <button type="button" className="btn" onClick={() => setAjout(true)}>+ Ajouter</button>
-          <button type="button" className="btn" onClick={annuler}>Annuler</button>
-          <button type="submit" className="btn or grand">Commencer le combat</button>
+          {!combat.reprise && <button type="button" className="btn" onClick={annuler}>Annuler</button>}
+          <button type="submit" className="btn or grand">{combat.reprise ? 'Reprendre le combat' : 'Commencer le combat'}</button>
         </div>
         <p className="doux" style={{ margin: 0 }}>{pjs.length > 0
           ? 'Demande à chaque joueur son initiative, ses PV et sa CA. Les créatures sont prêtes, et cachées aux joueurs.'
@@ -42,7 +42,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
               return (
                 <div key={c.id} className="combat-rang">
                   <Nombre c={c} libelle="Initiative" valeur={c.init} vide={c.camp === 'pj'} premier={i === 0} changer={(init) => majCombat((k) => majCombattant(k, c.id, { init }))} />
-                  <span className="combat-nom"><span style={{ color: COULEUR[c.camp] }}>●</span><span>{c.nom}</span></span>
+                  <span className="combat-nom"><span style={{ color: COULEUR[c.camp] }}>●</span><span>{c.nom}{c.nomPropre && c.nomPropre !== c.nom && <span className="doux" style={{ fontWeight: 400 }}> {c.nomPropre}</span>}</span></span>
                   <span className="combat-pv-depart"><Nombre c={c} libelle="PV" valeur={c.pv} changer={(pv) => majCombat((k) => fixerPvDepart(aventure, partie, k, c.id, pv))} /><span className="doux">/ {c.pvMax}</span></span>
                   <Nombre c={c} libelle="CA" valeur={c.ca} changer={(ca) => majCombat((k) => majCombattant(k, c.id, { ca }))} />
                   {change

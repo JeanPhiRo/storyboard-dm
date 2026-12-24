@@ -308,6 +308,12 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-prepa select.champ { width: 100%; padding: 0 6px; text-align: left; font-weight: 400; border-color: var(--bordure); }
 .combat-prepa .champ.a-saisir { border-color: var(--or); }
 .combat-pv-depart { display: flex; align-items: center; gap: 8px; }
+/* Choix du combat à préparer */
+.combat-choix { flex-direction: row; align-items: center; justify-content: space-between; }
+.combat-choix > div { min-width: 0; }
+.combat-choix .btn { white-space: nowrap; }
+.combat-choix.courante { border-color: var(--or); }
+.combat-choix.courante .lab { color: var(--or); }
 /* Portable plus étroit : le plateau se réduit, puis passe sous la liste. */
 @container (max-width: 1080px) { .combat-plateau { flex-basis: 300px; } .combat-rang { gap: 8px; } }
 @container (max-width: 860px) { .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste { width: 100%; } }

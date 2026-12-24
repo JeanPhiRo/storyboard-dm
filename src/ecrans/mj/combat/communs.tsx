@@ -4,7 +4,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, borner, cadrer } from '../../../composants/CarteZones';
 import { useImage } from '../../../etat/images';
-import { adversaires, ajouterCreature, majCombattant } from '../../../services/combat';
+import { adversaires, ajouterCreature, libelle, majCombattant } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
 
 export const COULEUR = { pj: 'var(--soin)', monstre: 'var(--danger)', pnj: 'var(--alerte)' };
@@ -57,7 +57,7 @@ export function FenetreAjout({ fermer }: { fermer: () => void }) {
 /** Seule façon de définir une cible : la liste s'ouvre sur les adversaires, puis les alliés (pour un soin, par exemple). */
 export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
   const autres = combat.combattants.filter((x) => x.id !== c.id && (x.pv > 0 || x.camp === 'pj' || x.id === c.cible));
-  const options = (l: Combattant[]) => l.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>);
+  const options = (l: Combattant[]) => l.map((x) => <option key={x.id} value={x.id}>{libelle(x)}</option>);
   return (
     <select className={`champ choix-cible ${c.cible ? '' : 'a-definir'}`} aria-label={`Cible de ${c.nom}`} value={c.cible ?? ''}
       onChange={(e) => { const cible = e.target.value || undefined; majCombat((k) => majCombattant(k, c.id, { cible })); }}>
@@ -78,17 +78,20 @@ export function BoutonMontrerTout({ combat }: { combat: Combat }) {
   );
 }
 
-/** Plateau du MJ : tous les pions, les cachés en transparence. Rien si la scène n'a pas de carte. */
+/** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte. */
 export function Plateau({ combat, actif, choisir }: { combat: Combat; actif?: string; choisir?: (id: string) => void }) {
   const aventure = useMagasin((s) => s.aventure);
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const image = useImage(aventure?.id, carte?.image);
   if (!aventure || !carte) return null;
-  const cadre = cadrer([combat.combattants.map((c) => [c.x, c.y] as [number, number])], carte.taillecase * 2, image ? undefined : 1.1);
+  const large = cadrer([combat.combattants.map((c) => [c.x, c.y] as [number, number])], carte.taillecase * 2, image ? undefined : 1.1);
+  const cadre = image ? borner(large, carte) : large;
+  // Le plateau fait environ 400 points de large : un pion garde au moins 11 points de rayon, pour que son code se lise.
+  const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), ((cadre?.[2] ?? carte.largeur) / 400) * 11);
   return (
     <section className="combat-plateau" title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}.`}>
-      <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={image ? carte.taillecase * 0.48 : undefined} cadre={image ? borner(cadre, carte) : cadre}
+      <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
         pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif }))}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}

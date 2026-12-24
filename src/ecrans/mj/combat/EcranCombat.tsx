@@ -1,10 +1,11 @@
 // Suivi de combat : liste par initiative et plateau côte à côte, puis la fiche de celui qui joue face à celle de sa cible.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, armeDe, effetCache, preparerCombat, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
+import { adversaires, armeDe, effetCache, libelle, preparerCombat, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
 import { passerEnCours, revelerScene } from '../../../services/partie';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
+import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
 import { BoutonMontrerTout, ChoixCible, FenetreAjout, majCombat, Plateau } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
@@ -13,21 +14,26 @@ import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
 
 function ChoixDuCombat() {
-  const { aventure, maj } = useMagasin();
-  if (!aventure) return null;
+  const { aventure, partie, maj } = useMagasin();
+  if (!aventure || !partie) return null;
+  const preparer = (s: Scene) => maj((av, p) => {
+    const p2 = passerEnCours(av, revelerScene(p, s.id, true), s.id);
+    return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: s.carte ? { mode: 'carte', scene: s.id } : p2.ecran };
+  });
   return (
     <main className="principal">
       <h1 className="t">Combat</h1>
       <p className="doux" style={{ margin: 0 }}>Aucun combat en cours. Choisis une scène pour préparer le combat.</p>
       <div className="grille2">
         {aventure.scenes.filter((s) => s.creatures.length > 0).map((s) => (
-          <button key={s.id} className="carte" style={{ textAlign: 'left' }} onClick={() => maj((av, p) => {
-            const p2 = passerEnCours(av, revelerScene(p, s.id, true), s.id);
-            return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: s.carte ? { mode: 'carte', scene: s.id } : p2.ecran };
-          })}>
+          <article key={s.id} className={`carte combat-choix ${s.id === partie.sceneCourante ? 'courante' : ''}`}>
+            <div>
+            {s.id === partie.sceneCourante && <div className="lab">Étape ouverte</div>}
             <strong>{s.groupe ? `${s.groupe} · ` : ''}{s.numero !== undefined ? `${s.numero} · ` : ''}{s.titre}</strong>
-            <span className="petit doux">{s.creatures.map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>
-          </button>
+            <span className="petit doux" style={{ display: 'block' }}>{s.creatures.map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>
+            </div>
+            <button className={`btn ${s.id === partie.sceneCourante ? 'or' : 'contour-or'}`} aria-label={`Préparer le combat : ${s.titre}`} onClick={() => preparer(s)}>Préparer le combat</button>
+          </article>
         ))}
       </div>
     </main>
@@ -85,8 +91,9 @@ export function EcranCombat() {
   return (
     <main className="principal combat">
       <div className="combat-tete">
-        <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif?.nom ?? '—'}</h1></div>
+        <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
         <BoutonMontrerTout combat={combat} />
+        <button className="btn" title="Revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('ajout')}>+ Ajouter</button>
         <button className="btn" onClick={() => setFenetre('fin')}>Terminer le combat</button>
         <button className="btn or grand" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>

@@ -38,6 +38,8 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
   const vue = cadreGele ?? cadre;
   const pas = carte.taillecase;
   const r = rayonPion ?? pas * 0.42;
+  // Les traits suivent la taille des pions, quel que soit le repère de la carte.
+  const trait = r / 10.5;
   const visibles = zones.filter((z) => z.etat !== 'cachee');
   const clipId = `clip-${label.replace(/\W/g, '')}`;
 
@@ -106,16 +108,16 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       {liens.map(([a, b]) => {
         const pa = pions.find((p) => p.id === a); const pb = pions.find((p) => p.id === b);
         if (!pa || !pb) return null;
-        return <line key={`${a}-${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="#EEEAE0" strokeOpacity="0.55" strokeWidth={1.5} strokeDasharray="5 4" pointerEvents="none" />;
+        return <line key={`${a}-${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="#EEEAE0" strokeOpacity="0.55" strokeWidth={1.5 * trait} strokeDasharray={`${5 * trait} ${4 * trait}`} pointerEvents="none" />;
       })}
       {pions.map((p) => (
-        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.4 : p.ko ? 0.55 : 1}
+        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.8 : p.ko ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}
           onPointerDown={(e) => { if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
-          {p.actif && <circle r={r + 5} fill="none" stroke="#D4B26A" strokeWidth={3} />}
-          <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5} />
+          {p.actif && <circle r={r + 5 * trait} fill="none" stroke="#D4B26A" strokeWidth={3 * trait} />}
+          <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
           <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>
-          {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5} pointerEvents="none" />}
+          {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>
       ))}
     </svg>
