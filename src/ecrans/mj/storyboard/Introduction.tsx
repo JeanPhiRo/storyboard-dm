@@ -30,7 +30,8 @@ export function Introduction() {
             <button key={x.id} role="tab" className="puce" aria-selected={i === onglet} aria-pressed={i === onglet} onClick={() => setOnglet(i)}>{x.titre}</button>
           ))}
         </div>
-        {s && (
+        {/* Une section sans texte d'origine n'a pas de cadre « Réservé au MJ », même si un ancien texte modifié existe. */}
+        {s && s.texte.trim() !== '' && (
           <section key={`${s.id}-texte`} className="carte style-lire" role="tabpanel">
             <TexteModifiable original={s.texte} modifie={textes[`intro/${s.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${s.id}/texte`, v)} vide="Pas de texte."
               titre={<>{s.reserveMJ && <div className="lab">Réservé au MJ</div>}<h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2></>} />
