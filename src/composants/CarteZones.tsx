@@ -1,6 +1,6 @@
 // Carte dessinée à partir des zones du pack. Sert trois fois : carte MJ cliquable,
 // carte propre des joueurs (zones révélées seulement) et plateau léger de combat.
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import type { Carte, Point } from '../modele/pack';
 import type { Camp } from '../modele/partie';
 
@@ -29,6 +29,11 @@ interface Props {
 export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
+  // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
+  const depart = useRef<{ id: string; x: number; y: number; bouge: boolean } | null>(null);
+  // Pendant un glissement, le cadre reste celui du départ : sinon la carte bougerait sous le pion.
+  const [cadreGele, setCadreGele] = useState<Props['cadre']>();
+  const vue = cadreGele ?? cadre;
   const pas = carte.taillecase;
   const r = rayonPion ?? pas * 0.42;
   const visibles = zones.filter((z) => z.etat !== 'cachee');
@@ -48,13 +53,16 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
   return (
     <svg
       ref={svg}
-      viewBox={cadre ? cadre.join(' ') : `0 0 ${carte.largeur} ${carte.hauteur}`}
+      viewBox={vue ? vue.join(' ') : `0 0 ${carte.largeur} ${carte.hauteur}`}
       role="img"
       aria-label={label}
       style={{ width: '100%', height: '100%', display: 'block', touchAction: 'none', ...style }}
-      onPointerMove={(e) => { if (glisse.current && deplacer) { const [x, y] = position(e); deplacer(glisse.current, x, y); } }}
-      onPointerUp={() => { glisse.current = null; }}
-      onPointerLeave={() => { glisse.current = null; }}
+      onPointerMove={(e) => {
+        const d = depart.current;
+        if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 4) d.bouge = true;
+        if (glisse.current && deplacer && d?.bouge) { const [x, y] = position(e); deplacer(glisse.current, x, y); } }}
+      onPointerUp={() => { if (depart.current && !depart.current.bouge) choisirPion?.(depart.current.id); glisse.current = null; depart.current = null; setCadreGele(undefined); }}
+      onPointerLeave={() => { glisse.current = null; depart.current = null; setCadreGele(undefined); }}
     >
       <defs>
         <clipPath id={clipId}>{visibles.map((z) => <polygon key={z.id} points={z.points.join(' ')} />)}</clipPath>
@@ -100,7 +108,7 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
       {pions.map((p) => (
         <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.4 : p.ko ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}
-          onPointerDown={(e) => { if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; } choisirPion?.(p.id); }}>
+          onPointerDown={(e) => { if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
           {p.actif && <circle r={r + 5} fill="none" stroke="#D4B26A" strokeWidth={3} />}
           <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5} />
           <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>

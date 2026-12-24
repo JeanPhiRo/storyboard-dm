@@ -4,9 +4,9 @@ import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import type { Monstre } from '../../../modele/pack';
 
-const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
-const mod = (v: number) => Math.floor((v - 10) / 2);
-const signe = (m: number) => (m >= 0 ? `+${m}` : `−${-m}`);
+export const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
+export const mod = (v: number) => Math.floor((v - 10) / 2);
+export const signe = (m: number) => (m >= 0 ? `+${m}` : `−${-m}`);
 
 /** « 9 m » → « 6 cases » (cases de 1,50 m) ; rien si la vitesse est plus complexe. */
 function enCases(vitesse: string): string {
@@ -61,24 +61,6 @@ export function Portrait({ packId, m }: { packId: string; m: Monstre }) {
     <div className="fiche-portrait">
       <img src={url} alt="" style={{ width: `${100 / taille}%`, transform: `translate(${-x * 100}%, ${-y * 100}%)` }} />
     </div>
-  );
-}
-
-/** Version réduite, pour l'écran de combat. */
-export function ProfilMonstre({ m, packId, surtitre }: { m: Monstre; packId: string; surtitre: string }) {
-  return (
-    <>
-      <div className="ligne" style={{ flexWrap: 'nowrap' }}>
-        <Portrait packId={packId} m={m} />
-        <div style={{ flex: 1 }}><div className="lab">{surtitre}</div><h2 className="t" style={{ fontSize: 24 }}>{m.nom}</h2></div>
-        <div className="fiche-mini"><div className="lab">CA</div><div className="n">{m.ca}</div></div>
-        <div className="fiche-mini"><div className="lab">PV</div><div className="n">{m.pv}</div></div>
-        <div className="fiche-mini"><div className="lab">Vit.</div><div className="t">{m.vitesse}</div></div>
-      </div>
-      <Tour m={m} />
-      <Caracteristiques m={m} />
-      {m.details && <span className="petit doux">{m.details}</span>}
-    </>
   );
 }
 

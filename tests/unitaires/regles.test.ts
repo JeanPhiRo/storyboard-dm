@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { modifierPv, preparerCombat, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { ajouterCreature, armeDe, commencerCombat, effetCache, fixerInitiative, majCombattant, modifierPv, preparerCombat, retirerCombattant, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import type { Partie } from '../../src/modele/partie';
 
@@ -73,12 +73,76 @@ describe('combat', () => {
   });
 });
 
+describe('déroulement du combat', () => {
+  const debut = () => {
+    let c = preparerCombat(av, avecGroupe(), 's2', () => 10);
+    c = majCombattant(c, 'c-a', { init: 20 });
+    return commencerCombat(majCombattant(c, 'c-b', { init: 5 }));
+  };
+  it('trie à la fin de la préparation et donne le premier tour à la plus haute initiative', () => {
+    const c = debut();
+    expect(c.preparation).toBeUndefined();
+    expect(c.combattants.map((x) => x.init)).toEqual([20, 12, 12, 12, 5]);
+    expect(c.combattants[c.actif].id).toBe('c-a');
+    expect(c.combattants[0].cible).toBeUndefined();
+  });
+  it('garde la cible d’un tour à l’autre, sinon vise celui qui l’attaque', () => {
+    let c = debut();
+    const [, m1, m2] = c.combattants;
+    c = majCombattant(c, 'c-a', { cible: m1.id });
+    c = tourSuivant(c);
+    expect(c.combattants[c.actif]).toMatchObject({ id: m1.id, cible: 'c-a' });
+    c = majCombattant(c, m2.id, { cible: 'c-a' });
+    c = modifierPv(c, m1.id, -99);
+    while (c.combattants[c.actif].id !== 'c-a') c = tourSuivant(c);
+    expect(c.combattants[c.actif].cible).toBe(m2.id);
+  });
+  it('garde le tour en cours quand la liste change', () => {
+    let c = tourSuivant(debut());
+    const joue = c.combattants[c.actif].id;
+    c = ajouterCreature(c, { ...av.monstres[0], id: 'autre', nom: 'Autre' }, 'renfort', () => 30);
+    expect(c.combattants[0].id).toBe('renfort');
+    expect(c.combattants[c.actif].id).toBe(joue);
+    c = retirerCombattant(c, 'renfort');
+    expect(c.combattants[c.actif].id).toBe(joue);
+    c = fixerInitiative(c, 'c-b', 25);
+    expect(c.combattants[c.actif].id).toBe(joue);
+  });
+  it('conserve les PV des personnages pour le combat suivant', () => {
+    const p = avecGroupe();
+    const fin = terminerCombat(av, { ...p, combat: modifierPv(debut(), 'c-a', -4) }, T);
+    expect(fin.personnages.map((x) => x.pv)).toEqual([6, undefined]);
+    const suite = preparerCombat(av, fin, 's2', () => 10);
+    expect(suite.combattants.find((x) => x.id === 'c-a')).toMatchObject({ pv: 6, pvMax: 10 });
+  });
+  it('calcule le résultat à faire au d20 et l’effet d’un combattant caché', () => {
+    expect(seuilPourToucher('+4', 18)).toBe(14);
+    expect(seuilPourToucher('5', 5)).toBe(2);
+    expect(seuilPourToucher('−1', 25)).toBe(20);
+    expect(seuilPourToucher('', 15)).toBeUndefined();
+    const [a, b] = debut().combattants;
+    expect(effetCache({ ...a, cache: true }, b)).toContain('Avantage');
+    expect(effetCache(a, { ...b, cache: true })).toContain('Désavantage');
+    expect(effetCache({ ...a, cache: true }, { ...b, cache: true })).toBeUndefined();
+  });
+  it('prend l’arme notée dans la fiche du personnage', () => {
+    const p = avecGroupe();
+    const [a] = debut().combattants;
+    expect(armeDe(av, p, a)).toBeUndefined();
+    p.personnages[0] = { ...p.personnages[0], arme: { nom: 'Hache', toucher: '+5', degats: '1d8+3' } };
+    expect(armeDe(av, p, a)).toMatchObject({ nom: 'Hache', toucher: '+5' });
+  });
+});
+
 describe('écran des joueurs', () => {
   it('ne montre que les zones révélées et jamais les pions cachés', () => {
     let p = avecGroupe();
     p = { ...p, scenes: { ...p.scenes, s1: { statut: 'en-cours', revelee: true } }, ecran: { mode: 'carte', scene: 's2' } };
-    const c = preparerCombat(av, p, 's2', () => 10);
+    const prepa = preparerCombat(av, p, 's2', () => 10);
+    expect(vueJoueurs(av, { ...p, combat: prepa }).pions).toHaveLength(0); // rien ne se dévoile pendant la préparation
+    const c = commencerCombat(prepa);
     c.combattants[0].cache = true;
+    c.combattants.find((x) => x.camp === 'pj')!.cache = true; // caché pour les monstres, pas pour ses joueurs
     const v = vueJoueurs(av, { ...p, combat: c });
     expect(v.carte?.zones.map((z) => z.id)).toEqual(['s1']);
     expect(v.pions).toHaveLength(c.combattants.length - 1);
