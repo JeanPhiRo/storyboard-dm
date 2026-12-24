@@ -278,7 +278,8 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-duel .pastille { background: var(--surface); color: var(--arcane); }
 .combat-fiche { min-width: 0; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 6px; border-top: 3px solid var(--or); }
 .combat-fiche.cible { border-top-color: var(--danger); border-left: 1px solid var(--bordure); }
-.combat-fiche.vue { border-top-color: var(--bordure-ctrl); border-left: 1px solid var(--bordure); }
+.combat-fiche.vue { border-top-color: var(--bordure-ctrl); }
+.combat-retour { white-space: nowrap; }
 .combat-fiche.vue .combat-fiche-nom .lab { color: var(--encre-douce); }
 .choix-cible { width: auto; max-width: 220px; min-height: 28px; height: 28px; padding: 0 8px; font-weight: 600; border-color: var(--danger); background: var(--surface); }
 .choix-cible.a-definir { border-color: var(--or); color: var(--or); }

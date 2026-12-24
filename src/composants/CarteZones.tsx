@@ -3,9 +3,11 @@
 import { useRef, useState } from 'react';
 import type { Carte, Point } from '../modele/pack';
 import type { Camp } from '../modele/partie';
+import type { VueJoueurs } from '../services/diffusion';
+import { dansZone } from '../services/combat';
 
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; }
-export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; }
+export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean; }
 
 /** Objet posé sur la carte, sous les pions. Position = centre, angle en degrés dans le sens horaire. */
 export interface DecorPose { id: string; url?: string; x: number; y: number; largeur: number; hauteur: number; angle: number }
@@ -149,6 +151,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           style={{ cursor: deplacer ? 'grab' : undefined }}
           onPointerDown={(e) => { if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
           {p.actif && <circle r={r + 5 * trait} fill="none" stroke="#D4B26A" strokeWidth={3 * trait} />}
+          {p.choisi && !p.actif && <circle r={r + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={1.8 * trait} />}
           <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
           <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>
           {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
@@ -177,4 +180,17 @@ export function borner(cadre: [number, number, number, number] | undefined, cart
   const [x, y, w, h] = cadre;
   if (w >= carte.largeur || h >= carte.hauteur) return undefined;
   return [Math.min(Math.max(0, x), carte.largeur - w), Math.min(Math.max(0, y), carte.hauteur - h), w, h];
+}
+
+/** Ce que les joueurs voient d'une carte : autour des pions en combat, sinon les zones révélées.
+ * Une carte illustrée sans zones se montre en entier. */
+export function cadreJoueurs(vue: Pick<VueJoueurs, 'image' | 'carte' | 'pions'>, ratio: number): Props['cadre'] {
+  if (!vue.carte || (vue.image && vue.carte.zones.length === 0)) return undefined;
+  const pions = vue.pions.map((p) => [p.x, p.y] as Point);
+  const zones = vue.carte.zones.map((z) => z.points);
+  const pas = vue.carte.taillecase;
+  if (pions.length === 0) return cadrer(zones, pas, ratio);
+  if (!vue.image) return cadrer([pions], pas * 6, ratio);
+  // Carte illustrée en combat : les salles où il y a des pions, en entier.
+  return cadrer([pions, ...zones.filter((z) => pions.some((p) => dansZone(p, z)))], pas, ratio);
 }

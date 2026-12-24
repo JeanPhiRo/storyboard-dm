@@ -5,10 +5,11 @@ import type { Combat } from '../../../modele/partie';
 import { BoutonOeil, COULEUR, couleurPv, majCombat, Oeil } from './communs';
 
 /** `mini` : à côté de la carte agrandie, seulement l'ordre, les PV et le tour. `large` : sans plateau à côté, la liste montre aussi les jauges de PV et le mot « Visible » ou « Caché ». */
-export function ListeCombat({ combat, large, mini = false, vu, voir }: { combat: Combat; large: boolean; mini?: boolean; vu?: string; voir: (id: string) => void }) {
+export function ListeCombat({ combat, large, mini = false, choisi, voir }: { combat: Combat; large: boolean; mini?: boolean; choisi?: string; voir: (id: string) => void }) {
   const rangActif = useRef<HTMLDivElement>(null);
   const actif = combat.combattants[combat.actif];
   useEffect(() => { rangActif.current?.scrollIntoView({ block: 'nearest' }); }, [actif?.id, mini]);
+  const cible = combat.combattants.find((x) => x.id === choisi)?.cible;
   const vaincu = (c: { camp: string; pv: number }) => c.pv === 0 && c.camp !== 'pj';
   const vaincus = combat.combattants.filter(vaincu);
   return (
@@ -19,9 +20,9 @@ export function ListeCombat({ combat, large, mini = false, vu, voir }: { combat:
       </div>
       {combat.combattants.filter((c) => !vaincu(c)).map((c) => {
         const joue = c.id === actif?.id;
-        const vise = c.id === actif?.cible;
+        const vise = c.id === cible;
         return (
-          <div key={c.id} ref={joue ? rangActif : undefined} className={`combat-rang rang-choix ${joue ? 'joue' : vise ? 'vise' : ''} ${c.id === vu ? 'vu' : ''}`} onClick={() => voir(c.id)}>
+          <div key={c.id} ref={joue ? rangActif : undefined} className={`combat-rang rang-choix ${joue ? 'joue' : vise ? 'vise' : ''} ${c.id === choisi && !joue ? 'vu' : ''}`} onClick={() => voir(c.id)}>
             <span className="n">{c.init}</span>
             <button className="combat-nom" aria-current={joue ? 'true' : undefined} title={`Voir la fiche de ${c.nom}`}>
               <span style={{ color: COULEUR[c.camp] }}>●</span><span>{c.nom}</span>
