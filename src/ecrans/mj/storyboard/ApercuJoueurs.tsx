@@ -34,9 +34,9 @@ export function VueApercu({ grand = false }: { grand?: boolean }) {
               : <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
           </>
         : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
-      {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length
-        ? <CarteZones carte={vue.carte} cadre={cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille pions={vue.pions} label="Aperçu de la carte des joueurs" />
-        : <div className="vide petit">Aucune zone révélée.</div>)}
+      {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length || vue.image
+        ? <CarteZones carte={vue.carte} imageCarte={url} cadre={vue.image ? undefined : cadrer(vue.pions.length ? [vue.pions.map((p) => [p.x, p.y] as [number, number])] : vue.carte.zones.map((z) => z.points), vue.carte.taillecase * (vue.pions.length ? 6 : 2), 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille pions={vue.pions} label="Aperçu de la carte des joueurs" />
+        : <div className="vide petit">Rien de révélé sur cette carte.</div>)}
       <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{vue.titre}</div>
       {survol && actif && <div style={{ position: 'absolute', right: 10, top: 8, fontSize: 12, color: 'var(--or)', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>Les joueurs voient ton pointeur</div>}
     </div>

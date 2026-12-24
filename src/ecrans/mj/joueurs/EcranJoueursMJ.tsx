@@ -19,7 +19,7 @@ export function EcranJoueursMJ() {
     else if (joueur.nom !== edition.nomJoueur.trim() && edition.nomJoueur.trim()) joueur = { ...joueur, nom: edition.nomJoueur.trim() };
     await ecrireJoueur(joueur);
     const { nomJoueur: _n, ...perso } = edition;
-    const p2: Personnage = { ...perso, joueurId: joueur.id, arme: perso.arme?.nom.trim() ? perso.arme : undefined };
+    const p2: Personnage = { ...perso, joueurId: joueur.id };
     maj((_, p) => {
       const existe = p.personnages.some((x) => x.id === p2.id);
       const r = { ...p, personnages: existe ? p.personnages.map((x) => (x.id === p2.id ? p2 : x)) : [...p.personnages, p2] };
@@ -46,12 +46,6 @@ export function EcranJoueursMJ() {
                 <input className="champ" inputMode="numeric" value={edition[k]} onChange={(e) => setEdition({ ...edition, [k]: parseInt(e.target.value.replace(/\D/g, '') || '0', 10) })} /></label>
             ))}
           </div>
-          <div className="grille3">
-            {([['nom', 'Arme (facultatif)', 'Hache de bataille'], ['toucher', 'Bonus pour toucher', '+5'], ['degats', 'Dégâts', '1d8+3 tranchants']] as const).map(([k, l, ex]) => (
-              <label key={k}>{l}<input className="champ" value={edition.arme?.[k] ?? ''} placeholder={ex}
-                onChange={(e) => setEdition({ ...edition, arme: { nom: '', toucher: '', degats: '', ...edition.arme, [k]: e.target.value } })} /></label>
-            ))}
-          </div>
           <label>Objectif secondaire<input className="champ" value={edition.objectif} onChange={(e) => setEdition({ ...edition, objectif: e.target.value })} /></label>
           <label>Notes MJ<textarea className="champ" value={edition.notes} onChange={(e) => setEdition({ ...edition, notes: e.target.value })} /></label>
           <datalist id="liste-joueurs">{joueurs.map((j) => <option key={j.id} value={j.nom} />)}</datalist>
@@ -72,11 +66,10 @@ export function EcranJoueursMJ() {
                 <button className="puce" aria-pressed={la} onClick={() => maj((_, p) => basculerPresence(p, pj.id))}>{la ? 'Présent' : 'Absent'}</button>
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8 }}>
-                {[pj.pv === undefined ? ['PV max', pj.pvMax] : ['PV', `${Math.min(pj.pv, pj.pvMax)} / ${pj.pvMax}`], ['CA', pj.ca], ['Perc. passive', pj.perception], ['Niveau', pj.niveau]].map(([l, v]) => (
+                {[['PV max', pj.pvMax], ['CA', pj.ca], ['Perc. passive', pj.perception], ['Niveau', pj.niveau]].map(([l, v]) => (
                   <div key={l} className="tuile" style={{ textAlign: 'center' }}><div className="lab">{l}</div><div className="n" style={{ fontSize: 22, lineHeight: '28px' }}>{v}</div></div>
                 ))}
               </div>
-              {pj.arme && <div className="petit"><span className="lab">Arme</span><br />{[pj.arme.nom, pj.arme.toucher, pj.arme.degats].filter(Boolean).join(' · ')}</div>}
               {pj.objectif && <div className="petit"><span className="lab">Objectif secondaire</span><br />{pj.objectif}</div>}
               {pj.notes && <div className="petit doux">{pj.notes}</div>}
               <div><button className="btn" onClick={() => setEdition({ ...pj, nomJoueur: j?.nom ?? '' })}>Modifier</button></div>
@@ -84,7 +77,7 @@ export function EcranJoueursMJ() {
           );
         })}
       </div>
-      <p className="petit doux" style={{ margin: 0 }}>Un joueur existe en dehors de la partie : il peut reprendre un nouveau personnage dans une autre aventure. Seuls les présents entrent en combat.</p>
+      <p className="petit doux" style={{ margin: 0 }}>Un joueur existe en dehors de la partie : il peut reprendre un nouveau personnage dans une autre aventure. Seuls les présents entrent en combat. Leurs PV et leur CA sont proposés au début de chaque combat, où tu peux les corriger.</p>
     </main>
   );
 }

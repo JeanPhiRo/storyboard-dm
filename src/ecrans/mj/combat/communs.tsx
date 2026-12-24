@@ -2,7 +2,9 @@
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Fenetre } from '../../../composants/Fenetre';
-import { ajouterCreature } from '../../../services/combat';
+import { CarteZones, borner, cadrer } from '../../../composants/CarteZones';
+import { useImage } from '../../../etat/images';
+import { adversaires, ajouterCreature, ajouterPersonnage, libelle, majCombattant } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
 
 export const COULEUR = { pj: 'var(--soin)', monstre: 'var(--danger)', pnj: 'var(--alerte)' };
@@ -37,17 +39,77 @@ export function BoutonOeil({ c, texte, basculer }: { c: Combattant; texte: boole
 }
 
 export function FenetreAjout({ fermer }: { fermer: () => void }) {
-  const monstres = useMagasin((s) => s.aventure)?.monstres ?? [];
+  const { aventure, partie, maj } = useMagasin();
+  const monstres = aventure?.monstres ?? [];
+  const combat = partie?.combat;
+  const absents = (partie?.personnages ?? []).filter((pj) => !combat?.combattants.some((x) => x.camp === 'pj' && x.ref === pj.id));
   const [id, setId] = useState(monstres[0]?.id ?? '');
+  const [init, setInit] = useState('');
+  const pj = absents.find((x) => x.id === id);
+  // Pendant la préparation, l'initiative se saisit directement dans la liste.
+  const demander = !!pj && !combat?.preparation;
   return (
-    <Fenetre titre="Ajouter une créature" action="Ajouter" bloquee={!id} fermer={fermer} valider={() => {
+    <Fenetre titre="Ajouter au combat" action="Ajouter" bloquee={!id || (demander && init === '')} fermer={fermer} valider={() => {
       const m = monstres.find((x) => x.id === id);
-      if (m) majCombat((c) => ajouterCreature(c, m, `c-${m.id}-${Date.now()}`));
+      if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, parseInt(init, 10) || 0));
+      else if (m) majCombat((c) => ajouterCreature(c, m, `c-${m.id}-${Date.now()}`));
       fermer();
     }}>
-      <label><span className="lab">Créature</span>
-        <select className="champ" value={id} onChange={(e) => setId(e.target.value)}>{monstres.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</select></label>
-      <p className="petit doux">Elle prend l’initiative des créatures du même type déjà présentes, sinon l’application la lance.</p>
+      <label><span className="lab">Qui rejoint le combat ?</span>
+        <select className="champ" value={id} onChange={(e) => setId(e.target.value)}>
+          {absents.length > 0 && <optgroup label="Personnages">{absents.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}</optgroup>}
+          <optgroup label="Créatures">{monstres.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</optgroup>
+        </select></label>
+      {demander && <label><span className="lab">Initiative</span><input className="champ" inputMode="numeric" value={init} onChange={(e) => setInit(chiffres(e.target.value))} /></label>}
+      <p className="petit doux">{pj ? 'Ses PV et sa CA viennent de sa fiche. Son pion arrive à côté du groupe.'
+        : 'Une créature arrive cachée, avec l’initiative de celles du même type déjà présentes. Pour un nouveau joueur, crée d’abord son personnage dans l’écran Joueurs : il apparaîtra ici.'}</p>
     </Fenetre>
+  );
+}
+
+/** Seule façon de définir une cible : la liste s'ouvre sur les adversaires, puis les alliés (pour un soin, par exemple). */
+export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
+  const autres = combat.combattants.filter((x) => x.id !== c.id && (x.pv > 0 || x.camp === 'pj' || x.id === c.cible));
+  const options = (l: Combattant[]) => l.map((x) => <option key={x.id} value={x.id}>{libelle(x)}</option>);
+  return (
+    <select className={`champ choix-cible ${c.cible ? '' : 'a-definir'}`} aria-label={`Cible de ${c.nom}`} value={c.cible ?? ''}
+      onChange={(e) => { const cible = e.target.value || undefined; majCombat((k) => majCombattant(k, c.id, { cible })); }}>
+      <option value="">{c.cible ? 'Aucune cible' : 'Définir une cible'}</option>
+      <optgroup label="Adversaires">{options(autres.filter((x) => adversaires(c, x)))}</optgroup>
+      <optgroup label="Alliés">{options(autres.filter((x) => !adversaires(c, x)))}</optgroup>
+    </select>
+  );
+}
+
+/** Révèle d'un coup les créatures encore cachées (fin d'une embuscade, porte ouverte…). */
+export function BoutonMontrerTout({ combat }: { combat: Combat }) {
+  const caches = combat.combattants.filter((c) => c.cache && c.camp !== 'pj' && c.pv > 0).length;
+  if (caches === 0) return null;
+  return (
+    <button type="button" className="btn" title="Les faire apparaître sur l’écran des joueurs"
+      onClick={() => majCombat((k) => ({ ...k, combattants: k.combattants.map((c) => (c.camp === 'pj' ? c : { ...c, cache: false })) }))}>Montrer les cachés ({caches})</button>
+  );
+}
+
+/** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte. */
+export function Plateau({ combat, actif, choisir }: { combat: Combat; actif?: string; choisir?: (id: string) => void }) {
+  const aventure = useMagasin((s) => s.aventure);
+  const scene = aventure?.scenes.find((s) => s.id === combat.scene);
+  const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
+  const image = useImage(aventure?.id, carte?.image);
+  if (!aventure || !carte) return null;
+  const large = cadrer([combat.combattants.map((c) => [c.x, c.y] as [number, number])], carte.taillecase * 2, image ? undefined : 1.1);
+  const cadre = image ? borner(large, carte) : large;
+  // Le plateau fait environ 400 points de large : un pion garde au moins 11 points de rayon, pour que son code se lise.
+  const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), ((cadre?.[2] ?? carte.largeur) / 400) * 11);
+  return (
+    <section className="combat-plateau" title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}.`}>
+      <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={rayon} cadre={cadre}
+        zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
+        pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif }))}
+        liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
+        deplacer={(id, x, y) => majCombat((c) => majCombattant(c, id, { x, y }))}
+        choisirPion={choisir} />
+    </section>
   );
 }

@@ -13,6 +13,8 @@ interface Props {
   carte: Pick<Carte, 'largeur' | 'hauteur' | 'taillecase' | 'decor'>;
   zones: ZoneDessin[];
   imageFond?: string;
+  /** Image montrable aux joueurs, limitée aux zones visibles s'il y en a. Sa grille est déjà dessinée. */
+  imageCarte?: string;
   grille?: boolean;
   numeros?: boolean;
   pions?: PionDessin[];
@@ -26,7 +28,7 @@ interface Props {
   cadre?: [number, number, number, number];
 }
 
-export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -36,6 +38,8 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
   const vue = cadreGele ?? cadre;
   const pas = carte.taillecase;
   const r = rayonPion ?? pas * 0.42;
+  // Les traits suivent la taille des pions, quel que soit le repère de la carte.
+  const trait = r / 10.5;
   const visibles = zones.filter((z) => z.etat !== 'cachee');
   const clipId = `clip-${label.replace(/\W/g, '')}`;
 
@@ -71,10 +75,11 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
         </pattern>
       </defs>
       {imageFond && <image href={imageFond} x="0" y="0" width={carte.largeur} height={carte.hauteur} preserveAspectRatio="none" />}
-      {!imageFond && visibles.map((z) => (
+      {imageCarte && <image href={imageCarte} x="0" y="0" width={carte.largeur} height={carte.hauteur} preserveAspectRatio="none" clipPath={zones.length > 0 ? `url(#${clipId})` : undefined} />}
+      {!imageFond && !imageCarte && visibles.map((z) => (
         <polygon key={z.id} points={z.points.join(' ')} fill="#3A3B48" stroke="#8C8798" strokeWidth={2} strokeLinejoin="round" />
       ))}
-      {!imageFond && (
+      {!imageFond && !imageCarte && (
         <g clipPath={`url(#${clipId})`}>
           {carte.decor.map((d, i) => (
             <polyline key={i} points={d.points.join(' ')} fill="none" stroke={d.type === 'riviere' ? '#4F7A96' : '#C9C3B5'}
@@ -103,16 +108,16 @@ export function CarteZones({ carte, zones, imageFond, grille, numeros, pions = [
       {liens.map(([a, b]) => {
         const pa = pions.find((p) => p.id === a); const pb = pions.find((p) => p.id === b);
         if (!pa || !pb) return null;
-        return <line key={`${a}-${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="#EEEAE0" strokeOpacity="0.55" strokeWidth={1.5} strokeDasharray="5 4" pointerEvents="none" />;
+        return <line key={`${a}-${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="#EEEAE0" strokeOpacity="0.55" strokeWidth={1.5 * trait} strokeDasharray={`${5 * trait} ${4 * trait}`} pointerEvents="none" />;
       })}
       {pions.map((p) => (
-        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.4 : p.ko ? 0.55 : 1}
+        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.8 : p.ko ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}
           onPointerDown={(e) => { if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
-          {p.actif && <circle r={r + 5} fill="none" stroke="#D4B26A" strokeWidth={3} />}
-          <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5} />
+          {p.actif && <circle r={r + 5 * trait} fill="none" stroke="#D4B26A" strokeWidth={3 * trait} />}
+          <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
           <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>
-          {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5} pointerEvents="none" />}
+          {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>
       ))}
     </svg>
@@ -130,4 +135,12 @@ export function cadrer(zones: Point[][], marge: number, ratio?: number): [number
     if (w / h < ratio) { const nw = h * ratio; x0 -= (nw - w) / 2; x1 = x0 + nw; } else { const nh = w / ratio; y0 -= (nh - h) / 2; y1 = y0 + nh; }
   }
   return [x0, y0, x1 - x0, y1 - y0];
+}
+
+/** Garde le cadre à l'intérieur de l'image de la carte, sans rien montrer autour. */
+export function borner(cadre: [number, number, number, number] | undefined, carte: { largeur: number; hauteur: number }): [number, number, number, number] | undefined {
+  if (!cadre) return undefined;
+  const [x, y, w, h] = cadre;
+  if (w >= carte.largeur || h >= carte.hauteur) return undefined;
+  return [Math.min(Math.max(0, x), carte.largeur - w), Math.min(Math.max(0, y), carte.hauteur - h), w, h];
 }

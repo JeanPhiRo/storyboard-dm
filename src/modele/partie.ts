@@ -22,10 +22,6 @@ export interface Personnage {
   nom: string;
   classe: string;
   pvMax: number;
-  /** PV restants après le dernier combat ; absent = au maximum. */
-  pv?: number;
-  /** Arme habituelle, facultative : « +5 », « 1d8+3 tranchants ». */
-  arme?: { nom: string; toucher: string; degats: string };
   ca: number;
   perception: number;
   niveau: number;
@@ -51,8 +47,13 @@ export interface Entree {
 
 export interface Combattant {
   id: string;
+  /** Ce que montrent la liste et la carte : le nom d'un personnage ou d'un PNJ déjà rencontré, sinon un code (G1). */
   nom: string;
   court: string;
+  /** Vrai nom d'une créature, visible seulement dans sa fiche tant qu'elle porte un code. */
+  nomPropre?: string;
+  /** PNJ que ce combattant incarne. */
+  pnj?: string;
   camp: Camp;
   ref?: string; // personnage, monstre ou PNJ
   init: number;
@@ -62,7 +63,7 @@ export interface Combattant {
   etats: string[];
   cache: boolean;
   cible?: string;
-  /** Nom de l'attaque choisie ; absent = la première de la fiche. */
+  /** Créatures : nom de l'attaque choisie ; absent = la première de la fiche. */
   arme?: string;
   x: number;
   y: number;
@@ -72,6 +73,8 @@ export interface Combat {
   scene: string;
   /** Vrai tant que le MJ saisit les initiatives : aucun pion n'est montré aux joueurs. */
   preparation?: boolean;
+  /** Préparation rouverte en plein combat : combattant dont c'est le tour. */
+  reprise?: string;
   round: number;
   actif: number;
   combattants: Combattant[];

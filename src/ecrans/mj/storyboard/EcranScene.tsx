@@ -27,7 +27,7 @@ export function EcranScene() {
   const ecrireTexte = useMagasin((s) => s.ecrireTexte);
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
-  const fond = useImage(aventure?.id, carte?.imageMJ);
+  const fond = useImage(aventure?.id, carte?.imageMJ ?? carte?.image);
   if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
   const etat = partie.scenes[scene.id] ?? { statut: 'non-visitee', revelee: false };
   const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
@@ -59,10 +59,10 @@ export function EcranScene() {
           <StatutsEtape sceneId={scene.id} />
         </div>
         <div className="ligne">
-          {scene.zone && (
+          {(scene.zone || carte?.image) && (
             <button className="btn" onClick={() => maj((_, p) => revelerScene(p, scene.id, !etat.revelee))}>{etat.revelee ? 'Masquer aux joueurs' : 'Révéler aux joueurs'}</button>
           )}
-          {scene.zone && <button className="btn" onClick={() => maj((_, p) => ({ ...revelerScene(p, scene.id, true), ecran: { mode: 'carte', scene: scene.id } }))}>Montrer la carte</button>}
+          {(scene.zone || carte?.image) && <button className="btn" onClick={() => maj((_, p) => ({ ...revelerScene(p, scene.id, true), ecran: { mode: 'carte', scene: scene.id } }))}>Montrer la carte</button>}
         </div>
         <NavEtapes />
 
@@ -130,7 +130,7 @@ export function EcranScene() {
                 }))}
                 surZone={(id) => maj((_, p) => ({ ...p, sceneCourante: id }))} />
             </div>
-            <span className="petit doux">Clique une zone pour l’ouvrir. En vert : zones visibles par les joueurs.</span>
+            {scene.zone && <span className="petit doux">Clique une zone pour l’ouvrir. En vert : zones visibles par les joueurs.</span>}
           </section>
         )}
         <ApercuJoueurs />
@@ -157,7 +157,7 @@ export function EcranScene() {
               <h2 className="t" style={{ flex: 1 }}>Créatures</h2>
               {partie.combat
                 ? <button className="btn petit or" onClick={() => aller('combat')}>Reprendre le combat</button>
-                : <button className="btn petit or" onClick={lancerCombat}>Lancer le combat</button>}
+                : <button className="btn petit or" onClick={lancerCombat}>Préparer le combat</button>}
             </div>
             {scene.creatures.map((c, i) => {
               const m = aventure.monstres.find((x) => x.id === c.monstre);
