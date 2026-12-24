@@ -108,8 +108,8 @@ function useTaille(ref: React.RefObject<HTMLElement | null>, present: boolean): 
 }
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte. */
-export function Plateau({ combat, actif, choisir, grand = false, agrandir }: {
-  combat: Combat; actif?: string; choisir?: (id: string) => void; grand?: boolean; agrandir?: () => void;
+export function Plateau({ combat, actif, selection, choisir, grand = false, agrandir }: {
+  combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void; grand?: boolean; agrandir?: () => void;
 }) {
   const { aventure, partie } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
@@ -123,8 +123,9 @@ export function Plateau({ combat, actif, choisir, grand = false, agrandir }: {
   if (!aventure || !carte) return null;
   const points = [...combat.combattants.map((c) => [c.x, c.y] as Point), ...decors.map((d) => [d.x, d.y] as Point)];
   const autour = cadrer([points], carte.taillecase * (grand ? 4 : 2), large / haut);
-  // Une carte illustrée se voit en entier quand elle est agrandie.
-  const cadre = !image ? autour : grand ? undefined : borner(autour, carte);
+  // Agrandie, une carte illustrée se voit en entier ; si elle a plusieurs salles, on montre celle du combat.
+  const cadre = !image ? autour : !grand ? borner(autour, carte)
+    : scene?.zone ? cadrer([scene.zone, points], carte.taillecase, large / haut) : undefined;
   const echelle = Math.min(large / (cadre?.[2] ?? carte.largeur), haut / (cadre?.[3] ?? carte.hauteur));
   // Un pion garde au moins 11 points de rayon à l'écran, pour que son code se lise.
   const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), 11 / echelle);
@@ -134,7 +135,7 @@ export function Plateau({ combat, actif, choisir, grand = false, agrandir }: {
     <section ref={racine} className="combat-plateau" title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}.`}>
       <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
-        pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif }))}
+        pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection }))}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
         deplacer={(id, x, y) => majCombat((c) => majCombattant(c, id, { x, y }))}
         choisirPion={(id) => { setChoisi(undefined); choisir?.(id); }}

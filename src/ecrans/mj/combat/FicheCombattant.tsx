@@ -1,4 +1,4 @@
-// Fiche d'un combattant sous la liste : celui qui joue à gauche ; à droite sa cible, ou un combattant simplement consulté.
+// Fiche d'un combattant sous la liste : à gauche celui qui est sélectionné (au départ, celui qui joue), à droite sa cible.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { armeDe, attaquesDe, basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, profilDe, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
@@ -13,7 +13,7 @@ function Mini({ l, children }: { l: string; children: React.ReactNode }) {
 /** `degats` : montant proposé (dégâts moyens de la créature qui l'attaque), à corriger ou à valider. */
 export function FicheCombattant({ c, role, degats, actif, fermer }: {
   c: Combattant; role: 'joue' | 'cible' | 'vue'; degats: string;
-  /** Consultation : celui dont c'est le tour, et de quoi revenir à sa cible. */
+  /** Sélectionné hors de son tour : celui qui joue, et de quoi revenir à lui. */
   actif?: Combattant; fermer?: () => void;
 }) {
   const { aventure, partie, maj } = useMagasin();
@@ -28,7 +28,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
   const perception = /Perception passive (\d+)/.exec(profil?.details ?? '')?.[1];
   const n = parseInt(montant, 10) || 0;
   const appliquer = (delta: number) => { majCombat((k) => modifierPv(k, c.id, delta)); setMontant(''); };
-  const titre = { joue: 'À son tour', cible: 'Sa cible', vue: 'Simple consultation' }[role];
+  const titre = { joue: 'À son tour', cible: 'Sa cible', vue: 'Pas à son tour' }[role];
   const sousTitre = pj ? [pj.classe, `niveau ${pj.niveau}`].filter(Boolean).join(' · ')
     : [c.nomPropre && c.nomPropre !== c.nom ? c.nom : '', ...(profil ? [profil.nom, `vitesse ${profil.vitesse}`] : [pnj?.titre])].filter(Boolean).join(' · ');
   return (
@@ -42,7 +42,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
         <Mini l="CA">{c.ca}</Mini>
         <Mini l="PV">{c.pv}<span className="doux"> / {c.pvMax}</span></Mini>
         {pj && <Mini l="Perc.">{pj.perception}</Mini>}
-        {role === 'vue' && <button className="btn petit" aria-label="Fermer la fiche" title="Fermer la fiche" onClick={fermer}>✕</button>}
+        {role === 'vue' && actif && <button className="btn petit combat-retour" title={`C’est au tour de ${actif.nom} : revenir à sa fiche`} onClick={fermer}>↩ {actif.nom}</button>}
       </div>
       {attaques.map((a) => (
         <button key={a.nom} className="combat-arme" aria-pressed={a.nom === choisie?.nom} onClick={() => majCombat((k) => majCombattant(k, c.id, { arme: a.nom }))}>
@@ -65,9 +65,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
         <button type="button" className="btn soin" disabled={n === 0} onClick={() => appliquer(n)}>Soin</button>
         <span className="espace" />
         <button type="button" className="btn" aria-expanded={menu === 'etat'} onClick={() => setMenu(menu === 'etat' ? null : 'etat')}>{c.etats.length > 0 ? `État (${c.etats.length})` : '+ État'}</button>
-        {role === 'vue' && actif
-          ? <button type="button" className="btn contour-or" title={`${c.nom} devient la cible de ${actif.nom}`} onClick={() => { majCombat((k) => majCombattant(k, actif.id, { cible: c.id })); fermer?.(); }}>Définir comme cible</button>
-          : <button type="button" className="btn" onClick={() => majCombat((k) => majCombattant(k, c.id, { cache: !c.cache }))}>{c.cache ? 'Montrer' : 'Cacher'}</button>}
+        <button type="button" className="btn" onClick={() => majCombat((k) => majCombattant(k, c.id, { cache: !c.cache }))}>{c.cache ? 'Montrer' : 'Cacher'}</button>
         <button type="button" className="btn" aria-label="Autres réglages" title="Initiative, CA, cible, retirer du combat" aria-expanded={menu === 'plus'} onClick={() => setMenu(menu === 'plus' ? null : 'plus')}>⋯</button>
         {menu && (
           <div className="combat-menu">
@@ -78,7 +76,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
                   onBlur={(e) => { const init = parseInt(chiffres(e.target.value) || '0', 10); if (init !== c.init) majCombat((k) => fixerInitiative(k, c.id, init)); }} /></label>
                 <label className="petit doux">CA <input className="champ" inputMode="numeric" value={c.ca} onChange={(e) => { const ca = parseInt(chiffres(e.target.value) || '0', 10); majCombat((k) => majCombattant(k, c.id, { ca })); }} /></label>
-                {role !== 'joue' && <label className="petit doux">Sa cible <ChoixCible c={c} combat={partie.combat} /></label>}
+                {role === 'cible' && <label className="petit doux">Sa cible <ChoixCible c={c} combat={partie.combat} /></label>}
                 {pj && (pj.pvMax !== c.pvMax || pj.ca !== c.ca) && (
                   <button type="button" className="btn" title="Deviennent ses valeurs par défaut" onClick={() => maj((_, p) => reporterDansFiche(p, c.id, c.pvMax))}>Reporter dans sa fiche : {c.pvMax} PV, CA {c.ca}</button>
                 )}
