@@ -1,6 +1,7 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
+import { revelerScene } from '../../../services/partie';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, borner, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
@@ -111,8 +112,9 @@ function useTaille(ref: React.RefObject<HTMLElement | null>, present: boolean): 
 export function Plateau({ combat, actif, selection, choisir, grand = false, agrandir }: {
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void; grand?: boolean; agrandir?: () => void;
 }) {
-  const { aventure, partie } = useMagasin();
+  const { aventure, partie, maj } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
+  const affichee = partie?.ecran.mode === 'carte' && (partie.ecran.scene ?? partie.sceneCourante) === combat.scene && !!partie.scenes[combat.scene]?.revelee;
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const image = useImage(aventure?.id, carte?.image);
   const racine = useRef<HTMLElement>(null);
@@ -142,6 +144,8 @@ export function Plateau({ combat, actif, selection, choisir, grand = false, agra
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
         deplacerDecor={(id, x, y) => { setChoisi(id); majCombat((c) => poserDecor(c, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
         choisirDecor={(id) => setChoisi(id === choisi ? undefined : id)} />
+      <button type="button" className="btn plateau-joueurs" disabled={affichee} title={affichee ? 'L’écran des joueurs montre cette carte' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
+        onClick={() => maj((_, p) => ({ ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
       {agrandir && <button type="button" className="btn plateau-taille" onClick={agrandir}>{grand ? 'Réduire la carte' : 'Agrandir la carte'}</button>}
       {decor && (
         <div className="plateau-decor">

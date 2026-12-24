@@ -40,6 +40,10 @@ export const audio = {
     lecteur = new Audio(url);
     lecteur.loop = true;
     lecteur.volume = 0;
+    // Pause ou reprise venue d'ailleurs (touches multimédia du clavier, par exemple) : l'état affiché suit.
+    const el = lecteur;
+    el.addEventListener('pause', () => { if (lecteur === el) publier({ enLecture: false }); });
+    el.addEventListener('play', () => { if (lecteur === el) publier({ enLecture: true }); });
     publier({ id: m.id, titre: m.titre, enLecture: true });
     const fins: Promise<void>[] = [];
     if (ancien) fins.push(fondre(ancien, ancien.volume, 0).then(() => { ancien.pause(); if (ancienUrl) URL.revokeObjectURL(ancienUrl); }));
@@ -53,13 +57,14 @@ export const audio = {
     publier({ enLecture: false });
     const el = lecteur;
     await fondre(el, el.volume, 0);
-    el.pause();
+    // Relancée pendant le fondu : on ne la coupe pas.
+    if (!etat.enLecture || lecteur !== el) el.pause();
   },
 
   async reprendre() {
     if (!lecteur) return;
     publier({ enLecture: true });
-    await lecteur.play();
+    try { await lecteur.play(); } catch { publier({ enLecture: false }); return; }
     await fondre(lecteur, lecteur.volume, etat.volume);
   },
 
