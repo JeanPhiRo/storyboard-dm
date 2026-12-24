@@ -22,7 +22,6 @@ function ChoixDuCombat() {
       const p2 = passerEnCours(av, revelerScene(p, s.id, true), s.id);
       return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: s.carte ? { mode: 'carte', scene: s.id } : p2.ecran };
     });
-    jouerMusique(partie.musiques?.[s.id]?.combat);
   };
   return (
     <main className="principal">
@@ -79,8 +78,11 @@ export function EcranCombat() {
 
   const scene = aventure.scenes.find((s) => s.id === combat.scene);
   const lieu = scene ? `${scene.groupe ? `${scene.groupe} · ` : ''}${scene.numero !== undefined ? `zone ${scene.numero}` : scene.titre}` : '';
+  // La musique de combat ne survit pas au combat. Si elle ne joue pas, on ne touche pas au son.
   const reprendreAmbiance = () => {
-    const ambiance = scene && partie.musiques?.[scene.id]?.ambiance;
+    const { ambiance, combat: morceau } = partie.musiques?.[combat.scene] ?? {};
+    const { id, enLecture } = audio.etat();
+    if (!morceau || id !== morceau || !enLecture) return;
     if (ambiance) jouerMusique(ambiance); else void audio.pause();
   };
   if (combat.preparation) {
