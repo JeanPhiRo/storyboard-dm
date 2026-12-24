@@ -4,7 +4,6 @@ import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { CarteZones } from '../../../composants/CarteZones';
-import type { StatutScene } from '../../../modele/partie';
 import {
   ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, passerEnCours, realiserEvenement, revelerScene,
 } from '../../../services/partie';
@@ -14,12 +13,12 @@ import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { NavEtapes } from './NavEtapes';
 import { Miniature } from './Miniature';
+import { StatutsEtape } from './StatutsEtape';
 
 import { CommandesLecteur } from '../musique/Lecteur';
 import { jouerMusique, useMusiques } from '../../../etat/musiques';
 import type { TypeMusique } from '../../../modele/partie';
 
-const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-cours', 'En cours'], ['visitee', 'Visitée'], ['videe', 'Terminée']];
 
 export function EcranScene() {
   const { aventure, partie, maj, aller } = useMagasin();
@@ -57,9 +56,7 @@ export function EcranScene() {
             <div className="lab">{chapitre?.titre}{scene.groupe ? ` · ${scene.groupe}` : ''}</div>
             <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} · </span>}{scene.titre}</h1>
           </div>
-          <div className="segment" role="group" aria-label="Statut de la scène">
-            {STATUTS.map(([s, l]) => <button key={s} aria-pressed={etat.statut === s} onClick={() => maj((av, p) => (s === 'en-cours' ? passerEnCours(av, p, scene.id) : changerStatutScene(p, scene.id, s)))}>{l}</button>)}
-          </div>
+          <StatutsEtape sceneId={scene.id} />
         </div>
         <div className="ligne">
           {scene.zone && (
