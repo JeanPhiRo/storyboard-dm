@@ -6,29 +6,15 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { CarteZones } from '../../../composants/CarteZones';
 import type { StatutScene } from '../../../modele/partie';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, illustrationPour, passerEnCours, realiserEvenement, revelerScene,
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, passerEnCours, realiserEvenement, revelerScene,
 } from '../../../services/partie';
 import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { NavEtapes } from './NavEtapes';
+import { Miniature } from './Miniature';
 
-/** Miniature de l'illustration de l'étape (ou, à défaut, de celle que verront les joueurs). */
-function Miniature({ sceneId }: { sceneId: string }) {
-  const { aventure, partie } = useMagasin();
-  const source = aventure && partie ? illustrationPour(aventure, partie, sceneId) : sceneId;
-  const s = aventure?.scenes.find((x) => x.id === source);
-  const image = source === 'intro' ? aventure?.chapitres[0]?.illustration : s?.illustration;
-  const url = useImage(aventure?.id, image);
-  const reprise = source !== sceneId;
-  return (
-    <div className={`miniature ${reprise ? 'reprise' : ''}`} title={reprise ? 'Pas d’illustration propre : les joueurs voient celle de l’étape précédente' : 'Illustration de l’étape'}>
-      {url && <img src={url} alt="" />}
-      {reprise && <span className="badge">reprise</span>}
-    </div>
-  );
-}
 import { CommandesLecteur } from '../musique/Lecteur';
 import { jouerMusique, useMusiques } from '../../../etat/musiques';
 import type { TypeMusique } from '../../../modele/partie';

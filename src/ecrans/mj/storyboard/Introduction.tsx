@@ -6,6 +6,7 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { ajouterObjet } from '../../../services/partie';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { NavEtapes } from './NavEtapes';
+import { Miniature } from './Miniature';
 
 export function Introduction() {
   const { aventure, partie, maj, textes, ecrireTexte } = useMagasin();
@@ -17,7 +18,8 @@ export function Introduction() {
   return (
     <>
       <main className="principal">
-        <div className="ligne fin">
+        <div className="ligne fin" style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
+          <Miniature sceneId="intro" />
           <div style={{ flex: '1 1 300px' }}><div className="lab">Avant la première scène</div><h1 className="t">Introduction de l’aventure</h1></div>
         </div>
         <NavEtapes />
