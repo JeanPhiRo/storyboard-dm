@@ -80,6 +80,8 @@ export interface Partie {
   format: number;
   id: string;
   packId: string;
+  // Titre du pack, pour nommer l'aventure même quand son pack n'est plus installé. Absent dans les anciennes parties.
+  packTitre?: string;
   nom: string;
   creeLe: number;
   modifieLe: number;

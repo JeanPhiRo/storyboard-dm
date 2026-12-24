@@ -5,6 +5,7 @@ avec un second écran tourné vers les joueurs (illustrations, carte de la régi
 
 **Ce dépôt ne contient aucun contenu d'aventure.** Les aventures s'installent dans l'application
 sous forme de *packs* (.zip : `aventure.json` + dossier `images/`) que chaque MJ prépare pour son usage privé.
+Le champ `version` du pack est affiché à l'accueil : l'augmenter à chaque nouvelle livraison.
 Un petit pack inventé sert d'exemple et de jeu de test : `exemples/pack-demo/`.
 
 ## Lancer

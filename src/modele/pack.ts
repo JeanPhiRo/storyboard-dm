@@ -156,6 +156,9 @@ export const Aventure = z.object({
   id: z.string(),
   titre: z.string(),
   sousTitre: z.string().default(''),
+  // Numéro affiché à l'accueil (ex. « 1.2 »). Absent dans les packs fabriqués avant son ajout.
+  version: z.string().optional(),
+  couverture: z.string().optional(), // image du dossier images/, montrée à l'accueil
   introduction: z.array(Section).default([]),
   carteRegion: z.string().optional(),
   reperesRegion: z.array(RepereRegion).default([]),

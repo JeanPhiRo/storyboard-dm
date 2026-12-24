@@ -29,6 +29,7 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
     format: FORMAT_PARTIE,
     id: nouvelId('partie'),
     packId: av.id,
+    packTitre: av.titre,
     nom,
     creeLe: maintenant,
     modifieLe: maintenant,

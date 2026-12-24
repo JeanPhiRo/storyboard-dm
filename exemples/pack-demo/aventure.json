@@ -1,6 +1,7 @@
 {
   "format": 1,
   "id": "demo",
+  "version": "1.0",
   "titre": "La cave du meunier (pack de démonstration)",
   "introduction": [
     { "id": "contexte", "titre": "Contexte", "texte": "Le meunier entend des grattements sous son moulin." },
