@@ -1,5 +1,5 @@
 // Texte du pack que le MJ peut réécrire pour sa partie. L'original reste dans le pack et peut être rétabli.
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Md } from './Md';
 
 interface Props {
@@ -12,6 +12,27 @@ interface Props {
 
 export function TexteModifiable({ original, modifie, enregistrer, titre, vide = 'Rien de particulier.' }: Props) {
   const [brouillon, setBrouillon] = useState<string | null>(null);
+  const zone = useRef<HTMLTextAreaElement>(null);
+  /** Entoure la sélection d'une marque (**gras**, *italique*, ++souligné++). Sans sélection, place le curseur entre les marques. */
+  const entourer = (marque: string) => {
+    const el = zone.current; if (!el || brouillon === null) return;
+    const { selectionStart: a, selectionEnd: b } = el;
+    const avant = brouillon.slice(0, a), milieu = brouillon.slice(a, b), apres = brouillon.slice(b);
+    const dejaLa = milieu.startsWith(marque) && milieu.endsWith(marque) && milieu.length >= marque.length * 2;
+    const nouveau = dejaLa ? milieu.slice(marque.length, -marque.length) : marque + milieu + marque;
+    setBrouillon(avant + nouveau + apres);
+    requestAnimationFrame(() => {
+      el.focus();
+      if (milieu) el.setSelectionRange(a, a + nouveau.length);
+      else el.setSelectionRange(a + marque.length, a + marque.length);
+    });
+  };
+  const raccourcis = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { setBrouillon(null); return; }
+    if (!(e.ctrlKey || e.metaKey)) return;
+    const m = { b: '**', i: '*', u: '++' }[e.key.toLowerCase()];
+    if (m) { e.preventDefault(); entourer(m); }
+  };
   const texte = modifie ?? original;
   const estModifie = modifie !== undefined && modifie !== original;
   return (
@@ -25,15 +46,19 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, vide = 
         ? (texte ? <Md texte={texte} /> : <span className="doux">{vide}</span>)
         : (
           <>
-            <textarea className="champ" autoFocus value={brouillon} onChange={(e) => setBrouillon(e.target.value)}
-              style={{ minHeight: 160, fontFamily: 'inherit', lineHeight: '22px' }}
-              onKeyDown={(e) => { if (e.key === 'Escape') setBrouillon(null); }} />
+            <div className="ligne" style={{ gap: 6 }} role="toolbar" aria-label="Mise en forme">
+              <button className="btn petit compact" onMouseDown={(e) => e.preventDefault()} onClick={() => entourer('**')} title="Gras (Ctrl+B)" aria-label="Gras"><strong>G</strong></button>
+              <button className="btn petit compact" onMouseDown={(e) => e.preventDefault()} onClick={() => entourer('*')} title="Italique (Ctrl+I)" aria-label="Italique"><em>I</em></button>
+              <button className="btn petit compact" onMouseDown={(e) => e.preventDefault()} onClick={() => entourer('++')} title="Souligné (Ctrl+U)" aria-label="Souligné"><u>S</u></button>
+            </div>
+            <textarea ref={zone} className="champ" autoFocus value={brouillon} onChange={(e) => setBrouillon(e.target.value)}
+              style={{ minHeight: 160, fontFamily: 'inherit', lineHeight: '22px' }} onKeyDown={raccourcis} />
             <div className="ligne" style={{ gap: 8 }}>
               <button className="btn petit or" onClick={() => { enregistrer(brouillon === original ? undefined : brouillon); setBrouillon(null); }}>Enregistrer</button>
               <button className="btn petit" onClick={() => setBrouillon(null)}>Annuler</button>
               <span className="espace" />
               {estModifie && <button className="btn petit" onClick={() => { enregistrer(undefined); setBrouillon(null); }}>Revenir au texte du livre</button>}
-              <span className="petit doux">Entrée : à la ligne · **gras** · *italique* · « - » en début de ligne : liste</span>
+              <span className="petit doux">Sélectionne puis G, I ou S (Ctrl+B, I, U) · « - » en début de ligne : liste</span>
             </div>
           </>
         )}
