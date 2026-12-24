@@ -7,6 +7,7 @@ import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
+import { BoutonMusique } from './BoutonMusique';
 import { BoutonMontrerTout, ChoixCible, FenetreAjout, majCombat, Plateau } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
@@ -16,10 +17,12 @@ import { Preparation } from './Preparation';
 function ChoixDuCombat() {
   const { aventure, partie, maj } = useMagasin();
   if (!aventure || !partie) return null;
-  const preparer = (s: Scene) => maj((av, p) => {
-    const p2 = passerEnCours(av, revelerScene(p, s.id, true), s.id);
-    return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: s.carte ? { mode: 'carte', scene: s.id } : p2.ecran };
-  });
+  const preparer = (s: Scene) => {
+    maj((av, p) => {
+      const p2 = passerEnCours(av, revelerScene(p, s.id, true), s.id);
+      return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: s.carte ? { mode: 'carte', scene: s.id } : p2.ecran };
+    });
+  };
   return (
     <main className="principal">
       <h1 className="t">Combat</h1>
@@ -75,8 +78,11 @@ export function EcranCombat() {
 
   const scene = aventure.scenes.find((s) => s.id === combat.scene);
   const lieu = scene ? `${scene.groupe ? `${scene.groupe} · ` : ''}${scene.numero !== undefined ? `zone ${scene.numero}` : scene.titre}` : '';
+  // La musique de combat ne survit pas au combat. Si elle ne joue pas, on ne touche pas au son.
   const reprendreAmbiance = () => {
-    const ambiance = scene && partie.musiques?.[scene.id]?.ambiance;
+    const { ambiance, combat: morceau } = partie.musiques?.[combat.scene] ?? {};
+    const { id, enLecture } = audio.etat();
+    if (!morceau || id !== morceau || !enLecture) return;
     if (ambiance) jouerMusique(ambiance); else void audio.pause();
   };
   if (combat.preparation) {
@@ -98,6 +104,7 @@ export function EcranCombat() {
     <main className="principal combat">
       <div className="combat-tete">
         <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
+        <BoutonMusique sceneId={combat.scene} />
         <BoutonMontrerTout combat={combat} />
         <button className="btn" title="Revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('ajout')}>+ Ajouter</button>

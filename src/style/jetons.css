@@ -263,7 +263,13 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-pv strong { width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
 .donner-tour { justify-self: start; height: 23px; padding: 0 9px; border: 1px solid var(--bordure-ctrl); border-radius: 999px; background: none; color: var(--encre-douce); font-size: 12px; }
 .donner-tour:hover, .donner-tour:focus-visible { border-color: var(--or); color: var(--or); }
-.plateau-taille { position: absolute; top: 8px; right: 8px; min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
+.plateau-taille, .plateau-joueurs { position: absolute; top: 8px; min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
+.plateau-taille { right: 8px; }
+.plateau-joueurs { left: 8px; }
+.plateau-joueurs:not(:disabled) { border-color: var(--or); color: var(--or); }
+.plateau-joueurs:disabled { opacity: 1; color: var(--soin); }
+.combat-musique { display: inline-flex; align-items: center; gap: 7px; }
+.combat-musique .note { display: none; }
 .plateau-decor { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--bordure-ctrl); border-radius: var(--r-12); font-size: 14px; }
 .plateau-decor .btn { min-height: 30px; height: 30px; padding: 0 10px; }
 .combat-etat { color: var(--alerte); font-size: 13px; font-weight: 600; }
@@ -323,5 +329,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-choix.courante { border-color: var(--or); }
 .combat-choix.courante .lab { color: var(--or); }
 /* Portable plus étroit : le plateau se réduit, puis passe sous la liste. */
-@container (max-width: 1080px) { .combat-liste { flex-basis: 500px; } .combat-liste.prepa { flex-basis: 690px; } .combat-rang { gap: 8px; } }
+@container (max-width: 1250px) { .combat-tete .btn { padding: 0 11px; } .combat-tete { gap: 8px; } }
+@container (max-width: 1080px) { .combat-musique .mot { display: none; } .combat-musique .note { display: inline; } .combat-tete h1.t { font-size: 21px; line-height: 24px; } .combat-liste { flex-basis: 500px; } .combat-liste.prepa { flex-basis: 690px; } .combat-rang { gap: 8px; } }
 @container (max-width: 860px) { .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste, .combat-liste.mini, .combat-liste.prepa { flex: 0 0 auto; width: 100%; } }

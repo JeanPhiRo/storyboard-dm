@@ -29,7 +29,7 @@ export function EcranMusique() {
       <h1 className="t">Musique d’ambiance</h1>
       <p className="doux" style={{ margin: 0 }}>
         Ajoute des fichiers audio de ton ordinateur (MP3, OGG…). Ils sont copiés dans l’application et restent disponibles hors ligne.
-        Associe-les ensuite aux scènes : la musique de combat démarre toute seule quand tu lances le combat. Les morceaux bouclent et s’enchaînent en fondu.
+        Associe-les ensuite aux scènes : la musique de combat se lance avec le bouton « Musique » de l’écran Combat. Les morceaux bouclent et s’enchaînent en fondu.
       </p>
       {TYPES.map(([t, l]) => (
         <section key={t} className="carte">

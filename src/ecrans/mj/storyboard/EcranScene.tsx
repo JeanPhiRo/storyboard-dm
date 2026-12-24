@@ -40,7 +40,6 @@ export function EcranScene() {
       const p2 = passerEnCours(av, revelerScene(p, scene.id, true), scene.id);
       return { ...p2, combat: preparerCombat(av, p2, scene.id), ecran: scene.carte ? { mode: 'carte', scene: scene.id } : p2.ecran };
     });
-    jouerMusique(partie?.musiques?.[scene.id]?.combat);
     aller('combat');
   };
   const choixMusique = partie.musiques?.[scene.id] ?? {};
@@ -149,7 +148,7 @@ export function EcranScene() {
                 <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])} aria-label={`Jouer la musique ${t}`}>▶</button>
               </div>
             ))}
-          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat démarre toute seule au lancement du combat.</span>}
+          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat se lance avec le bouton « Musique » de l’écran Combat.</span>}
         </section>
         {scene.creatures.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
