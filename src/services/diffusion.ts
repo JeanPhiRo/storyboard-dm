@@ -51,8 +51,9 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         .filter((s) => s.carte === carte.id && s.zone && p.scenes[s.id]?.revelee)
         .map((s) => ({ id: s.id, points: s.zone as Point[] }));
       vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, zones, decor: carte.decor };
-      if (p.combat && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
-        vue.pions = p.combat.combattants.filter((c) => !c.cache).map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
+      if (p.combat && !p.combat.preparation && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
+        // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
+        vue.pions = p.combat.combattants.filter((c) => !c.cache || c.camp === 'pj').map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
       }
     }
   }

@@ -22,6 +22,10 @@ export interface Personnage {
   nom: string;
   classe: string;
   pvMax: number;
+  /** PV restants après le dernier combat ; absent = au maximum. */
+  pv?: number;
+  /** Arme habituelle, facultative : « +5 », « 1d8+3 tranchants ». */
+  arme?: { nom: string; toucher: string; degats: string };
   ca: number;
   perception: number;
   niveau: number;
@@ -58,12 +62,16 @@ export interface Combattant {
   etats: string[];
   cache: boolean;
   cible?: string;
+  /** Nom de l'attaque choisie ; absent = la première de la fiche. */
+  arme?: string;
   x: number;
   y: number;
 }
 
 export interface Combat {
   scene: string;
+  /** Vrai tant que le MJ saisit les initiatives : aucun pion n'est montré aux joueurs. */
+  preparation?: boolean;
   round: number;
   actif: number;
   combattants: Combattant[];
