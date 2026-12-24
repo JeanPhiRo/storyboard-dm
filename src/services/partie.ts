@@ -68,7 +68,25 @@ export function ajouterPx(p: Partie, montant: number, motif: string, maintenant 
 
 export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene): Partie {
   const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
-  return { ...p, scenes: { ...p.scenes, [sceneId]: { ...actuel, statut } } };
+  const scenes = { ...p.scenes, [sceneId]: { ...actuel, statut } };
+  if (statut === 'en-cours') {
+    for (const [id, e] of Object.entries(scenes)) if (id !== sceneId && e.statut === 'en-cours') scenes[id] = { ...e, statut: 'visitee' };
+  }
+  return { ...p, scenes };
+}
+
+/** Scène « en cours » de la partie, s'il y en a une. */
+export function sceneEnCours(p: Partie): string | undefined {
+  return Object.entries(p.scenes).find(([, e]) => e.statut === 'en-cours')?.[0];
+}
+
+/** Partie d'une version précédente : plusieurs scènes pouvaient être « en cours ». On n'en garde qu'une,
+ * la scène courante si elle l'est, sinon la première trouvée ; les autres passent à « visitée ». */
+export function uneSeuleEnCours(p: Partie): Partie {
+  const enCours = Object.entries(p.scenes).filter(([, e]) => e.statut === 'en-cours').map(([id]) => id);
+  if (enCours.length <= 1) return p;
+  const garder = enCours.includes(p.sceneCourante) ? p.sceneCourante : enCours[0];
+  return changerStatutScene(p, garder, 'en-cours');
 }
 
 export function revelerScene(p: Partie, sceneId: string, revelee: boolean): Partie {

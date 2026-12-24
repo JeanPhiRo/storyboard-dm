@@ -4,7 +4,8 @@ import type { StatutPnj, StatutQuete } from './pack';
 
 export const FORMAT_PARTIE = 1;
 
-export type StatutScene = 'non-visitee' | 'en-cours' | 'videe';
+// Une seule scène « en cours » à la fois ; l'ancienne passe à « visitée » (et non « vidée », qui révèle des repères).
+export type StatutScene = 'non-visitee' | 'en-cours' | 'visitee' | 'videe';
 export type TypeEntree = 'evenement' | 'combat' | 'px' | 'tresor' | 'note';
 export type ModeEcran = 'noir' | 'illustration' | 'region' | 'carte';
 export type Camp = 'pj' | 'monstre' | 'pnj';

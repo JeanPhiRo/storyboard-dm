@@ -58,6 +58,7 @@ h3.t { margin: 0; font-size: 17px; line-height: 24px; }
 .point { width: 8px; height: 8px; border-radius: 999px; flex: 0 0 8px; border: 1px solid var(--bordure-ctrl); }
 .point.videe { background: var(--soin); border-color: var(--soin); }
 .point.en-cours { background: var(--alerte); border-color: var(--alerte); }
+.point.visitee { background: var(--encre-douce); border-color: var(--encre-douce); }
 .separateur { height: 1px; background: var(--bordure); margin: 12px 0; }
 .principal { flex: 1 1 560px; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
 .cote { flex: 0 1 380px; min-width: 300px; padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
@@ -164,3 +165,9 @@ textarea.champ { min-height: 80px; resize: vertical; }
 /* Petite pastille de caractéristique (créatures d'une scène) */
 .pastille-stat { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); font-weight: 700; font-size: 14px; }
 .pastille-stat .lab { font-size: 10px; letter-spacing: 0.5px; }
+
+/* Colonne de droite du storyboard */
+.segment-plein .segment { display: flex; width: 100%; }
+.segment-plein .segment button { flex: 1; padding: 0 6px; }
+.liste-musique { flex: 1; min-width: 0; min-height: 34px; padding: 6px 10px; font-size: 13px; background: var(--fond); border-color: var(--bordure); }
+.btn.compact { white-space: nowrap; padding: 0 8px; font-size: 12px; min-height: 30px; }

@@ -5,6 +5,7 @@ import { pointer, useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { vueJoueurs } from '../../../services/diffusion';
 import { versContenu } from '../../../services/pointeur';
+import { BoutonsEcran, ModesEcran } from '../Cadre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { ImageReperes } from '../../../composants/ImageReperes';
 
@@ -55,9 +56,10 @@ function CasePointeur() {
 
 export function ApercuJoueurs() {
   return (
-    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <h2 className="t">Écran joueurs</h2>
+    <section className="carte" style={{ padding: '14px 16px' }}>
+      <div className="ligne" style={{ gap: 6, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20, whiteSpace: 'nowrap' }}>Écran joueurs</h2><BoutonsEcran /></div>
       <VueApercu />
+      <div className="segment-plein"><ModesEcran /></div>
     </section>
   );
 }

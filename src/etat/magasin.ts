@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotPacks, depotParties, depotReglages } from '../depots/magasins';
-import { creerPartie } from '../services/partie';
+import { creerPartie, uneSeuleEnCours } from '../services/partie';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger } from '../services/import-export';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
 import type { Pointeur } from '../services/pointeur';
@@ -126,11 +126,12 @@ export const useMagasin = create<Etat>((set, get) => ({
     await depotReglages.ecrire('derniere-partie', id);
     // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
     let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
-    let partie = p;
-    if (p.textes && Object.keys(p.textes).length) {
-      textes = { ...textes, ...p.textes };
+    let partie = uneSeuleEnCours(p);
+    if (partie !== p) await depotParties.ecrire(partie);
+    if (partie.textes && Object.keys(partie.textes).length) {
+      textes = { ...textes, ...partie.textes };
       await depotReglages.ecrire(`textes:${av.id}`, textes);
-      partie = { ...p, textes: undefined };
+      partie = { ...partie, textes: undefined };
       await depotParties.ecrire(partie);
     }
     set({ partie, aventure: av, textes, page: 'storyboard' });

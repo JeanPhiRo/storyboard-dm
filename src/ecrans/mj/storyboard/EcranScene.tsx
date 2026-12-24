@@ -12,10 +12,11 @@ import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
+import { CommandesLecteur } from '../musique/Lecteur';
 import { jouerMusique, useMusiques } from '../../../etat/musiques';
 import type { TypeMusique } from '../../../modele/partie';
 
-const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-cours', 'En cours'], ['videe', 'Vidée']];
+const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-cours', 'En cours'], ['visitee', 'Visitée'], ['videe', 'Vidée']];
 
 export function EcranScene() {
   const { aventure, partie, maj, aller } = useMagasin();
@@ -141,6 +142,23 @@ export function EcranScene() {
           </section>
         )}
         <ApercuJoueurs />
+        <section className="carte" style={{ padding: '14px 16px' }}>
+          <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20 }}>Musique</h2><CommandesLecteur /></div>
+          <div><button className="btn petit" onClick={() => aller('musique')}>Bibliothèque</button></div>
+          {musiques.length === 0
+            ? <span className="doux petit">Ajoute d’abord des morceaux dans la bibliothèque musicale.</span>
+            : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
+              <div key={t} className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                <span className="lab" style={{ width: 70 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
+                <select className="champ liste-musique" value={choixMusique[t] ?? ''} onChange={(e) => associer(t, e.target.value)} aria-label={`Musique ${t}`}>
+                  <option value="">Aucune</option>
+                  {musiques.filter((m) => m.type === t).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
+                </select>
+                <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])} aria-label={`Jouer la musique ${t}`}>▶</button>
+              </div>
+            ))}
+          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat démarre toute seule au lancement du combat.</span>}
+        </section>
         {scene.creatures.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2 className="t">Créatures</h2>
@@ -197,23 +215,6 @@ export function EcranScene() {
             })}
           </section>
         )}
-        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div className="ligne"><h2 className="t" style={{ flex: 1 }}>Musique</h2>
-            <button className="btn petit" onClick={() => aller('musique')}>Bibliothèque</button></div>
-          {musiques.length === 0
-            ? <span className="doux petit">Ajoute d’abord des morceaux dans la bibliothèque musicale.</span>
-            : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
-              <div key={t} className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                <span className="lab" style={{ width: 70 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
-                <select className="champ" style={{ flex: 1, minWidth: 0, minHeight: 36 }} value={choixMusique[t] ?? ''} onChange={(e) => associer(t, e.target.value)} aria-label={`Musique ${t}`}>
-                  <option value="">Aucune</option>
-                  {musiques.filter((m) => m.type === t).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
-                </select>
-                <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])} aria-label={`Jouer la musique ${t}`}>▶</button>
-              </div>
-            ))}
-          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat démarre toute seule au lancement du combat.</span>}
-        </section>
       </aside>
     </>
   );

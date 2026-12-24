@@ -20,3 +20,15 @@ export function Lecteur() {
     </div>
   );
 }
+
+/** Lecture/pause et volume seuls, pour la section Musique d'une scène. */
+export function CommandesLecteur() {
+  const e = useLecteur();
+  return (
+    <span className="lecteur" style={{ padding: 0 }}>
+      <button className="btn petit" disabled={!e.id} title={e.id ? `${e.enLecture ? 'Pause' : 'Lecture'} : ${e.titre}` : 'Aucun morceau chargé'} aria-label={e.enLecture ? 'Pause' : 'Lecture'}
+        onClick={() => (e.enLecture ? audio.pause() : audio.reprendre())}>{e.enLecture ? '❚❚' : '▶'}</button>
+      <input type="range" min={0} max={1} step={0.05} value={e.volume} aria-label="Volume" onChange={(ev) => audio.volume(Number(ev.target.value))} />
+    </span>
+  );
+}

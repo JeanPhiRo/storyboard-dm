@@ -101,3 +101,23 @@ describe('Repères de la carte de la région', () => {
     expect(vueJoueurs(avR, surRegion(p)).reperes).toHaveLength(0);
   });
 });
+
+describe('Une seule scène en cours', () => {
+  it('passe l’ancienne scène en cours à « visitée »', async () => {
+    const { changerStatutScene, sceneEnCours } = await import('../../src/services/partie');
+    const [a, b2] = av.scenes;
+    let p = changerStatutScene(creerPartie(av, 'x', T), a.id, 'en-cours');
+    p = changerStatutScene(p, b2.id, 'en-cours');
+    expect(p.scenes[a.id].statut).toBe('visitee');
+    expect(sceneEnCours(p)).toBe(b2.id);
+  });
+  it('répare une ancienne partie avec plusieurs scènes en cours', async () => {
+    const { uneSeuleEnCours } = await import('../../src/services/partie');
+    const [a, b2] = av.scenes;
+    const p0 = creerPartie(av, 'x', T);
+    const p = { ...p0, sceneCourante: b2.id, scenes: { ...p0.scenes, [a.id]: { statut: 'en-cours' as const, revelee: false }, [b2.id]: { statut: 'en-cours' as const, revelee: true } } };
+    const r = uneSeuleEnCours(p);
+    expect(r.scenes[b2.id].statut).toBe('en-cours');
+    expect(r.scenes[a.id].statut).toBe('visitee');
+  });
+});
