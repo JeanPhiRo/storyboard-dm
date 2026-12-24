@@ -87,7 +87,8 @@ export interface Partie {
   modifieLe: number;
   personnages: Personnage[];
   seances: Seance[];
-  scenes: Record<string, { statut: StatutScene; revelee: boolean }>;
+  // statut 'videe' = « Terminée ». terminee : étape terminée rouverte avec Précédente/Suivante, elle redevient Terminée en la quittant.
+  scenes: Record<string, { statut: StatutScene; revelee: boolean; terminee?: boolean }>;
   pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string }>;
   quetes: Record<string, StatutQuete>;
   evenements: Record<string, number>;

@@ -37,7 +37,7 @@ export function ArbreScenes() {
         );
       })}
       <div className="ligne petit doux" style={{ padding: '12px 8px 0', gap: 10 }}>
-        <span style={{ color: 'var(--soin)' }}>● vidée</span><span style={{ color: 'var(--alerte)' }}>● en cours</span><span>● visitée</span><span>○ non visitée</span>
+        <span style={{ color: 'var(--soin)' }}>● terminée</span><span style={{ color: 'var(--alerte)' }}>● en cours</span><span>● visitée</span><span>○ non visitée</span>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
+import { estTerminee } from './partie';
 
 export interface VueJoueurs {
   packId: string;
@@ -39,7 +40,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     // Numéro fixe = rang du repère dans le pack, pour qu'il ne change pas quand d'autres lieux se révèlent.
     vue.reperes = (av.reperesRegion ?? [])
       .map(({ id, libelle, x, y, apres }, i) => ({ id, numero: i + 1, libelle, x, y, apres }))
-      .filter((r) => !r.apres || p.scenes[r.apres]?.statut === 'videe')
+      .filter((r) => !r.apres || estTerminee(p, r.apres))
       .map(({ apres: _apres, ...r }) => r);
   }
   if (p.ecran.mode === 'carte') {

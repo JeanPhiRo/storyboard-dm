@@ -6,17 +6,18 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { CarteZones } from '../../../composants/CarteZones';
 import type { StatutScene } from '../../../modele/partie';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, illustrationPour, passerEnCours, realiserEvenement, revelerScene,
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, passerEnCours, realiserEvenement, revelerScene,
 } from '../../../services/partie';
 import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
+import { NavEtapes } from './NavEtapes';
 import { CommandesLecteur } from '../musique/Lecteur';
 import { jouerMusique, useMusiques } from '../../../etat/musiques';
 import type { TypeMusique } from '../../../modele/partie';
 
-const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-cours', 'En cours'], ['visitee', 'Visitée'], ['videe', 'Vidée']];
+const STATUTS: [StatutScene, string][] = [['non-visitee', 'Non visitée'], ['en-cours', 'En cours'], ['visitee', 'Visitée'], ['videe', 'Terminée']];
 
 export function EcranScene() {
   const { aventure, partie, maj, aller } = useMagasin();
@@ -32,8 +33,6 @@ export function EcranScene() {
   const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
   const totalPx = scene.creatures.reduce((s, c) => s + c.nombre * (aventure.monstres.find((m) => m.id === c.monstre)?.px ?? 0), 0);
   const nbPj = Math.max(1, partie.seances[partie.seances.length - 1].presents.length || partie.personnages.length);
-  const index = aventure.scenes.findIndex((s) => s.id === scene.id);
-  const suivante = aventure.scenes[index + 1];
 
   const lancerCombat = () => {
     maj((av, p) => {
@@ -63,22 +62,15 @@ export function EcranScene() {
           {scene.zone && (
             <button className="btn" onClick={() => maj((_, p) => revelerScene(p, scene.id, !etat.revelee))}>{etat.revelee ? 'Masquer aux joueurs' : 'Révéler aux joueurs'}</button>
           )}
-          <button className="btn" onClick={() => maj((av, p) => { const src = illustrationPour(av, p, scene.id); return { ...p, ecran: { mode: 'illustration', scene: scene.id, illustrationDe: src !== scene.id ? src : undefined } }; })}>Montrer l’illustration</button>
           {scene.zone && <button className="btn" onClick={() => maj((_, p) => ({ ...revelerScene(p, scene.id, true), ecran: { mode: 'carte', scene: scene.id } }))}>Montrer la carte</button>}
-          {scene.creatures.length > 0 && (
-            partie.combat
-              ? <button className="btn or" onClick={() => aller('combat')}>Reprendre le combat</button>
-              : <button className="btn or" onClick={lancerCombat}>Lancer le combat</button>
-          )}
-          <span className="espace" />
-          {suivante && <button className="btn petit" onClick={() => maj((_, p) => ({ ...p, sceneCourante: suivante.id }))}>Suivante : {suivante.numero !== undefined ? `${suivante.numero} · ` : ''}{suivante.titre} ›</button>}
         </div>
+        <NavEtapes />
 
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (
           <div key={r.id} className="tuile petit" style={{ borderLeft: '3px solid var(--or)' }}>
-            Repère « {r.libelle} » sur la carte de la région : {etat.statut === 'videe'
+            Repère « {r.libelle} » sur la carte de la région : {estTerminee(partie, scene.id)
               ? <strong style={{ color: 'var(--soin)' }}>visible par les joueurs</strong>
-              : <>caché aux joueurs jusqu’à ce que la scène soit <strong>vidée</strong> (fin du combat ou bouton « Vidée »).</>}
+              : <>caché aux joueurs jusqu’à ce que l’étape soit <strong>terminée</strong> (fin du combat ou bouton « Terminée »).</>}
           </div>
         ))}
         {scene.encadres.map((t, i) => (
@@ -161,7 +153,12 @@ export function EcranScene() {
         </section>
         {scene.creatures.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <h2 className="t">Créatures</h2>
+            <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
+              <h2 className="t" style={{ flex: 1 }}>Créatures</h2>
+              {partie.combat
+                ? <button className="btn petit or" onClick={() => aller('combat')}>Reprendre le combat</button>
+                : <button className="btn petit or" onClick={lancerCombat}>Lancer le combat</button>}
+            </div>
             {scene.creatures.map((c, i) => {
               const m = aventure.monstres.find((x) => x.id === c.monstre);
               return (

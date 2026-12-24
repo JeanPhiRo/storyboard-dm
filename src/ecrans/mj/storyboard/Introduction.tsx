@@ -5,6 +5,7 @@ import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { ajouterObjet, changerStatutScene, passerEnCours } from '../../../services/partie';
 import { ApercuJoueurs } from './ApercuJoueurs';
+import { NavEtapes } from './NavEtapes';
 
 export function Introduction() {
   const { aventure, partie, maj, textes, ecrireTexte } = useMagasin();
@@ -25,6 +26,7 @@ export function Introduction() {
             </button>
           )}
         </div>
+        <NavEtapes />
         <div className="onglets" role="tablist">
           {sections.map((x, i) => (
             <button key={x.id} role="tab" className="puce" aria-selected={i === onglet} aria-pressed={i === onglet} onClick={() => setOnglet(i)}>{x.titre}</button>

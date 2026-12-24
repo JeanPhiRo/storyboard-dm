@@ -139,3 +139,21 @@ describe('Illustration montrée au passage d’une étape', () => {
     expect(vueJoueurs(avI, p).image).toBe('a.jpg');
   });
 });
+
+describe('Précédente / Suivante', () => {
+  it('une étape terminée rouverte redevient terminée en la quittant, sans cacher son repère', async () => {
+    const { allerEtape, changerStatutScene, estTerminee, passerEnCours } = await import('../../src/services/partie');
+    const [a, b2] = av.scenes;
+    let p = changerStatutScene(passerEnCours(av, creerPartie(av, 'x', T), a.id), a.id, 'videe');
+    p = allerEtape(av, p, b2.id);
+    p = allerEtape(av, p, a.id); // retour en arrière
+    expect(p.scenes[a.id].statut).toBe('en-cours');
+    expect(estTerminee(p, a.id)).toBe(true);
+    expect(p.scenes[b2.id].statut).toBe('visitee');
+    p = allerEtape(av, p, b2.id);
+    expect(p.scenes[a.id].statut).toBe('videe');
+    // Remise manuelle sur « En cours » : n'est plus considérée comme terminée
+    p = passerEnCours(av, p, a.id);
+    expect(estTerminee(p, a.id)).toBe(false);
+  });
+});

@@ -67,13 +67,27 @@ export function ajouterPx(p: Partie, montant: number, motif: string, maintenant 
   return r;
 }
 
-export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene): Partie {
+export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene, garderTerminee = false): Partie {
   const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
-  const scenes = { ...p.scenes, [sceneId]: { ...actuel, statut } };
+  const terminee = garderTerminee && statut === 'en-cours' && (actuel.statut === 'videe' || actuel.terminee) ? true : undefined;
+  const scenes = { ...p.scenes, [sceneId]: { revelee: actuel.revelee, statut, ...(terminee ? { terminee } : {}) } };
   if (statut === 'en-cours') {
-    for (const [id, e] of Object.entries(scenes)) if (id !== sceneId && e.statut === 'en-cours') scenes[id] = { ...e, statut: 'visitee' };
+    for (const [id, e] of Object.entries(scenes)) {
+      if (id !== sceneId && e.statut === 'en-cours') scenes[id] = { revelee: e.revelee, statut: e.terminee ? 'videe' : 'visitee' };
+    }
   }
   return { ...p, scenes };
+}
+
+/** Étape considérée comme terminée (y compris rouverte avec Précédente/Suivante). */
+export function estTerminee(p: Partie, sceneId: string): boolean {
+  const e = p.scenes[sceneId];
+  return e?.statut === 'videe' || (e?.statut === 'en-cours' && !!e.terminee);
+}
+
+/** Ordre des étapes : l'introduction, puis les scènes du pack. */
+export function ordreEtapes(av: Aventure): string[] {
+  return [...(av.introduction.length ? ['intro'] : []), ...av.scenes.map((s) => s.id)];
 }
 
 /** Scène dont l'illustration accompagne une étape : la sienne, sinon celle de la dernière étape terminée
@@ -91,11 +105,16 @@ export function illustrationPour(av: Aventure, p: Partie, sceneId: string): stri
 
 /** L'étape devient « en cours ». Au moment du passage seulement, l'écran des joueurs montre son illustration ;
  * si elle l'était déjà, rien ne change à l'écran (les choix du MJ restent en place). */
-export function passerEnCours(av: Aventure, p: Partie, sceneId: string): Partie {
-  if (p.scenes[sceneId]?.statut === 'en-cours') return p;
-  const r = changerStatutScene(p, sceneId, 'en-cours');
+export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { forcer?: boolean; garderTerminee?: boolean } = {}): Partie {
+  if (p.scenes[sceneId]?.statut === 'en-cours' && !opts.forcer) return p;
+  const r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
   const source = illustrationPour(av, r, sceneId);
   return { ...r, ecran: { mode: 'illustration', scene: sceneId, illustrationDe: source !== sceneId ? source : undefined } };
+}
+
+/** Précédente / Suivante / retour à l'étape en cours : l'étape visée devient en cours et est affichée. */
+export function allerEtape(av: Aventure, p: Partie, sceneId: string): Partie {
+  return { ...passerEnCours(av, p, sceneId, { forcer: true, garderTerminee: true }), sceneCourante: sceneId };
 }
 
 /** Scène « en cours » de la partie, s'il y en a une. */
