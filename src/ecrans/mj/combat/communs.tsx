@@ -4,7 +4,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, borner, cadrer } from '../../../composants/CarteZones';
 import { useImage } from '../../../etat/images';
-import { adversaires, ajouterCreature, libelle, majCombattant } from '../../../services/combat';
+import { adversaires, ajouterCreature, ajouterPersonnage, libelle, majCombattant } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
 
 export const COULEUR = { pj: 'var(--soin)', monstre: 'var(--danger)', pnj: 'var(--alerte)' };
@@ -39,17 +39,30 @@ export function BoutonOeil({ c, texte, basculer }: { c: Combattant; texte: boole
 }
 
 export function FenetreAjout({ fermer }: { fermer: () => void }) {
-  const monstres = useMagasin((s) => s.aventure)?.monstres ?? [];
+  const { aventure, partie, maj } = useMagasin();
+  const monstres = aventure?.monstres ?? [];
+  const combat = partie?.combat;
+  const absents = (partie?.personnages ?? []).filter((pj) => !combat?.combattants.some((x) => x.camp === 'pj' && x.ref === pj.id));
   const [id, setId] = useState(monstres[0]?.id ?? '');
+  const [init, setInit] = useState('');
+  const pj = absents.find((x) => x.id === id);
+  // Pendant la préparation, l'initiative se saisit directement dans la liste.
+  const demander = !!pj && !combat?.preparation;
   return (
-    <Fenetre titre="Ajouter une créature" action="Ajouter" bloquee={!id} fermer={fermer} valider={() => {
+    <Fenetre titre="Ajouter au combat" action="Ajouter" bloquee={!id || (demander && init === '')} fermer={fermer} valider={() => {
       const m = monstres.find((x) => x.id === id);
-      if (m) majCombat((c) => ajouterCreature(c, m, `c-${m.id}-${Date.now()}`));
+      if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, parseInt(init, 10) || 0));
+      else if (m) majCombat((c) => ajouterCreature(c, m, `c-${m.id}-${Date.now()}`));
       fermer();
     }}>
-      <label><span className="lab">Créature</span>
-        <select className="champ" value={id} onChange={(e) => setId(e.target.value)}>{monstres.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</select></label>
-      <p className="petit doux">Elle prend l’initiative des créatures du même type déjà présentes, sinon l’application la lance. Elle arrive cachée.</p>
+      <label><span className="lab">Qui rejoint le combat ?</span>
+        <select className="champ" value={id} onChange={(e) => setId(e.target.value)}>
+          {absents.length > 0 && <optgroup label="Personnages">{absents.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}</optgroup>}
+          <optgroup label="Créatures">{monstres.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</optgroup>
+        </select></label>
+      {demander && <label><span className="lab">Initiative</span><input className="champ" inputMode="numeric" value={init} onChange={(e) => setInit(chiffres(e.target.value))} /></label>}
+      <p className="petit doux">{pj ? 'Ses PV et sa CA viennent de sa fiche. Son pion arrive à côté du groupe.'
+        : 'Une créature arrive cachée, avec l’initiative de celles du même type déjà présentes. Pour un nouveau joueur, crée d’abord son personnage dans l’écran Joueurs : il apparaîtra ici.'}</p>
     </Fenetre>
   );
 }

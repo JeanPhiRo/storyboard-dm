@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { ajouterCreature, armeDe, commencerCombat, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import type { Partie } from '../../src/modele/partie';
 
@@ -157,6 +157,19 @@ describe('déroulement du combat', () => {
     expect(r.pnj['pnj-chef'].statut).toBe('rencontre');
     expect(r.combat!.combattants.find((x) => x.id === chef.id)).toMatchObject({ nom: 'Grand Chef', court: 'GC' });
     expect(betes(preparerCombat(avN, r, 's2', () => 10)).map((x) => x[0]).sort()).toEqual([`${L}1`, `${L}2`, 'Grand Chef'].sort());
+  });
+  it('fait entrer un nouveau personnage dans un combat en cours', () => {
+    const p0 = avecGroupe();
+    const combat = tourSuivant(commencerCombat(preparerCombat(av, p0, 's2', () => 10)));
+    const joue = combat.combattants[combat.actif].id;
+    const cleo = { ...p0.personnages[0], id: 'c', nom: 'Cléo', pvMax: 11 };
+    const p = ajouterPersonnage(av, { ...p0, combat, personnages: [...p0.personnages, cleo] }, cleo, 40);
+    const c = p.combat!;
+    expect(c.combattants[0]).toMatchObject({ ref: 'c', camp: 'pj', pv: 11, cache: false });
+    expect(c.combattants[c.actif].id).toBe(joue);
+    expect(new Set(c.combattants.map((x) => `${x.x},${x.y}`)).size).toBe(c.combattants.length);
+    expect(p.seances[p.seances.length - 1].presents).toContain('c');
+    expect(ajouterPersonnage(av, p, cleo, 5)).toBe(p);
   });
   it('rouvre la préparation en plein combat sans perdre le round ni le tour', () => {
     let c = commencerCombat(preparerCombat(av, avecGroupe(), 's2', () => 10));

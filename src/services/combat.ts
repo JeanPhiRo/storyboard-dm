@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point } from '../modele/pack';
-import type { Combat, Combattant, Partie } from '../modele/partie';
-import { ajouterPx, changerStatutPnj, journaliser, noterPxDonnes, seanceCourante } from './partie';
+import type { Combat, Combattant, Partie, Personnage } from '../modele/partie';
+import { ajouterPx, basculerPresence, changerStatutPnj, journaliser, noterPxDonnes, seanceCourante } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
 
@@ -233,6 +233,26 @@ export function retirerCombattant(c: Combat, id: string): Combat {
   const actifRetire = c.combattants[c.actif]?.id === id;
   const r = remplacerListe(c, reste);
   return actifRetire ? oublierCible(r) : r;
+}
+
+/** Un personnage rejoint le combat en cours : placé à côté du groupe, et noté présent à la séance. */
+export function ajouterPersonnage(av: Aventure, p: Partie, pj: Personnage, init: number): Partie {
+  const c = p.combat;
+  if (!c || c.combattants.some((x) => x.camp === 'pj' && x.ref === pj.id)) return p;
+  const carte = av.cartes.find((k) => k.id === av.scenes.find((s) => s.id === c.scene)?.carte);
+  const pas = carte?.taillecase ?? 20;
+  const groupe = c.combattants.filter((x) => x.camp === 'pj');
+  const repere = groupe[groupe.length - 1] ?? c.combattants[0];
+  let x = (repere?.x ?? 100) + pas;
+  const y = repere?.y ?? 100;
+  while (c.combattants.some((k) => Math.abs(k.x - x) < pas && Math.abs(k.y - y) < pas)) x += pas;
+  const nouveau: Combattant = {
+    id: `c-${pj.id}`, nom: pj.nom, court: initiales(pj.nom), camp: 'pj', ref: pj.id,
+    init, pv: pj.pvMax, pvMax: pj.pvMax, ca: pj.ca, etats: [], cache: false, x, y,
+  };
+  const { presents } = seanceCourante(p);
+  const r = presents.length === 0 || presents.includes(pj.id) ? p : basculerPresence(p, pj.id);
+  return { ...r, combat: remplacerListe(c, trier([...c.combattants, nouveau])) };
 }
 
 /** Renfort : même initiative que les créatures du même type déjà présentes, sinon un nouveau jet. */
