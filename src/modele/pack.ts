@@ -81,6 +81,14 @@ export const Pnj = z.object({
   pv: z.number().optional(),
 });
 
+export const Attaque = z.object({
+  toucher: z.string(),
+  degats: z.string(),
+  detail: z.string().default(''),
+  genre: z.string().default(''),
+  portee: z.string().default(''),
+});
+
 export const Monstre = z.object({
   id: z.string(),
   nom: z.string(),
@@ -94,10 +102,18 @@ export const Monstre = z.object({
   details: z.string().default(''),
   fp: z.string(),
   px: z.number(),
-  traits: z.array(z.object({ nom: z.string(), texte: z.string() })).default([]),
-  actions: z.array(z.object({ nom: z.string(), texte: z.string() })).default([]),
+  traits: z.array(z.object({ nom: z.string(), texte: z.string(), etiquette: z.string().optional() })).default([]),
+  // « attaque » : valeurs séparées, affichées en ligne ; sans elle, on affiche « texte ».
+  actions: z.array(z.object({ nom: z.string(), texte: z.string(), attaque: Attaque.optional() })).default([]),
   description: z.string().default(''),
   illustration: z.string().optional(),
+  // Champs ajoutés après la première version : ils restent facultatifs (sans « default »), car un pack
+  // déjà installé est relu tel quel, sans repasser par ce schéma.
+  detouree: z.boolean().optional(),
+  portrait: z.object({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
+  tactique: z.array(z.string()).optional(),
+  competences: z.array(z.object({ nom: z.string(), valeur: z.string() })).optional(),
+  savoirPlus: z.string().optional(),
 });
 
 export const Quete = z.object({
