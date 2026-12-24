@@ -51,9 +51,11 @@ function Caracteristiques({ m }: { m: Monstre }) {
   );
 }
 
-function Portrait({ packId, m }: { packId: string; m: Monstre }) {
+export function Portrait({ packId, m }: { packId: string; m: Monstre }) {
   const url = useImage(packId, m.illustration);
-  if (!url || !m.portrait) return null;
+  if (!url) return null;
+  // Pack plus ancien sans cadrage de portrait : on montre l'illustration entière, réduite.
+  if (!m.portrait) return <div className="fiche-portrait"><img src={url} alt="" style={{ position: 'static', width: '100%', height: '100%', objectFit: 'contain' }} /></div>;
   const { x, y, taille } = m.portrait;
   return (
     <div className="fiche-portrait">

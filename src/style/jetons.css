@@ -160,3 +160,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .fiche-portrait img { position: absolute; left: 50%; top: 50%; max-width: none; }
 .fiche-mini { text-align: center; padding: 0 8px; }
 .fiche-mini .n, .fiche-mini .t { font-size: 24px; line-height: 30px; color: var(--or); }
+
+/* Petite pastille de caractéristique (créatures d'une scène) */
+.pastille-stat { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); font-weight: 700; font-size: 14px; }
+.pastille-stat .lab { font-size: 10px; letter-spacing: 0.5px; }

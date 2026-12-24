@@ -10,6 +10,7 @@ import {
 } from '../../../services/partie';
 import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
+import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { jouerMusique, useMusiques } from '../../../etat/musiques';
 import type { TypeMusique } from '../../../modele/partie';
@@ -86,29 +87,10 @@ export function EcranScene() {
           </section>
         ))}
 
-        <div className="grille2">
-          <section key={`${scene.id}-notes`} className="carte">
+        <section key={`${scene.id}-notes`} className="carte">
             <TexteModifiable original={scene.notes ?? ''} modifie={textes[`${scene.id}/notes`]} enregistrer={(v) => ecrireTexte(`${scene.id}/notes`, v)}
               titre={<h2 className="t">Notes MJ</h2>} />
-          </section>
-          <section className="carte">
-            <h2 className="t">Créatures</h2>
-            {scene.creatures.length === 0 && <span className="doux">Aucune créature.</span>}
-            {scene.creatures.map((c, i) => {
-              const m = aventure.monstres.find((x) => x.id === c.monstre);
-              return (
-                <button key={i} className="tuile ligne" style={{ border: 0, textAlign: 'left', gap: 10 }} onClick={() => aller('bestiaire', { monstre: c.monstre })}>
-                  <span className="n" style={{ fontSize: 20, width: 20 }}>{c.nombre}</span>
-                  <span style={{ flex: 1 }}><strong>{m?.nom ?? c.monstre}</strong>{c.note && <span className="petit doux"><br />{c.note}</span>}</span>
-                  {m && <span className="petit doux">CA {m.ca} · PV {m.pv} · {m.px} PX</span>}
-                </button>
-              );
-            })}
-            {totalPx > 0 && (chapitre?.px === 'jalons'
-              ? <span className="petit doux">Ce chapitre donne les PX aux jalons de l’histoire, pas par monstre.</span>
-              : <span className="petit doux">Total si tous vaincus : {totalPx} PX, soit {Math.floor(totalPx / nbPj)} par personnage.</span>)}
-          </section>
-        </div>
+        </section>
 
         {(scene.dialogues.length > 0 || scene.pnj.length > 0) && (
           <section className="carte">
@@ -138,23 +120,6 @@ export function EcranScene() {
           </section>
         )}
         <section className="carte">
-          <div className="ligne"><h2 className="t" style={{ flex: 1 }}>Musique</h2>
-            <button className="btn petit" onClick={() => aller('musique')}>Bibliothèque</button></div>
-          {musiques.length === 0
-            ? <span className="doux petit">Ajoute d’abord des morceaux dans la bibliothèque musicale.</span>
-            : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
-              <div key={t} className="ligne">
-                <span className="lab" style={{ width: 80 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
-                <select className="champ" style={{ flex: 1, minHeight: 36 }} value={choixMusique[t] ?? ''} onChange={(e) => associer(t, e.target.value)} aria-label={`Musique ${t}`}>
-                  <option value="">Aucune</option>
-                  {musiques.filter((m) => m.type === t).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
-                </select>
-                <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])}>▶ Jouer</button>
-              </div>
-            ))}
-          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat démarre toute seule au lancement du combat.</span>}
-        </section>
-        <section className="carte">
           <h2 className="t">Mes notes</h2>
           <textarea className="champ" value={partie.notes[scene.id] ?? ''} placeholder="Ce qui s’est passé ici, idées, rappels…"
             onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, notes: { ...p.notes, [scene.id]: v } })); }} />
@@ -176,6 +141,33 @@ export function EcranScene() {
           </section>
         )}
         <ApercuJoueurs />
+        {scene.creatures.length > 0 && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 className="t">Créatures</h2>
+            {scene.creatures.map((c, i) => {
+              const m = aventure.monstres.find((x) => x.id === c.monstre);
+              return (
+                <button key={i} className="tuile" style={{ border: 0, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }} onClick={() => aller('bestiaire', { monstre: c.monstre })} title="Ouvrir la fiche du bestiaire">
+                  <span className="ligne" style={{ flexWrap: 'nowrap', gap: 10 }}>
+                    {m && <Portrait packId={aventure.id} m={m} />}
+                    <span style={{ flex: 1 }}><span className="n" style={{ fontSize: 22, color: 'var(--or)' }}>{c.nombre} × </span><strong>{m?.nom ?? c.monstre}</strong></span>
+                  </span>
+                  {m && (
+                    <span className="ligne" style={{ gap: 6 }}>
+                      <span className="pastille-stat"><span className="lab">CA</span> {m.ca}</span>
+                      <span className="pastille-stat"><span className="lab">PV</span> {m.pv}</span>
+                      <span className="pastille-stat" title={chapitre?.px === 'jalons' ? 'À titre indicatif : ce chapitre donne les PX par étapes' : undefined}><span className="lab">PX</span> {m.px}{chapitre?.px === 'jalons' ? '*' : ''}</span>
+                    </span>
+                  )}
+                  {c.note && <span className="petit doux">{c.note}</span>}
+                </button>
+              );
+            })}
+            {totalPx > 0 && (chapitre?.px === 'jalons'
+              ? <span className="petit doux">* À titre indicatif : ce chapitre donne les PX aux étapes de l’histoire, pas par monstre.</span>
+              : <span className="petit doux">Total si tous vaincus : {totalPx} PX, soit {Math.floor(totalPx / nbPj)} par personnage.</span>)}
+          </section>
+        )}
         {evenements.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2 className="t">Événements clefs</h2>
@@ -205,6 +197,23 @@ export function EcranScene() {
             })}
           </section>
         )}
+        <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <div className="ligne"><h2 className="t" style={{ flex: 1 }}>Musique</h2>
+            <button className="btn petit" onClick={() => aller('musique')}>Bibliothèque</button></div>
+          {musiques.length === 0
+            ? <span className="doux petit">Ajoute d’abord des morceaux dans la bibliothèque musicale.</span>
+            : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
+              <div key={t} className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
+                <span className="lab" style={{ width: 70 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
+                <select className="champ" style={{ flex: 1, minWidth: 0, minHeight: 36 }} value={choixMusique[t] ?? ''} onChange={(e) => associer(t, e.target.value)} aria-label={`Musique ${t}`}>
+                  <option value="">Aucune</option>
+                  {musiques.filter((m) => m.type === t).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
+                </select>
+                <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])} aria-label={`Jouer la musique ${t}`}>▶</button>
+              </div>
+            ))}
+          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat démarre toute seule au lancement du combat.</span>}
+        </section>
       </aside>
     </>
   );
