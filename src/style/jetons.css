@@ -122,16 +122,18 @@ textarea.champ { min-height: 80px; resize: vertical; }
 @keyframes onde-pointeur { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 
 /* Fiche d'une créature (bestiaire, et version réduite en combat) */
-.fiche-tete { flex-shrink: 0; display: grid; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-20); overflow: hidden; }
-.fiche-tete.avec-image { grid-template-columns: 290px minmax(0, 1fr); }
+.fiche-tete { flex-shrink: 0; container-type: inline-size; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-20); overflow: hidden; }
+/* Colonne assez large pour que l'illustration tienne en entier sur la hauteur ; empilée si la place manque. */
+.fiche-tete.avec-image .fiche-presentation { display: grid; grid-template-columns: 320px minmax(0, 1fr); }
 .fiche-image { position: relative; min-height: 340px; }
+@container (max-width: 620px) { .fiche-tete.avec-image .fiche-presentation { grid-template-columns: minmax(0, 1fr); } }
 .fiche-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .fiche-image.detouree, .fiche-portrait { background: radial-gradient(circle at 50% 45%, #8d9a6c 0, #56643f 42%, #2a3126 78%, var(--surface) 100%); }
-.fiche-image.detouree img { object-position: 50% 0; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)); }
+.fiche-image.detouree img { object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)); }
 .fiche-texte { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
 .fiche-texte h1.t { margin: 0 0 4px; font-size: 38px; line-height: 42px; }
 .fiche-texte .md p + p { color: var(--encre-douce); }
-.fiche-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; margin-top: auto; }
+.fiche-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; padding: 14px 20px; border-top: 1px solid var(--bordure); }
 .fiche-chiffres .n, .fiche-chiffres .t { font-size: 30px; line-height: 36px; color: var(--or); }
 .fiche-rang { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px 14px; background: var(--creux); border-radius: var(--r-12); }
 .fiche-rang.attaque { grid-template-columns: 130px 86px minmax(0, 1fr) 110px; }

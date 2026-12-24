@@ -87,16 +87,18 @@ function FicheMonstre({ m, packId }: { m: Monstre; packId: string }) {
   return (
     <>
       <section className={`fiche-tete ${url ? 'avec-image' : ''}`}>
-        {url && <div className={`fiche-image ${m.detouree ? 'detouree' : ''}`}><img src={url} alt={`Illustration : ${m.nom}`} /></div>}
-        <div className="fiche-texte">
-          <div><h1 className="t">{m.nom}</h1><div className="doux petit">{m.type}</div></div>
-          {m.description && <Md texte={m.description} />}
-          <div className="fiche-chiffres">
-            <div className="tuile"><div className="lab">Armure</div><div className="n">{m.ca}</div><div className="petit doux">{m.caNote}</div></div>
-            <div className="tuile"><div className="lab">PV</div><div className="n">{m.pv}</div><div className="petit doux">{m.pvDes}</div></div>
-            <div className="tuile"><div className="lab">Vitesse</div><div className="t">{m.vitesse}</div><div className="petit doux">{enCases(m.vitesse)}</div></div>
-            <div className="tuile"><div className="lab">Danger</div><div className="n">{m.fp}</div><div className="petit doux">{m.px} PX</div></div>
+        <div className="fiche-presentation">
+          {url && <div className={`fiche-image ${m.detouree ? 'detouree' : ''}`}><img src={url} alt={`Illustration : ${m.nom}`} /></div>}
+          <div className="fiche-texte">
+            <div><h1 className="t">{m.nom}</h1><div className="doux petit">{m.type}</div></div>
+            {m.description && <Md texte={m.description} />}
           </div>
+        </div>
+        <div className="fiche-chiffres">
+          <div className="tuile"><div className="lab">Armure</div><div className="n">{m.ca}</div><div className="petit doux">{m.caNote}</div></div>
+          <div className="tuile"><div className="lab">PV</div><div className="n">{m.pv}</div><div className="petit doux">{m.pvDes}</div></div>
+          <div className="tuile"><div className="lab">Vitesse</div><div className="t">{m.vitesse}</div><div className="petit doux">{enCases(m.vitesse)}</div></div>
+          <div className="tuile"><div className="lab">Danger</div><div className="n">{m.fp}</div><div className="petit doux">{m.px} PX</div></div>
         </div>
       </section>
       <section className="carte"><h2 className="t">À son tour</h2><Tour m={m} /></section>
