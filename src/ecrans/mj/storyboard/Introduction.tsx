@@ -31,7 +31,7 @@ export function Introduction() {
           ))}
         </div>
         {s && (
-          <section key={`${s.id}-texte`} className="carte" role="tabpanel">
+          <section key={`${s.id}-texte`} className="carte style-lire" role="tabpanel">
             <TexteModifiable original={s.texte} modifie={textes[`intro/${s.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${s.id}/texte`, v)} vide="Pas de texte."
               titre={<>{s.reserveMJ && <div className="lab">Réservé au MJ</div>}<h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2></>} />
           </section>
