@@ -42,17 +42,6 @@ export function Introduction() {
               titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
           </section>
         ))}
-        {s && s.liste.length > 0 && (
-          <section className="carte">
-            <div className="lab">À faire avant de jouer</div>
-            {s.liste.map((t, i) => (
-              <label key={i} className="coche">
-                <input type="checkbox" checked={!!partie.notes[cle(i)]} onChange={() => maj((_, p) => ({ ...p, notes: { ...p.notes, [cle(i)]: p.notes[cle(i)] ? '' : '1' } }))} />
-                <span>{t}</span>
-              </label>
-            ))}
-          </section>
-        )}
         {s?.objets.map((id) => {
           const o = aventure.objets.find((x) => x.id === id);
           if (!o) return null;
@@ -68,6 +57,17 @@ export function Introduction() {
       </main>
       <aside className="cote">
         <ApercuJoueurs />
+        {s && s.liste.length > 0 && (
+          <section className="carte">
+            <div className="lab">À faire avant de jouer</div>
+            {s.liste.map((t, i) => (
+              <label key={i} className="coche">
+                <input type="checkbox" checked={!!partie.notes[cle(i)]} onChange={() => maj((_, p) => ({ ...p, notes: { ...p.notes, [cle(i)]: p.notes[cle(i)] ? '' : '1' } }))} />
+                <span>{t}</span>
+              </label>
+            ))}
+          </section>
+        )}
       </aside>
     </>
   );
