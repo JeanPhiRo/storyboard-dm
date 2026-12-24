@@ -225,3 +225,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .miniature.reprise img { opacity: 0.55; filter: grayscale(0.4); }
 .miniature .badge { position: absolute; left: 6px; bottom: 5px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px; text-transform: uppercase; color: var(--encre); background: rgba(0,0,0,0.65); padding: 1px 6px; border-radius: 999px; }
 .segment button { white-space: nowrap; }
+.fin-combat-liste { display: grid; gap: 6px; max-height: 40vh; overflow: auto; }
+.fin-combat-liste .coche { display: flex; flex-direction: row; align-items: center; gap: 10px; padding: 6px 10px; }
+.fin-combat-ligne { display: flex; flex-direction: row; align-items: center; gap: 10px; flex-wrap: nowrap; }

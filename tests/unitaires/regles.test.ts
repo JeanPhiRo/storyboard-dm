@@ -169,3 +169,28 @@ describe('Suivante depuis l’introduction', () => {
     expect(p.scenes[s1].statut).toBe('visitee');
   });
 });
+
+describe('PX par monstres et événements', () => {
+  it('un combat relancé ne redonne pas les PX déjà attribués', async () => {
+    const { propositionPx } = await import('../../src/services/combat');
+    const p = avecGroupe();
+    let c = preparerCombat(av, p, 's2', () => 10);
+    c.combattants.filter((x) => x.camp === 'monstre').forEach((x) => { c = modifierPv(c, x.id, -99); });
+    let fin = terminerCombat(av, { ...p, combat: c }, T, { comptes: 2, parPj: 37 });
+    expect(fin.pxDonnes?.['combat:s2']).toBe(37);
+    const c2 = preparerCombat(av, fin, 's2', () => 10);
+    expect(propositionPx(av, { ...fin, combat: c2 }).deja).toBe(37);
+    fin = terminerCombat(av, { ...fin, combat: c2 }, T, { comptes: 0, parPj: 0 });
+    expect(fin.px).toBe(37);
+  });
+  it('un événement donne ses PX une fois et les retire quand on le décoche', async () => {
+    const { realiserEvenement, annulerEvenement } = await import('../../src/services/partie');
+    const avE = { ...av, evenements: [{ id: 'e', libelle: 'Collet évité', detail: '', effets: [{ type: 'px' as const, montant: 10 }] }] };
+    let p = realiserEvenement(avE, avecGroupe(), 'e', T);
+    expect(p.px).toBe(10);
+    p = annulerEvenement(avE, p, 'e', T);
+    expect(p.px).toBe(0);
+    p = realiserEvenement(avE, p, 'e', T);
+    expect(p.px).toBe(10);
+  });
+});

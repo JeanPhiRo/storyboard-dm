@@ -4,12 +4,55 @@ import { useMagasin } from '../../../etat/magasin';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import type { Combat, Combattant } from '../../../modele/partie';
 import {
-  basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, preparerCombat, pxDuCombat, terminerCombat, tourSuivant, trier,
+  basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, preparerCombat, propositionPx, terminerCombat, tourSuivant, trier,
 } from '../../../services/combat';
 import { passerEnCours, revelerScene } from '../../../services/partie';
 import { ProfilMonstre } from '../bestiaire/EcranBestiaire';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
+import { Fenetre } from '../../../composants/Fenetre';
+
+/** Fin de combat : l'app propose les PX des monstres vaincus, partagés entre les personnages ; le MJ corrige
+ * les monstres comptés (un fuyard ou un prisonnier peut compter), le nombre de personnages ou le montant. */
+function FenetreFinCombat({ fermer, valider }: { fermer: () => void; valider: (choix: { comptes: number; parPj: number }) => void }) {
+  const { aventure, partie } = useMagasin();
+  const prop = propositionPx(aventure!, partie!);
+  const [coches, setCoches] = useState(() => new Set(prop.monstres.filter((m) => m.vaincu).map((m) => m.id)));
+  const [nbPj, setNbPj] = useState(String(prop.nbPj));
+  const [force, setForce] = useState<string | null>(null);
+  const total = prop.monstres.filter((m) => coches.has(m.id)).reduce((t, m) => t + m.px, 0);
+  const n = Math.max(1, parseInt(nbPj, 10) || 1);
+  // Combat relancé sur la même scène : on ne propose que la différence avec les PX déjà donnés.
+  const calcule = prop.jalons ? 0 : Math.max(0, Math.floor(total / n) - prop.deja);
+  const parPj = force !== null ? parseInt(force, 10) || 0 : calcule;
+  const basculer = (id: string) => { const c = new Set(coches); if (c.has(id)) c.delete(id); else c.add(id); setCoches(c); setForce(null); };
+  return (
+    <Fenetre titre="Terminer le combat" action={parPj > 0 ? `Terminer et donner ${parPj} PX` : 'Terminer sans PX'} fermer={fermer}
+      valider={() => valider({ comptes: coches.size, parPj })}>
+      <div className="lab">Monstres comptés</div>
+      <div className="fin-combat-liste">
+        {prop.monstres.map((m) => (
+          <label key={m.id} className="coche">
+            <input type="checkbox" checked={coches.has(m.id)} onChange={() => basculer(m.id)} />
+            <span>{m.nom} <span className="doux">· {m.px} PX{m.vaincu ? '' : ' · encore debout (fuite, reddition ?)'}</span></span>
+          </label>
+        ))}
+      </div>
+      <div className="fin-combat-ligne">
+        <span>{total} PX à partager entre</span>
+        <input className="champ" style={{ width: 64 }} inputMode="numeric" aria-label="Nombre de personnages" value={nbPj}
+          onChange={(e) => { setNbPj(e.target.value.replace(/\D/g, '')); setForce(null); }} />
+        <span>personnages</span>
+      </div>
+      <div className="fin-combat-ligne">
+        <span>PX par personnage</span>
+        <input className="champ" style={{ width: 80 }} inputMode="numeric" value={force ?? String(calcule)} aria-label="PX par personnage" onChange={(e) => setForce(e.target.value.replace(/\D/g, ''))} />
+      </div>
+      {prop.jalons && <p className="petit doux" style={{ margin: 0 }}>Ce chapitre donne les PX aux étapes de l’histoire : aucun PX proposé pour les monstres.</p>}
+      {prop.deja > 0 && <p className="petit" style={{ margin: 0, color: 'var(--alerte)' }}>Déjà donnés pour ce combat : {prop.deja} PX par personnage. Ils sont déduits de la proposition.</p>}
+    </Fenetre>
+  );
+}
 
 const COULEUR = { pj: 'var(--soin)', monstre: 'var(--danger)', pnj: 'var(--alerte)' };
 
@@ -18,6 +61,7 @@ export function EcranCombat() {
   const [sel, setSel] = useState<string | null>(null);
   const [montant, setMontant] = useState('1');
   const [ajout, setAjout] = useState('');
+  const [fin, setFin] = useState(false);
   if (!aventure || !partie) return null;
   const combat = partie.combat;
 
@@ -60,7 +104,12 @@ export function EcranCombat() {
           <div className="lab">Combat · {scene?.groupe ? `${scene.groupe} · ` : ''}{scene?.numero !== undefined ? `zone ${scene.numero}` : scene?.titre}</div>
           <h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif?.nom ?? '—'}</h1>
         </div>
-        <button className="btn" onClick={() => { const jalons = aventure.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons'; if (confirm(jalons ? 'Terminer le combat ? Dans ce chapitre, les PX se donnent aux jalons de l’histoire (événements clefs).' : `Terminer le combat ? ${pxDuCombat(aventure, combat)} PX seront partagés entre les personnages.`)) { const ambiance = scene && partie.musiques?.[scene.id]?.ambiance; if (ambiance) jouerMusique(ambiance); else void audio.pause(); maj((av, p) => terminerCombat(av, p)); aller('storyboard'); } }}>Terminer le combat</button>
+        <button className="btn" onClick={() => setFin(true)}>Terminer le combat</button>
+        {fin && <FenetreFinCombat fermer={() => setFin(false)} valider={(choix) => {
+          setFin(false);
+          const ambiance = scene && partie.musiques?.[scene.id]?.ambiance; if (ambiance) jouerMusique(ambiance); else void audio.pause();
+          maj((av, p) => terminerCombat(av, p, Date.now(), choix)); aller('storyboard');
+        }} />}
         <button className="btn or grand" onClick={() => { majC(tourSuivant); setSel(null); }}>Tour suivant</button>
       </div>
       <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start', flexWrap: 'wrap' }}>

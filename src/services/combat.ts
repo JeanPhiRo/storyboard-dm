@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Point } from '../modele/pack';
 import type { Combat, Combattant, Partie } from '../modele/partie';
-import { ajouterPx, journaliser, seanceCourante } from './partie';
+import { ajouterPx, journaliser, noterPxDonnes, seanceCourante } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
 
@@ -110,18 +110,33 @@ export function pxDuCombat(av: Aventure, c: Combat): number {
   return vaincus(c).reduce((s, x) => s + (av.monstres.find((m) => m.id === x.ref)?.px ?? 0), 0);
 }
 
-// Termine le combat : une ligne au journal et les PX partagés entre les personnages présents.
-export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now()): Partie {
+/** Ce que l'app propose en fin de combat : les monstres (vaincus cochés), le nombre de personnages présents,
+ * les PX déjà donnés pour cette scène (combat relancé) et si le chapitre donne les PX par jalons. */
+export function propositionPx(av: Aventure, p: Partie) {
+  const c = p.combat;
+  const scene = av.scenes.find((s) => s.id === c?.scene);
+  const monstres = (c?.combattants ?? []).filter((x) => x.camp === 'monstre')
+    .map((x) => ({ id: x.id, nom: x.nom, px: av.monstres.find((m) => m.id === x.ref)?.px ?? 0, vaincu: x.pv === 0 }));
+  return {
+    monstres,
+    nbPj: Math.max(1, (c?.combattants ?? []).filter((x) => x.camp === 'pj').length),
+    deja: c ? p.pxDonnes?.[`combat:${c.scene}`] ?? 0 : 0,
+    jalons: av.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons',
+  };
+}
+
+// Termine le combat : une ligne au journal et les PX par personnage choisis par le MJ (par défaut : vaincus partagés).
+export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(), choix?: { comptes: number; parPj: number }): Partie {
   const c = p.combat;
   if (!c) return p;
   const scene = av.scenes.find((s) => s.id === c.scene);
+  const prop = propositionPx(av, p);
   const total = pxDuCombat(av, c);
-  const nbPj = Math.max(1, c.combattants.filter((x) => x.camp === 'pj').length);
-  const jalons = av.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons';
-  const parPj = jalons ? 0 : Math.floor(total / nbPj);
+  const comptes = choix?.comptes ?? vaincus(c).length;
+  const parPj = choix ? Math.max(0, Math.round(choix.parPj)) : prop.jalons ? 0 : Math.floor(total / prop.nbPj);
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
   let r: Partie = { ...p, combat: null, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
-  r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${vaincus(c).length} ennemis vaincus, ${total} PX au total${jalons ? ' (non attribués : ce chapitre donne les PX par jalons)' : ''}.`, maintenant);
-  if (parPj > 0) r = ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant);
+  r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
+  if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant), `combat:${c.scene}`, parPj);
   return r;
 }

@@ -69,6 +69,17 @@ export function ajouterPx(p: Partie, montant: number, motif: string, maintenant 
   return r;
 }
 
+export function retirerPx(p: Partie, montant: number, motif: string, maintenant = Date.now()): Partie {
+  return journaliser({ ...p, px: Math.max(0, p.px - montant) }, 'px', `−${montant} PX par personnage : ${motif}`, maintenant);
+}
+
+/** Note les PX donnés pour une origine (événement ou combat), en plus de ceux déjà donnés. */
+export function noterPxDonnes(p: Partie, origine: string, montant: number): Partie {
+  const pxDonnes = { ...p.pxDonnes };
+  if (montant > 0) pxDonnes[origine] = (pxDonnes[origine] ?? 0) + montant; else delete pxDonnes[origine];
+  return { ...p, pxDonnes };
+}
+
 export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene, garderTerminee = false): Partie {
   const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
   const terminee = garderTerminee && statut === 'en-cours' && (actuel.statut === 'videe' || actuel.terminee) ? true : undefined;
@@ -166,7 +177,7 @@ function appliquerEffet(av: Aventure, p: Partie, ef: Effet, maintenant: number):
       const deja = p.pnj[ef.pnj]?.infos[ef.info];
       return deja ? p : basculerInfoPnj(p, ef.pnj, ef.info, maintenant);
     }
-    case 'px': return ajouterPx(p, ef.montant, 'événement', maintenant);
+    case 'px': return p; // appliqué par realiserEvenement, qui connaît l'événement
     case 'objet': {
       const o = av.objets.find((x) => x.id === ef.objet);
       if (!o) return p;
@@ -192,16 +203,22 @@ export function realiserEvenement(av: Aventure, p: Partie, evtId: string, mainte
   let r: Partie = { ...p, evenements: { ...p.evenements, [evtId]: maintenant } };
   r = journaliser(r, 'evenement', evt.libelle, maintenant);
   for (const ef of evt.effets) r = appliquerEffet(av, r, ef, maintenant);
+  const px = evt.effets.reduce((t, ef) => t + (ef.type === 'px' ? ef.montant : 0), 0);
+  // Les PX d'un événement ne sont donnés qu'une fois, même s'il est décoché puis recoché sans les retirer.
+  if (px > 0 && !r.pxDonnes?.[`evt:${evtId}`]) r = noterPxDonnes(ajouterPx(r, px, evt.libelle, maintenant), `evt:${evtId}`, px);
   return r;
 }
 
-// Décocher un événement ne défait pas ses effets (le MJ les corrige à la main) : on le note au journal.
+// Décocher un événement retire les PX qu'il avait donnés ; ses autres effets restent (le MJ les corrige à la main).
 export function annulerEvenement(av: Aventure, p: Partie, evtId: string, maintenant = Date.now()): Partie {
   if (!p.evenements[evtId]) return p;
   const evenements = { ...p.evenements };
   delete evenements[evtId];
   const evt = av.evenements.find((e) => e.id === evtId);
-  return journaliser({ ...p, evenements }, 'note', `Annulé : ${evt?.libelle ?? evtId}`, maintenant);
+  let r = journaliser({ ...p, evenements }, 'note', `Annulé : ${evt?.libelle ?? evtId}`, maintenant);
+  const donnes = r.pxDonnes?.[`evt:${evtId}`];
+  if (donnes) r = noterPxDonnes(retirerPx(r, donnes, evt?.libelle ?? evtId, maintenant), `evt:${evtId}`, 0);
+  return r;
 }
 
 export function evenementLibre(p: Partie, texte: string, maintenant = Date.now()): Partie {

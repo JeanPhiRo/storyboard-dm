@@ -94,6 +94,8 @@ export interface Partie {
   evenements: Record<string, number>;
   journal: Entree[];
   px: number;
+  // PX déjà donnés par personnage, par origine (« evt:<id> », « combat:<scène> ») : évite de les compter deux fois.
+  pxDonnes?: Record<string, number>;
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
   notes: Record<string, string>;
