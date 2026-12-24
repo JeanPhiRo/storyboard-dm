@@ -1,7 +1,8 @@
 // Cadre commun des écrans MJ : en-tête (PX, séance, écran joueurs) et navigation.
 import { useMagasin, type Page } from '../../etat/magasin';
 import type { ModeEcran } from '../../modele/partie';
-import { illustrationPour, niveauPourPx, prochainSeuil, sceneEnCours, seanceCourante } from '../../services/partie';
+import { illustrationPour, niveauPourPx, prochainSeuil, sceneEnCours } from '../../services/partie';
+import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
 import { ArbreScenes } from './storyboard/ArbreScenes';
 import { EcranPnj } from './pnj/EcranPnj';
@@ -56,12 +57,12 @@ export function BoutonsEcran() {
 }
 
 export function Cadre() {
-  const { aventure, partie, page, aller, maj, exporter, fermerPartie } = useMagasin();
+  const { aventure, partie, page, aller, maj, fermerPartie } = useMagasin();
   // La bibliothèque musicale est chargée dès l'ouverture (la musique de combat démarre depuis n'importe quelle page).
   const chargerMusiques = useMusiques((s) => s.charger);
   useEffect(() => { void chargerMusiques(); }, [chargerMusiques]);
   if (!aventure || !partie) return null;
-  const seance = seanceCourante(partie);
+  const nbJoueurs = nombreJoueurs(partie);
   const seuil = prochainSeuil(partie.px);
   return (
     <div className="app">
@@ -69,10 +70,10 @@ export function Cadre() {
         <button className="marque" onClick={fermerPartie} title="Retour à l’accueil">StoryBoard DM</button>
         <span className="doux petit">{aventure.titre} · {partie.nom}</span>
         <span className="espace" />
-        <span className="petit doux">Séance {seance.numero} · {new Date(seance.debut).toLocaleDateString('fr-BE', { day: 'numeric', month: 'short' })}</span>
+        <span className="petit doux">{nbJoueurs} joueur{nbJoueurs > 1 ? 's' : ''}</span>
         <span className="pill-px"><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{partie.px}</span><span className="petit doux">{seuil ? `/ ${seuil}` : ''} · niv. {niveauPourPx(partie.px)}</span></span>
         {/* Commandes de l'écran joueurs et musique : dans la colonne de droite du storyboard uniquement */}
-        <button className="btn petit" onClick={exporter} title="Télécharger une sauvegarde de la partie">Exporter</button>
+        <button className="btn petit" onClick={fermerPartie} title="Revenir à l’accueil (la partie est sauvegardée)">Accueil</button>
       </header>
       <div className="corps">
         <nav className="nav" aria-label="Navigation">
