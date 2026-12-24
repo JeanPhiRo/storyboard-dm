@@ -18,7 +18,7 @@ function ChoixDuCombat() {
   return (
     <main className="principal">
       <h1 className="t">Combat</h1>
-      <p className="doux" style={{ margin: 0 }}>Aucun combat en cours. Lance-le depuis la scène, ou choisis-la ici.</p>
+      <p className="doux" style={{ margin: 0 }}>Aucun combat en cours. Choisis une scène pour préparer le combat.</p>
       <div className="grille2">
         {aventure.scenes.filter((s) => s.creatures.length > 0).map((s) => (
           <button key={s.id} className="carte" style={{ textAlign: 'left' }} onClick={() => maj((av, p) => {

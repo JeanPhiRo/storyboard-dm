@@ -157,7 +157,7 @@ export function EcranScene() {
               <h2 className="t" style={{ flex: 1 }}>Créatures</h2>
               {partie.combat
                 ? <button className="btn petit or" onClick={() => aller('combat')}>Reprendre le combat</button>
-                : <button className="btn petit or" onClick={lancerCombat}>Lancer le combat</button>}
+                : <button className="btn petit or" onClick={lancerCombat}>Préparer le combat</button>}
             </div>
             {scene.creatures.map((c, i) => {
               const m = aventure.monstres.find((x) => x.id === c.monstre);
