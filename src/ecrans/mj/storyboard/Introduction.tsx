@@ -15,7 +15,7 @@ export function Introduction() {
   if (!aventure || !partie) return null;
   const sections = aventure.introduction;
   const s = sections[Math.min(onglet, sections.length - 1)];
-  const cle = (i: number) => `intro:${s.id}:${i}`;
+  const prep = sections.flatMap((x) => x.liste.map((t, i) => ({ t, k: `intro:${x.id}:${i}` })));
   return (
     <>
       <main className="principal">
@@ -58,12 +58,13 @@ export function Introduction() {
       </main>
       <aside className="cote">
         <ApercuJoueurs />
-        {s && s.liste.length > 0 && (
+        {/* La préparation est affichée quel que soit l'onglet (cases rangées par section d'origine). */}
+        {prep.length > 0 && (
           <section className="carte">
             <div className="lab">À faire avant de jouer</div>
-            {s.liste.map((t, i) => (
-              <label key={i} className="coche">
-                <input type="checkbox" checked={!!partie.notes[cle(i)]} onChange={() => maj((_, p) => ({ ...p, notes: { ...p.notes, [cle(i)]: p.notes[cle(i)] ? '' : '1' } }))} />
+            {prep.map(({ t, k }) => (
+              <label key={k} className="coche">
+                <input type="checkbox" checked={!!partie.notes[k]} onChange={() => maj((_, p) => ({ ...p, notes: { ...p.notes, [k]: p.notes[k] ? '' : '1' } }))} />
                 <span>{t}</span>
               </label>
             ))}
