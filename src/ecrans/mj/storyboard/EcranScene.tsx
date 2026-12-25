@@ -119,19 +119,6 @@ export function EcranScene() {
       </main>
 
       <aside className="cote">
-        {carte && (
-          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <h2 className="t">Carte MJ</h2>
-            <div style={{ borderRadius: 14, overflow: 'hidden', border: '1px solid var(--bordure)', background: 'var(--creux)' }}>
-              <CarteZones carte={carte} imageFond={fond} numeros={!fond} label="Carte du MJ"
-                zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({
-                  id: s.id, points: s.zone!, numero: s.numero, etat: s.id === scene.id ? 'courante' : partie.scenes[s.id]?.revelee ? 'revelee' : 'cachee',
-                }))}
-                surZone={(id) => maj((_, p) => ({ ...p, sceneCourante: id }))} />
-            </div>
-            {scene.zone && <span className="petit doux">Clique une zone pour l’ouvrir. En vert : zones visibles par les joueurs.</span>}
-          </section>
-        )}
         <ApercuJoueurs />
         <section className="carte" style={{ padding: '14px 16px' }}>
           <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20 }}>Musique</h2><CommandesLecteur /></div>

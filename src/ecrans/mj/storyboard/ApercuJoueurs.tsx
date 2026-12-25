@@ -8,11 +8,13 @@ import { versContenu } from '../../../services/pointeur';
 import { BoutonsEcran, ModesEcran } from '../Cadre';
 import { CarteZones, cadreJoueurs } from '../../../composants/CarteZones';
 import { ImageReperes } from '../../../composants/ImageReperes';
+import type { Partie } from '../../../modele/partie';
 
 /** L'écran des joueurs en réduction, qui sert aussi de pavé pour le pointeur. */
-export function VueApercu({ grand = false }: { grand?: boolean }) {
+export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: Partie['ecran'] }) {
   const { aventure, partie, pointeurActif } = useMagasin();
-  const vue = aventure && partie ? vueJoueurs(aventure, partie) : null;
+  // ecran : ce que verraient les joueurs dans un autre mode (survol des boutons), sans rien leur envoyer.
+  const vue = aventure && partie ? vueJoueurs(aventure, ecran ? { ...partie, ecran } : partie) : null;
   const url = useImage(aventure?.id, vue?.image);
   const decors = vue?.decors ?? [];
   const imagesDecors = useImages(aventure?.id, decors.map((d) => d.image));
@@ -20,7 +22,7 @@ export function VueApercu({ grand = false }: { grand?: boolean }) {
   const [survol, setSurvol] = useState(false);
   if (!vue) return null;
   // Le pointeur ne part vers les joueurs que depuis le grand aperçu, case cochée.
-  const actif = grand && pointeurActif && vue.mode !== 'noir';
+  const actif = grand && !ecran && pointeurActif && vue.mode !== 'noir';
   const bouger = (e: React.PointerEvent) => { if (actif && racine.current) pointer(versContenu(racine.current, e.clientX, e.clientY)); };
   const sortir = () => { setSurvol(false); pointer(null); };
   return (

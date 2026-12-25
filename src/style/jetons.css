@@ -332,3 +332,4 @@ textarea.champ { min-height: 80px; resize: vertical; }
 @container (max-width: 1250px) { .combat-tete .btn { padding: 0 11px; } .combat-tete { gap: 8px; } }
 @container (max-width: 1080px) { .combat-musique .mot { display: none; } .combat-musique .note { display: inline; } .combat-tete h1.t { font-size: 21px; line-height: 24px; } .combat-liste { flex-basis: 500px; } .combat-liste.prepa { flex-basis: 690px; } .combat-rang { gap: 8px; } }
 @container (max-width: 860px) { .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste, .combat-liste.mini, .combat-liste.prepa { flex: 0 0 auto; width: 100%; } }
+.survol-mode { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 20; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.6); border-radius: 14px; }
