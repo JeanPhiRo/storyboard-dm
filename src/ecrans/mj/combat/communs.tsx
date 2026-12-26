@@ -133,7 +133,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
   const echelle = (vue ?? depart).echelle;
   const cadre = vue ? cadreDeVue(vue, [large, haut]) : auto;
   // Le combattant sélectionné tire à distance : sa portée normale, et les ennemis qu'il vise sans désavantage.
-  const tireur = combat.combattants.find((c) => c.id === selection && c.pv > 0);
+  const tireur = combat.combattants.find((c) => c.id === selection && c.pv > 0 && !combat.termine);
   const tir = tireur && tirDe(aventure, partie?.personnages ?? [], tireur);
   const proche = tireur && tir && geneur(combat, tireur, carte);
   const nettes = tireur && tir ? ciblesNettes(combat, tireur, tir, carte) : [];

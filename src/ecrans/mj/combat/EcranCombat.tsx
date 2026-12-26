@@ -1,7 +1,7 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, armeDe, libelle, ouvrirPreparation, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
+import { adversaires, armeDe, libelle, ouvrirPreparation, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -14,7 +14,7 @@ import { JetAttaque } from './JetAttaque';
 import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
 
-function ChoixDuCombat() {
+function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
   const { aventure, partie, maj } = useMagasin();
   if (!aventure || !partie) return null;
   const preparer = (s: Scene) => maj((av, p) => ouvrirPreparation(av, p, s.id));
@@ -22,6 +22,7 @@ function ChoixDuCombat() {
     <main className="principal">
       <h1 className="t">Combat</h1>
       <p className="doux" style={{ margin: 0 }}>Aucun combat en cours. Choisis une scène pour préparer le combat.</p>
+      {revenir && <div><button className="btn" onClick={revenir}>Revenir au plateau du dernier combat</button></div>}
       <div className="grille2">
         {aventure.scenes.filter((s) => s.creatures.length > 0).map((s) => (
           <article key={s.id} className={`carte combat-choix ${s.id === partie.sceneCourante ? 'courante' : ''}`}>
@@ -65,6 +66,8 @@ function Duel({ actif, cible, combat, cle, proposer }: { actif: Combattant; cibl
 export function EcranCombat() {
   const { aventure, partie, maj, aller } = useMagasin();
   const [fenetre, setFenetre] = useState<'fin' | null>(null);
+  // Combat terminé : le plateau reste affiché tant que le MJ ne demande pas à en préparer un autre.
+  const [autre, setAutre] = useState(false);
   const [choisi, setChoisi] = useState<string | null>(null);
   // Dégâts lancés, pour cette attaque précise (tour, attaquant, cible, arme).
   const [jet, setJet] = useState<{ cle: string; montant: string; rang: number } | null>(null);
@@ -76,6 +79,7 @@ export function EcranCombat() {
   if (!aventure || !partie) return null;
   const combat = partie.combat;
   if (!combat) return <ChoixDuCombat />;
+  if (combat.termine && autre) return <ChoixDuCombat revenir={() => setAutre(false)} />;
 
   const scene = aventure.scenes.find((s) => s.id === combat.scene);
   const lieu = scene ? `${scene.groupe ? `${scene.groupe} · ` : ''}${scene.numero !== undefined ? `zone ${scene.numero}` : scene.titre}` : '';
@@ -91,6 +95,21 @@ export function EcranCombat() {
   }
 
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
+  if (combat.termine) {
+    return (
+      <main className="principal combat">
+        <div className="combat-tete">
+          <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
+          <button className="btn" title="Retirer les pions, chez toi et chez les joueurs" onClick={() => maj((_, p) => viderPlateau(p))}>Vider le plateau</button>
+          <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un combat</button>
+        </div>
+        <div className="combat-zone">
+          <div className={`combat-colonne ${aCarte ? '' : 'sans-carte'}`}><ListeCombat combat={combat} large={!aCarte} choisi={choisi ?? undefined} voir={setChoisi} /></div>
+          <Plateau combat={combat} selection={choisi ?? undefined} choisir={setChoisi} />
+        </div>
+      </main>
+    );
+  }
   const actif = combat.combattants[combat.actif];
   // Sélectionner montre une fiche et son adversaire : ni le tour ni les cibles ne changent.
   const vu = combat.combattants.find((c) => c.id === choisi) ?? actif;
@@ -127,7 +146,8 @@ export function EcranCombat() {
       {fenetre === 'fin' && <FenetreFinCombat fermer={() => setFenetre(null)} valider={(choix) => {
         setFenetre(null);
         reprendreAmbiance();
-        maj((av, p) => terminerCombat(av, p, Date.now(), choix)); aller('storyboard');
+        setChoisi(null); setAutre(false);
+        maj((av, p) => terminerCombat(av, p, Date.now(), choix));
       }} />}
     </main>
   );

@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotPacks, depotParties, depotReglages } from '../depots/magasins';
-import { creerPartie, uneSeuleEnCours } from '../services/partie';
+import { creerPartie, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type Sauvegarde } from '../services/import-export';
 import { nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
 import { oublierImages } from './images';
@@ -162,7 +162,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     await depotReglages.ecrire('derniere-partie', id);
     // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
     let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
-    let partie = uneSeuleEnCours(p);
+    let partie = retenirPxGroupe(uneSeuleEnCours(p));
     if (partie !== p) await depotParties.ecrire(partie);
     if (partie.textes && Object.keys(partie.textes).length) {
       textes = { ...textes, ...partie.textes };

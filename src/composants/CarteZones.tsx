@@ -203,12 +203,12 @@ export function cadrer(zones: Point[][], marge: number, ratio?: number): [number
 
 /** Ce que les joueurs voient d'une carte : autour des pions en combat, sinon les zones révélées.
  * Une carte illustrée sans zones se montre en entier. */
-export function cadreJoueurs(vue: Pick<VueJoueurs, 'image' | 'carte' | 'pions'>, ratio: number): Props['cadre'] {
+export function cadreJoueurs(vue: Pick<VueJoueurs, 'image' | 'carte' | 'pions' | 'explore'>, ratio: number): Props['cadre'] {
   if (!vue.carte || (vue.image && vue.carte.zones.length === 0)) return undefined;
   const pions = vue.pions.map((p) => [p.x, p.y] as Point);
   const zones = vue.carte.zones.map((z) => z.points);
   const pas = vue.carte.taillecase;
-  if (pions.length === 0) return cadrer(zones, pas, ratio);
+  if (pions.length === 0 || (vue.explore && zones.length > 0)) return cadrer(zones, pas, ratio);
   if (!vue.image) return cadrer([pions], pas * 6, ratio);
   // Carte illustrée en combat : les salles où il y a des pions, en entier.
   return cadrer([pions, ...zones.filter((z) => pions.some((p) => dansZone(p, z)))], pas, ratio);

@@ -81,6 +81,8 @@ export interface Combat {
   preparation?: boolean;
   /** Préparation rouverte en plein combat : combattant dont c'est le tour. */
   reprise?: string;
+  /** Combat terminé : les pions restent en place jusqu'au prochain combat, plus personne ne joue. */
+  termine?: boolean;
   round: number;
   actif: number;
   combattants: Combattant[];
@@ -116,9 +118,14 @@ export interface Partie {
   quetes: Record<string, StatutQuete>;
   evenements: Record<string, number>;
   journal: Entree[];
+  /** PX de chaque personnage : ils fixent le niveau. */
   px: number;
+  /** Total gagné par tout le groupe. Compté à chaque gain, il ne change pas quand un joueur arrive ou part. Absent des anciennes parties. */
+  pxGroupe?: number;
   // PX déjà donnés par personnage, par origine (« evt:<id> », « combat:<scène> ») : évite de les compter deux fois.
   pxDonnes?: Record<string, number>;
+  /** Même chose pour tout le groupe, pour retirer exactement ce qui avait été ajouté. */
+  pxGroupeDonnes?: Record<string, number>;
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
   notes: Record<string, string>;

@@ -1,7 +1,7 @@
 // Cadre commun des écrans MJ : en-tête (partie, étape en cours, PX), menu en icônes et colonne des étapes.
 import { useMagasin, type Page } from '../../etat/magasin';
 import type { ModeEcran } from '../../modele/partie';
-import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours } from '../../services/partie';
+import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours, totalPx } from '../../services/partie';
 import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
 import { NavEtapes } from './storyboard/NavEtapes';
@@ -90,7 +90,8 @@ export function Cadre() {
     if (id === 'storyboard') { const ec = sceneEnCours(partie); if (ec) maj((_, p) => ({ ...p, sceneCourante: ec })); }
     aller(id);
   };
-  const enCombat = page === 'combat' && !!partie.combat;
+  const combatEnCours = !!partie.combat && !partie.combat.termine;
+  const enCombat = page === 'combat' && combatEnCours;
   return (
     <div className={`app ${enCombat ? 'en-combat' : ''}`}>
       {!enCombat && <header className="entete">
@@ -108,11 +109,11 @@ export function Cadre() {
           : <span className="entete-etape doux">Aucune étape en cours</span>}
         <NavEtapes />
         </div>
-        <span className="pill-px"><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{partie.px}</span><span className="petit doux">{seuil ? `/ ${seuil}` : ''} · niv. {niveauPourPx(partie.px)}</span></span>
+        <span className="pill-px" title={`Total gagné par le groupe. ${partie.px} PX par personnage${seuil ? `, niveau ${niveauPourPx(partie.px) + 1} à ${seuil}` : ''}.`}><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{totalPx(partie)}</span><span className="petit doux">· niv. {niveauPourPx(partie.px)}</span></span>
       </header>}
       <div className="corps">
         {/* Pendant un combat, l'en-tête et son bouton sont masqués : le menu reste toujours là. */}
-        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={!!partie.combat} haut={PAGES_HAUT} bas={PAGES_BAS} page={page} ouvrir={ouvrir} accueil={fermerPartie} />}
+        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page} ouvrir={ouvrir} accueil={fermerPartie} />}
         {page === 'storyboard' && <>{!menuFerme && <ColonneEtapes />}<Storyboard /></>}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}

@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { TypeEntree } from '../../../modele/partie';
-import { ajouterPx, journaliser, niveauPourPx, nouvelId, nouvelleSeance, prochainSeuil, SEUILS_PX } from '../../../services/partie';
+import { ajouterPx, journaliser, niveauPourPx, nouvelId, nouvelleSeance, prochainSeuil, SEUILS_PX, totalPx } from '../../../services/partie';
 
 const FILTRES: [TypeEntree | 'tout', string][] = [['tout', 'Tout'], ['evenement', 'Événements'], ['combat', 'Combats'], ['px', 'PX'], ['tresor', 'Trésors'], ['note', 'Notes']];
 const COULEUR: Record<TypeEntree, string> = { evenement: 'var(--arcane)', combat: 'var(--danger)', px: 'var(--or)', tresor: 'var(--alerte)', note: 'var(--encre-douce)' };
@@ -58,6 +58,7 @@ export function EcranJournal() {
       <aside className="cote">
         <h2 className="t">Expérience du groupe</h2>
         <div><span className="n" style={{ fontSize: 26 }}>{partie.px}</span> <span className="doux">PX par personnage · niveau {niveauPourPx(partie.px)}</span></div>
+        <span className="petit doux">Total du groupe : {totalPx(partie)} PX</span>
         <div className="jauge"><span style={{ width: `${pct}%`, background: 'var(--or)' }} /></div>
         {seuil && <span className="petit doux">Niveau {niveauPourPx(partie.px) + 1} à {seuil} PX · encore {seuil - partie.px}</span>}
         <form className="ligne" style={{ flexWrap: 'nowrap' }} onSubmit={(e) => { e.preventDefault(); const n = parseInt(px, 10); if (n > 0) { maj((_, p) => ajouterPx(p, n, 'attribution du MJ')); setPx(''); } }}>
