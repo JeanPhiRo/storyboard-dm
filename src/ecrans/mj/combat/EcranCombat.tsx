@@ -10,6 +10,7 @@ import type { Combat, Combattant } from '../../../modele/partie';
 import { ChoixCible, majCombat, Plateau } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
+import { JetAttaque } from './JetAttaque';
 import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
 
@@ -38,7 +39,7 @@ function ChoixDuCombat() {
 }
 
 /** Bandeau entre les deux fiches (`actif` = celui du haut) : qui attaque qui, et pour une créature le résultat à faire au dé. */
-function Duel({ actif, cible, combat }: { actif: Combattant; cible?: Combattant; combat: Combat }) {
+function Duel({ actif, cible, combat, cle, proposer }: { actif: Combattant; cible?: Combattant; combat: Combat; cle: string; proposer: (montant: string | null) => void }) {
   const { aventure, partie } = useMagasin();
   if (!aventure || !partie) return null;
   const adverse = !!cible && adversaires(actif, cible);
@@ -46,14 +47,18 @@ function Duel({ actif, cible, combat }: { actif: Combattant; cible?: Combattant;
   const seuil = adverse && arme ? seuilPourToucher(arme.toucher, cible.ca) : undefined;
   const carte = aventure.cartes.find((k) => k.id === aventure.scenes.find((s) => s.id === combat.scene)?.carte);
   const effet = adverse && effetSurJet(aventure, partie.personnages, combat, actif, cible, carte);
+  const lance = adverse && arme && seuil !== undefined;
   return (
+    <>
     <div className="combat-duel">
       <span className="doux">{!cible ? 'Sans cible' : adverse ? 'Attaque' : 'Aide'}</span>
       <ChoixCible c={actif} combat={combat} />
       {seuil !== undefined && <><span className="n">{seuil}</span><span className="doux">{seuil < 20 ? 'ou plus ' : ''}au d20</span></>}
       {adverse && seuil === undefined && <><span className="doux">CA à atteindre</span><span className="n">{cible.ca}</span></>}
-      {effet && <span className="pastille" title={effet}>{effet.split(' : ')[0]}</span>}
+      {effet && !(lance && /^(Avantage|Désavantage)/.test(effet)) && <span className="pastille" title={effet}>{effet.split(' : ')[0]}</span>}
     </div>
+    {lance && <JetAttaque key={cle} arme={arme} ca={cible.ca} effet={effet || undefined} proposer={proposer} />}
+    </>
   );
 }
 
@@ -61,6 +66,8 @@ export function EcranCombat() {
   const { aventure, partie, maj, aller } = useMagasin();
   const [fenetre, setFenetre] = useState<'fin' | null>(null);
   const [choisi, setChoisi] = useState<string | null>(null);
+  // Dégâts lancés, pour cette attaque précise (tour, attaquant, cible, arme).
+  const [jet, setJet] = useState<{ cle: string; montant: string; rang: number } | null>(null);
   // Quand le tour change, la sélection revient à celui qui joue.
   const enCours = partie?.combat;
   const tour = `${enCours?.round}-${enCours?.combattants[enCours.actif]?.id}`;
@@ -91,6 +98,9 @@ export function EcranCombat() {
   // Dégâts moyens proposés seulement quand une créature attaque : les joueurs lancent leurs propres dés.
   const arme = vu && armeDe(aventure, vu);
   const degats = vu && cible && vu.camp !== 'pj' && adversaires(vu, cible) ? /^\d+$/.exec(arme?.degats.trim() ?? '')?.[0] ?? '' : '';
+  const cle = `${tour}-${vu?.id}-${cible?.id}-${arme?.nom}`;
+  const lance = jet?.cle === cle ? jet : null;
+  const proposer = (montant: string | null) => setJet((j) => (montant === null ? null : { cle, montant, rang: (j?.rang ?? 0) + 1 }));
 
   return (
     <main className="principal combat">
@@ -106,8 +116,8 @@ export function EcranCombat() {
           {actif && vu && (
             <section className="combat-face">
               <FicheCombattant key={`fiche-${tour}-${vu.id}`} c={vu} role={vu.id === actif.id ? 'joue' : 'vue'} degats="" actif={actif} fermer={() => setChoisi(null)} />
-              <Duel actif={vu} cible={cible} combat={combat} />
-              {cible && <FicheCombattant key={`cible-${tour}-${vu.id}-${cible.id}-${degats}`} c={cible} role="cible" degats={degats} />}
+              <Duel actif={vu} cible={cible} combat={combat} cle={cle} proposer={proposer} />
+              {cible && <FicheCombattant key={`cible-${tour}-${vu.id}-${cible.id}-${degats}-${lance?.rang}`} c={cible} role="cible" degats={lance ? lance.montant : degats} saisir={!!lance?.montant} />}
             </section>
           )}
         </div>
