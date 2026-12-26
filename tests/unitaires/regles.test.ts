@@ -653,6 +653,17 @@ describe('exploration du plateau', () => {
     p = { ...p, plateau: { scene: 's1', pions: { 'c-a': { x: 50, y: 50 } } } };
     expect(place(explorationDe(av, p, 's1'), 'c-b')).toEqual([70, 50]);
   });
+  it('donne une case à chacun au premier placement, même avec plus de personnages que de places prévues', () => {
+    // 8.5 × 52.7 et 447.95 : la même case, à un arrondi près.
+    const pas = 52.7, positions = [[447.95, 447.95], [500.65, 447.95]] as [number, number][];
+    const serre = { ...av, cartes: av.cartes.map((c) => ({ ...c, taillecase: pas })),
+      scenes: av.scenes.map((s) => (s.id === 's1' ? { ...s, zone: [[422, 422], [580, 422], [580, 527], [422, 527]] as [number, number][], positionsGroupe: positions } : s)) };
+    const base = avecGroupe();
+    const p = { ...base, personnages: [1, 2, 3, 4, 5, 6].map((n) => ({ ...base.personnages[0], id: `p${n}` })), seances: base.seances.map((s) => ({ ...s, presents: [] })) };
+    const c = explorationDe(serre, p, 's1').combattants;
+    expect(c).toHaveLength(6);
+    expect(new Set(c.map((x) => `${Math.floor(x.x / pas)},${Math.floor(x.y / pas)}`)).size).toBe(6);
+  });
   it('reprend une ancienne partie sans rien recacher', () => {
     const { zonesParBouton: _z, ...p } = carte(avecGroupe());
     const ancienne: Partie = { ...p, scenes: { ...p.scenes, s1: { statut: 'en-cours', revelee: false } } };
