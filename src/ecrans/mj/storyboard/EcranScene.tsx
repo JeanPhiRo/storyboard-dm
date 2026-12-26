@@ -5,7 +5,7 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import {
   ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, repereVisible, realiserEvenement,
 } from '../../../services/partie';
-import { bilanDe, ouvrirPreparation } from '../../../services/combat';
+import { bilanDe, creaturesDe } from '../../../services/combat';
 import { OuvrirPlateau, resumeBilan } from '../combat/communs';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
@@ -27,14 +27,14 @@ export function EcranScene() {
   if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
   const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
   const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
-  const totalPx = scene.creatures.reduce((s, c) => s + c.nombre * (aventure.monstres.find((m) => m.id === c.monstre)?.px ?? 0), 0);
+  const creatures = creaturesDe(aventure, partie, scene.id);
+  const resteAVaincre = creatures.some((c) => c.tues < c.nombre);
+  const totalPx = creatures.reduce((s, c) => s + c.nombre * (aventure.monstres.find((m) => m.id === c.monstre)?.px ?? 0), 0);
   const nbPj = Math.max(1, partie.seances[partie.seances.length - 1].presents.length || partie.personnages.length);
 
-  const bilan = bilanDe(partie, scene.id);
-  const lancerCombat = () => {
-    maj((av, p) => ouvrirPreparation(av, p, scene.id));
-    aller('combat');
-  };
+  // Pendant l'arrivée de renforts, le combat a repris : son bilan attend la fin.
+  const enCombat = partie.combat?.scene === scene.id && !partie.combat.termine;
+  const bilan = enCombat ? undefined : bilanDe(partie, scene.id);
   const choixMusique = partie.musiques?.[scene.id] ?? {};
   const associer = (t: TypeMusique, id: string) =>
     maj((_, p) => ({ ...p, musiques: { ...p.musiques, [scene.id]: { ...p.musiques?.[scene.id], [t]: id || undefined } } }));
@@ -127,20 +127,16 @@ export function EcranScene() {
         </section>
         {scene.creatures.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
-              <h2 className="t" style={{ flex: 1 }}>Créatures</h2>
-              {partie.combat && !partie.combat.termine
-                ? <button className="btn petit or" onClick={() => aller('combat')}>Reprendre le combat</button>
-                : !bilan && <button className="btn petit or" onClick={lancerCombat}>Préparer le combat</button>}
-            </div>
+            <h2 className="t">Créatures</h2>
             {bilan && <div className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilan)}</span></div>}
-            {scene.creatures.map((c, i) => {
+            {creatures.map((c, i) => {
               const m = aventure.monstres.find((x) => x.id === c.monstre);
               return (
                 <button key={i} className="tuile" style={{ border: 0, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }} onClick={() => aller('bestiaire', { monstre: c.monstre })} title="Ouvrir la fiche du bestiaire">
                   <span className="ligne" style={{ flexWrap: 'nowrap', gap: 10 }}>
                     {m && <Portrait packId={aventure.id} m={m} />}
-                    <span style={{ flex: 1 }}><span className="n" style={{ fontSize: 22, color: 'var(--or)' }}>{c.nombre} × </span><strong>{m?.nom ?? c.monstre}</strong></span>
+                    <span style={{ flex: 1 }}><span className="n" style={{ fontSize: 22, color: 'var(--or)' }}>{c.nombre} × </span><strong>{m?.nom ?? c.monstre}</strong>
+                      {c.tues > 0 && <span className="petit doux" style={{ display: 'block' }}>{c.tues === c.nombre ? (c.nombre > 1 ? 'Tous tués' : 'Tué') : `${c.tues} tué${c.tues > 1 ? 's' : ''}, ${c.nombre - c.tues} en vie`}</span>}</span>
                   </span>
                   {m && (
                     <span className="ligne" style={{ gap: 6 }}>
@@ -153,7 +149,7 @@ export function EcranScene() {
                 </button>
               );
             })}
-            {totalPx > 0 && (chapitre?.px === 'jalons'
+            {totalPx > 0 && resteAVaincre && (chapitre?.px === 'jalons'
               ? <span className="petit doux">* À titre indicatif : ce chapitre donne les PX aux étapes de l’histoire, pas par monstre.</span>
               : <span className="petit doux">Total si tous vaincus : {totalPx} PX, soit {Math.floor(totalPx / nbPj)} par personnage.</span>)}
           </section>

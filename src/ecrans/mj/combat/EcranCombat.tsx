@@ -1,7 +1,7 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, annulerPreparation, armeDe, bilanDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
+import { adversaires, annulerPreparation, armeDe, bilanDe, creaturesDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -33,7 +33,7 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
             <div>
             {s.id === partie.sceneCourante && <div className="lab">Étape ouverte</div>}
             <strong>{s.groupe ? `${s.groupe} · ` : ''}{s.numero !== undefined ? `${s.numero} · ` : ''}{s.titre}</strong>
-            <span className="petit doux" style={{ display: 'block' }}>{s.creatures.map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>
+            <span className="petit doux" style={{ display: 'block' }}>{creaturesDe(aventure, partie, s.id).map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>
             </div>
             {bilans[s.id]
               ? <span className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span>
