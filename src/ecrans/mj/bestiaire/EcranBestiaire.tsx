@@ -3,6 +3,8 @@ import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import type { Monstre } from '../../../modele/pack';
+import { chasseDe, type Chasse } from '../../../services/combat';
+import { sceneEnCours } from '../../../services/partie';
 
 export const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
 export const mod = (v: number) => Math.floor((v - 10) / 2);
@@ -64,88 +66,109 @@ export function Portrait({ packId, m }: { packId: string; m: Pick<Monstre, 'illu
   );
 }
 
-function FicheMonstre({ m, packId }: { m: Monstre; packId: string }) {
+const total = (l: Chasse[]) => ({ tues: l.reduce((n, x) => n + x.tues, 0), prevus: l.reduce((n, x) => n + x.prevus, 0) });
+const compte = (n: number) => `${n} tué${n > 1 ? 's' : ''}`;
+
+/** Un point par créature, plein quand elle est morte. */
+function Points({ tues, prevus }: { tues: number; prevus: number }) {
+  return <span className="chasse-points" aria-hidden="true">{Array.from({ length: prevus }, (_, i) => <i key={i} className={i < tues ? 'mort' : ''} />)}</span>;
+}
+
+function TableauDeChasse({ chasse, ouvrir }: { chasse: Chasse[]; ouvrir: (scene: string) => void }) {
+  const { tues, prevus } = total(chasse);
+  return (
+    <section className="carte">
+      <div className="chasse-tete"><h2 className="t">Tableau de chasse</h2><span className="doux">{tues > 0 ? <strong className="bete-tues">{compte(tues)}</strong> : compte(0)} sur {prevus}</span></div>
+      <div className="chasse-lieux">
+        {chasse.map((c) => (
+          <button key={c.scene.id} className="chasse-lieu" title={`Ouvrir l’étape${c.note ? ` · ${c.note}` : ''}`} onClick={() => ouvrir(c.scene.id)}>
+            <span className="chasse-nom">{c.scene.numero !== undefined && <span className="doux">Zone {c.scene.numero} · </span>}{c.scene.titre}</span>
+            {c.perdu ? <span className="petit doux">décompte non gardé</span> : <><Points tues={c.tues} prevus={c.prevus} /><strong className={c.tues ? '' : 'doux'}>{c.tues}/{c.prevus}</strong></>}
+          </button>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: string; chasse: Chasse[]; ouvrir: (scene: string) => void }) {
   const url = useImage(packId, m.illustration);
   const tactique = m.tactique ?? [];
   const competences = m.competences ?? [];
+  // La première phrase sert à jouer ; le reste de la description est de la lecture, avec le texte du manuel.
+  const [accroche, ...suite] = m.description.split(/\n\s*\n/);
+  const lecture = [...suite, m.savoirPlus].filter(Boolean).join('\n\n');
   return (
-    <>
-      <section className={`fiche-tete ${url ? 'avec-image' : ''}`}>
-        <div className="fiche-presentation">
-          {url && <div className={`fiche-image ${m.detouree ? 'detouree' : ''}`}><img src={url} alt={`Illustration : ${m.nom}`} /></div>}
-          <div className="fiche-texte">
-            <div><h1 className="t">{m.nom}</h1><div className="doux petit">{m.type}</div></div>
-            {m.description && <Md texte={m.description} />}
-          </div>
+    <main className="principal bete-fiche">
+      <header className="bete-tete">
+        {url && <div className="bete-image"><img src={url} alt={`Illustration : ${m.nom}`} /></div>}
+        <div className="bete-presentation">
+          <div><h1 className="t">{m.nom}</h1><div className="doux">{m.type}</div></div>
+          {accroche && <Md texte={accroche} />}
+          <dl className="bete-chiffres">
+            <div><dt>Armure</dt><dd className="n">{m.ca}</dd><dd className="petit doux">{m.caNote}</dd></div>
+            <div><dt>Points de vie</dt><dd className="n">{m.pv}</dd><dd className="petit doux">{m.pvDes}</dd></div>
+            <div><dt>Vitesse</dt><dd className="t">{m.vitesse}</dd><dd className="petit doux">{enCases(m.vitesse)}</dd></div>
+            <div><dt>Danger</dt><dd className="n">{m.fp}</dd><dd className="petit doux">{m.px} PX</dd></div>
+          </dl>
         </div>
-        <div className="fiche-chiffres">
-          <div className="tuile"><div className="lab">Armure</div><div className="n">{m.ca}</div><div className="petit doux">{m.caNote}</div></div>
-          <div className="tuile"><div className="lab">PV</div><div className="n">{m.pv}</div><div className="petit doux">{m.pvDes}</div></div>
-          <div className="tuile"><div className="lab">Vitesse</div><div className="t">{m.vitesse}</div><div className="petit doux">{enCases(m.vitesse)}</div></div>
-          <div className="tuile"><div className="lab">Danger</div><div className="n">{m.fp}</div><div className="petit doux">{m.px} PX</div></div>
+      </header>
+      <div className="bete-corps">
+        <div className="pnj-colonne">
+          <section className="carte"><h2 className="t">À son tour</h2><Tour m={m} /></section>
+          {tactique.length > 0 && <section className="carte"><h2 className="t">Comment le jouer</h2><ul className="fiche-liste">{tactique.map((t) => <li key={t}>{t}</li>)}</ul></section>}
         </div>
-      </section>
-      <section className="carte"><h2 className="t">À son tour</h2><Tour m={m} /></section>
-      <section className="carte"><Caracteristiques m={m} /></section>
-      <div className={tactique.length > 0 ? 'grille2' : ''}>
-        {tactique.length > 0 && (
-          <section className="carte"><h2 className="t">Comment le jouer</h2><ul className="fiche-liste">{tactique.map((t) => <li key={t}>{t}</li>)}</ul></section>
-        )}
-        {(competences.length > 0 || m.details) && (
+        <div className="pnj-colonne">
+          {chasse.length > 0 && <TableauDeChasse chasse={chasse} ouvrir={ouvrir} />}
           <section className="carte">
-            <h2 className="t">Sens et compétences</h2>
+            <h2 className="t">Caractéristiques</h2>
+            <Caracteristiques m={m} />
             {competences.length > 0
               ? <dl className="fiche-competences">{competences.map((c) => <div key={c.nom}><dt>{c.nom}</dt><dd>{c.valeur}</dd></div>)}</dl>
-              : <span className="doux">{m.details}</span>}
+              : m.details && <span className="doux">{m.details}</span>}
           </section>
-        )}
+        </div>
       </div>
-    </>
+      {lecture && <details key={m.id} className="carte fiche-plus"><summary className="t">En savoir plus</summary><Md texte={lecture} className="doux" /></details>}
+    </main>
   );
 }
 
 export function EcranBestiaire() {
-  const { aventure, monstreSel, aller } = useMagasin();
-  if (!aventure) return null;
-  const m = aventure.monstres.find((x) => x.id === monstreSel) ?? aventure.monstres[0];
-  if (!m) return <main className="principal"><div className="vide">Aucune créature dans ce pack.</div></main>;
-  const ou = aventure.scenes.filter((s) => s.creatures.some((c) => c.monstre === m.id));
+  const { aventure, partie, maj, monstreSel, aller } = useMagasin();
+  if (!aventure || !partie) return null;
+  const etape = sceneEnCours(partie) ?? partie.sceneCourante;
+  const betes = aventure.monstres.map((m) => ({ m, chasse: chasseDe(aventure, partie, m.id) }));
+  const ici = (b: { chasse: Chasse[] }) => b.chasse.some((c) => c.scene.id === etape);
+  const choisie = betes.find((b) => b.m.id === monstreSel) ?? betes.find(ici) ?? betes[0];
+  if (!choisie) return <main className="principal"><div className="vide">Aucune créature dans ce pack.</div></main>;
+  const groupes = [
+    { titre: 'Dans cette étape', liste: betes.filter(ici) },
+    { titre: betes.some(ici) ? 'Les autres' : 'Toutes les créatures', liste: betes.filter((b) => !ici(b)) },
+  ];
   return (
     <>
-      <div style={{ flex: '0 0 260px', borderRight: '1px solid var(--bordure)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8, overflowY: 'auto' }}>
-        <h1 className="t" style={{ fontSize: 24 }}>Bestiaire</h1>
-        <div className="lab">{aventure.monstres.length} profils</div>
-        {aventure.monstres.map((x) => {
-          const sel = x.id === m.id;
-          const lieux = aventure.scenes.filter((s) => s.creatures.some((c) => c.monstre === x.id));
-          return (
-            <button key={x.id} onClick={() => aller('bestiaire', { monstre: x.id })} style={{ textAlign: 'left', padding: 10, borderRadius: 12, border: `1px solid ${sel ? 'var(--or)' : 'transparent'}`, background: sel ? 'var(--creux)' : 'transparent' }}>
-              <div className="ligne"><strong className="petit">{x.nom}</strong><span className="espace" /><span className="petit doux">FP {x.fp}</span></div>
-              <div className="petit doux">{lieux.map((s) => s.numero !== undefined ? `zone ${s.numero}` : s.titre).join(', ')}</div>
-            </button>
-          );
-        })}
-      </div>
-      <main className="principal">
-        <FicheMonstre m={m} packId={aventure.id} />
-        {ou.length > 0 && (
-          <section className="carte">
-            <h2 className="t">Où le rencontrer</h2>
-            <div className="onglets">
-              {ou.map((s) => (
-                <button key={s.id} className="puce fiche-lieu" title={s.creatures.filter((c) => c.monstre === m.id && c.note).map((c) => c.note).join(', ') || undefined}
-                  onClick={() => { useMagasin.getState().maj((_, p) => ({ ...p, sceneCourante: s.id })); aller('storyboard'); }}>
-                  {s.numero !== undefined ? `Zone ${s.numero} · ` : ''}{s.titre}
-                  <strong>× {s.creatures.filter((c) => c.monstre === m.id).reduce((n, c) => n + c.nombre, 0)}</strong>
+      <nav className="pnj-liste" aria-label="Liste des créatures">
+        {groupes.map(({ titre, liste }) => liste.length > 0 && (
+          <div key={titre} className="pnj-groupe">
+            <div className="lab">{titre}</div>
+            {liste.map(({ m, chasse }) => {
+              const { tues, prevus } = total(chasse);
+              return (
+                <button key={m.id} className="pnj-rang" aria-current={m.id === choisie.m.id} onClick={() => aller('bestiaire', { monstre: m.id })}>
+                  {m.illustration ? <Portrait packId={aventure.id} m={m} /> : <span className="pnj-initiales">{m.nom.slice(0, 2)}</span>}
+                  <span className="pnj-rang-texte">
+                    <strong>{m.nom}</strong>
+                    <span className="petit doux">{tues > 0 ? <span className="bete-tues">{compte(tues)}</span> : compte(0)}{prevus > 0 && ` sur ${prevus}`}</span>
+                  </span>
                 </button>
-              ))}
-            </div>
-          </section>
-        )}
-        {m.savoirPlus && (
-          <details key={m.id} className="carte fiche-plus"><summary className="t">En savoir plus</summary><Md texte={m.savoirPlus} className="doux" /></details>
-        )}
-      </main>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+      <FicheMonstre m={choisie.m} packId={aventure.id} chasse={choisie.chasse}
+        ouvrir={(scene) => { maj((_, p) => ({ ...p, sceneCourante: scene })); aller('storyboard'); }} />
     </>
   );
 }
