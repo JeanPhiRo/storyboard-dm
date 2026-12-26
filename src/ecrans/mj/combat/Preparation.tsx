@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { armeDe, attaquesDe, commencerCombat, fixerPvDepart, majCombattant, reporterDansFiche } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
-import { BoutonMontrerTout, BoutonOeil, chiffres, COULEUR, FenetreAjout, majCombat, Plateau } from './communs';
+import { BoutonOeil, chiffres, COULEUR, FenetreAjout, majCombat, Plateau } from './communs';
 
 function Nombre({ c, libelle, valeur, changer, premier, vide }: { c: Combattant; libelle: string; valeur: number; changer: (n: number) => void; premier?: boolean; vide?: boolean }) {
   return (
@@ -24,8 +24,6 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
       <form className="combat-prepa" onSubmit={(e) => { e.preventDefault(); majCombat(commencerCombat); }}>
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">Préparer le combat</h1></div>
-          <BoutonMontrerTout combat={combat} />
-          <button type="button" className="btn" onClick={() => setAjout(true)}>+ Ajouter</button>
           {!combat.reprise && <button type="button" className="btn" onClick={annuler}>Annuler</button>}
           <button type="submit" className="btn or grand">{combat.reprise ? 'Reprendre le combat' : 'Commencer le combat'}</button>
         </div>
@@ -56,6 +54,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
                 </div>
               );
             })}
+            <button type="button" className="prepa-ajout" onClick={() => setAjout(true)}>+ Ajouter un combattant</button>
           </section>
           <Plateau combat={combat} />
         </div>
