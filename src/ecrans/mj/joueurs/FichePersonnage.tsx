@@ -64,7 +64,7 @@ export function FichePersonnage({ depart, nouveau, joueurs, enregistrer, modifie
         </fieldset>
         <fieldset>
           <legend>Réservé au MJ</legend>
-          <label className="c12">Objectifs secondaires<textarea className="champ objectifs" value={s.objectif} onChange={(e) => setS({ ...s, objectif: e.target.value })} /></label>
+          <label className="c12">Objectifs secondaires<textarea className="champ" value={s.objectif} onChange={(e) => setS({ ...s, objectif: e.target.value })} /></label>
           <label className="c12">Notes<textarea className="champ" value={s.notes} onChange={(e) => setS({ ...s, notes: e.target.value })} /></label>
         </fieldset>
       </div>
