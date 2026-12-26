@@ -14,7 +14,8 @@ export function JetAttaque({ arme, ca, effet, proposer }: { arme: AttaqueCombat;
   const [degats, setDegats] = useState<JetDegats>();
   const [roule, setRoule] = useState(false);
   const minuterie = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(minuterie.current), []);
+  // Autre sélection, autre cible ou autre arme : le jet est oublié, son montant aussi.
+  useEffect(() => () => { clearTimeout(minuterie.current); proposer(null); }, []);
   const mode = choix ?? modeSelon(effet);
   const rouler = (fin: () => void) => {
     const immobile = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -46,7 +47,7 @@ export function JetAttaque({ arme, ca, effet, proposer }: { arme: AttaqueCombat;
   return (
     <div className="combat-jet">
       {degats ? <>
-        <span className={`des ${degats.des.length > 4 ? 'serres' : ''}`}>{degats.des.map((v, i) => <De key={`${i}-d`} faces={degats.formule.faces} valeur={v} roule={roule} />)}</span>
+        <span className={`des ${degats.des.length > 4 ? 'serres' : ''}`}>{degats.des.map((v, i) => <De key={`degats-${i}`} faces={degats.formule.faces} valeur={v} roule={roule} />)}</span>
         <span className="jet-texte" role="status">{!roule && <>
           <span><span className="doux">{signe(degats.formule.bonus)} =</span> <strong>{degats.total} dégâts</strong></span>
           <span className="petit doux" title={suite}>{suite ?? (toucher.critique ? `Critique : ${ecrire(degats.formule)}` : ecrire(degats.formule))}</span></>}</span>
