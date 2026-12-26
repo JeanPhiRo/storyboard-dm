@@ -6,6 +6,7 @@ import { ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commence
 import { vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
+import { graduations, lettres } from '../../src/services/cases';
 import type { Combat, Combattant, Partie } from '../../src/modele/partie';
 
 const av = Aventure.parse(demo);
@@ -475,5 +476,27 @@ describe("préparer un combat n'affiche pas le plateau aux joueurs", () => {
   it("remplace une carte déjà montrée par l'illustration", () => {
     const p = ouvrirPreparation(av, avecGroupe(), id);
     expect(ouvrirPreparation(av, { ...p, ecran: { mode: 'carte', scene: id }, combat: null }, id).ecran.mode).toBe('illustration');
+  });
+});
+
+describe('repères des cases', () => {
+  const carte = { largeur: 600, hauteur: 400, taillecase: 25 };
+  it('nomme les lignes de A à Z, puis AA', () => {
+    expect([0, 25, 26, 27, 52].map(lettres)).toEqual(['A', 'Z', 'AA', 'AB', 'BA']);
+  });
+  it('gradue toute la carte, au milieu des cases', () => {
+    const g = graduations(carte, undefined, [1200, 800], 10);
+    expect(g.colonnes).toHaveLength(24); expect(g.lignes).toHaveLength(16);
+    expect(g.colonnes[0]).toEqual({ rang: 0, position: 25 });
+  });
+  it("garde le même nom de case dans un cadrage partiel, et suit le bord de la carte s'il est visible", () => {
+    const g = graduations(carte, [100, 50, 200, 100], [800, 400], 10);
+    expect(g.colonnes[0]).toEqual({ rang: 4, position: 50 });
+    expect(g.lignes[0].rang).toBe(2);
+    expect(g.gauche).toBe(0);
+    expect(graduations(carte, undefined, [1000, 400], 10).gauche).toBe(200);
+  });
+  it('espace les repères quand les cases sont trop petites', () => {
+    expect(graduations(carte, undefined, [300, 200], 17).colonnes.map((c) => c.rang).slice(0, 3)).toEqual([0, 2, 4]);
   });
 });
