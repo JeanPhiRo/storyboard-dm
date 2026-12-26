@@ -16,7 +16,7 @@ export function BoutonMusique({ sceneId }: { sceneId: string }) {
     : joue ? `Arrêter « ${morceau.titre} »` : `Démarrer « ${morceau.titre} »`;
   return (
     <>
-      <button type="button" className={`barre-icone combat-musique ${joue ? 'joue' : ''}`} aria-pressed={joue} aria-label={titre} title={titre}
+      <button type="button" className={`barre-icone combat-musique ${joue ? 'joue' : ''}`} aria-pressed={joue} aria-label={titre}
         onClick={() => { if (!morceau) setChoix(true); else if (joue) void audio.pause(); else jouerMusique(morceau.id); }}>
         <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <circle cx="13" cy="13" r="11.5" />{joue ? <rect x="9" y="9" width="8" height="8" rx="1" fill="currentColor" stroke="none" /> : <path d="M10.5 8v10l8-5z" fill="currentColor" stroke="none" />}
