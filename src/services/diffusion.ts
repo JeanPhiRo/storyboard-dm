@@ -3,7 +3,7 @@
 import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { estTerminee } from './partie';
+import { estRevelee, estTerminee } from './partie';
 import { decorsDe } from './combat';
 
 export interface VueJoueurs {
@@ -50,13 +50,13 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     const carte = av.cartes.find((c) => c.id === scene?.carte) ?? av.cartes.find((c) => c.usage === 'zones');
     if (carte) {
       const zones = av.scenes
-        .filter((s) => s.carte === carte.id && s.zone && p.scenes[s.id]?.revelee)
+        .filter((s) => s.carte === carte.id && s.zone && estRevelee(p, s.id))
         .map((s) => ({ id: s.id, points: s.zone as Point[] }));
       vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, zones, decor: carte.decor };
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = av.scenes.some((s) => s.carte === carte.id && s.zone);
-      if (carte.image && (aZones ? zones.length > 0 : scene?.carte === carte.id && p.scenes[scene.id]?.revelee)) vue.image = carte.image;
-      if (scene?.carte === carte.id && p.scenes[scene.id]?.revelee) {
+      if (carte.image && (aZones ? zones.length > 0 : scene?.carte === carte.id && estRevelee(p, scene.id))) vue.image = carte.image;
+      if (scene?.carte === carte.id && estRevelee(p, scene.id)) {
         vue.decors = decorsDe(av, p, scene.id).map(({ nom: _nom, ...d }) => d);
       }
       if (p.combat && !(p.combat.preparation && !p.combat.reprise) && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
