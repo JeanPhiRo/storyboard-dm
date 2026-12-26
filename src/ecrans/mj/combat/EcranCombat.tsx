@@ -1,13 +1,13 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, armeDe, libelle, ouvrirPreparation, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
+import { adversaires, armeDe, bilanDe, libelle, ouvrirPreparation, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
-import { ChoixCible, majCombat, Plateau } from './communs';
+import { ChoixCible, majCombat, Plateau, resumeBilan } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
 import { JetAttaque } from './JetAttaque';
@@ -17,6 +17,7 @@ import { Preparation } from './Preparation';
 function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
   const { aventure, partie, maj } = useMagasin();
   if (!aventure || !partie) return null;
+  const bilans = Object.fromEntries(aventure.scenes.map((s) => [s.id, bilanDe(partie, s.id)]));
   const preparer = (s: Scene) => maj((av, p) => ouvrirPreparation(av, p, s.id));
   return (
     <main className="principal">
@@ -31,7 +32,9 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
             <strong>{s.groupe ? `${s.groupe} · ` : ''}{s.numero !== undefined ? `${s.numero} · ` : ''}{s.titre}</strong>
             <span className="petit doux" style={{ display: 'block' }}>{s.creatures.map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>
             </div>
-            <button className={`btn ${s.id === partie.sceneCourante ? 'or' : 'contour-or'}`} aria-label={`Préparer le combat : ${s.titre}`} onClick={() => preparer(s)}>Préparer le combat</button>
+            {bilans[s.id]
+              ? <span className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span></span>
+              : <button className={`btn ${s.id === partie.sceneCourante ? 'or' : 'contour-or'}`} aria-label={`Préparer le combat : ${s.titre}`} onClick={() => preparer(s)}>Préparer le combat</button>}
           </article>
         ))}
       </div>
@@ -96,15 +99,24 @@ export function EcranCombat() {
 
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
   if (combat.termine) {
+    const bilan = bilanDe(partie, combat.scene);
     return (
       <main className="principal combat">
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
           <button className="btn" title="Retirer les pions, chez toi et chez les joueurs" onClick={() => maj((_, p) => viderPlateau(p))}>Vider le plateau</button>
-          <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un combat</button>
+          <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un autre combat</button>
         </div>
         <div className="combat-zone">
-          <div className={`combat-colonne ${aCarte ? '' : 'sans-carte'}`}><ListeCombat combat={combat} large={!aCarte} choisi={choisi ?? undefined} voir={setChoisi} /></div>
+          <div className={`combat-colonne ${aCarte ? '' : 'sans-carte'}`}>
+            {bilan && (
+              <section className="combat-bilan" aria-label="Bilan du combat">
+                {bilan.tues !== undefined && <div><div className="lab">Monstres tués</div><span className="n">{bilan.tues}</span> <span className="petit doux">sur {bilan.monstres}</span></div>}
+                <div><div className="lab">PX remportés</div><span className="n">{bilan.px}</span> <span className="petit doux">soit {bilan.parPj} par personnage</span></div>
+              </section>
+            )}
+            <ListeCombat combat={combat} large={!aCarte} choisi={choisi ?? undefined} voir={setChoisi} />
+          </div>
           <Plateau combat={combat} selection={choisi ?? undefined} choisir={setChoisi} />
         </div>
       </main>

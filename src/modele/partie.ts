@@ -90,6 +90,9 @@ export interface Combat {
   decors?: Record<string, PoseDecor>;
 }
 
+/** Ce qu'il reste d'un combat terminé. `tues` et `monstres` manquent pour les combats d'avant cette version. */
+export interface BilanCombat { tues?: number; monstres?: number; px: number; parPj: number }
+
 export interface PoseDecor { x: number; y: number; angle: number }
 
 export interface ElementInventaire {
@@ -134,6 +137,8 @@ export interface Partie {
   // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
   musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;
+  /** Combats terminés, par scène : ils ne se préparent plus. */
+  bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
   ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string };
   sceneCourante: string;

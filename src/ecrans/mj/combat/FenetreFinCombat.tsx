@@ -43,6 +43,7 @@ export function FenetreFinCombat({ fermer, valider }: { fermer: () => void; vali
       </div>
       {prop.jalons && <p className="petit doux" style={{ margin: 0 }}>Ce chapitre donne les PX aux étapes de l’histoire : aucun PX proposé pour les monstres.</p>}
       {prop.deja > 0 && <p className="petit" style={{ margin: 0, color: 'var(--alerte)' }}>Déjà donnés pour ce combat : {prop.deja} PX par personnage. Ils sont déduits de la proposition.</p>}
+      <p className="petit doux" style={{ margin: 0 }}>C’est définitif : ce combat ne pourra plus être préparé.</p>
     </Fenetre>
   );
 }

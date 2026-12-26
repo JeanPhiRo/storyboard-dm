@@ -1,6 +1,6 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point } from '../modele/pack';
-import type { Combat, Combattant, Partie, Personnage, PoseDecor } from '../modele/partie';
+import type { BilanCombat, Combat, Combattant, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { ajouterPx, basculerPresence, changerStatutPnj, journaliser, ecranPour, noterPxDonnes, passerEnCours, revelerScene, seanceCourante } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
@@ -228,6 +228,7 @@ export function reporterDansFiche(p: Partie, id: string, pvMax: number): Partie 
 /** Ouvre la préparation du combat d'une scène. Le plateau n'est jamais montré d'office aux joueurs : le MJ l'affiche lui-même.
  * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sinon les pions y apparaîtraient au premier tour. */
 export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Partie {
+  if (bilanDe(p, sceneId)) return p; // terminé : il ne se rejoue pas
   const r = passerEnCours(av, revelerScene(viderPlateau(p), sceneId, true), sceneId);
   return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran: r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran };
 }
@@ -401,7 +402,15 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
   r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
   if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant, groupe), `combat:${c.scene}`, parPj, r);
+  const bilan: BilanCombat = { tues: vaincus(c).length, monstres: prop.monstres.length, px: parPj > 0 ? groupe : 0, parPj };
+  r = { ...r, bilans: { ...r.bilans, [c.scene]: bilan } };
   return r;
+}
+
+/** Bilan du combat d'une scène, s'il est terminé. Avant les bilans, seuls les PX donnés en gardaient la trace. */
+export function bilanDe(p: Partie, sceneId: string): BilanCombat | undefined {
+  const cle = `combat:${sceneId}`, parPj = p.pxDonnes?.[cle];
+  return p.bilans?.[sceneId] ?? (parPj ? { parPj, px: p.pxGroupeDonnes?.[cle] ?? parPj * Math.max(1, p.personnages.length) } : undefined);
 }
 
 /** Retire les pions d'un combat terminé. Les objets de la carte gardent leur place. */
