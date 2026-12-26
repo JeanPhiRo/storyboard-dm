@@ -1,7 +1,7 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, armeDe, bilanDe, libelle, ouvrirPreparation, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
+import { adversaires, annulerPreparation, armeDe, bilanDe, libelle, ouvrirPreparation, ouvrirRenforts, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -13,6 +13,8 @@ import { FicheCombattant } from './FicheCombattant';
 import { JetAttaque } from './JetAttaque';
 import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
+
+const RENFORTS = 'De nouveaux ennemis arrivent : le combat reprend là où il s’est arrêté, les morts restent morts';
 
 function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
   const { aventure, partie, maj } = useMagasin();
@@ -33,7 +35,8 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
             <span className="petit doux" style={{ display: 'block' }}>{s.creatures.map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>
             </div>
             {bilans[s.id]
-              ? <span className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span></span>
+              ? <span className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span>
+                  <button className="btn petit" aria-label={`Renforts : ${s.titre}`} title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, s.id))}>Renforts</button></span>
               : <button className={`btn ${s.id === partie.sceneCourante ? 'or' : 'contour-or'}`} aria-label={`Préparer le combat : ${s.titre}`} onClick={() => preparer(s)}>Préparer le combat</button>}
           </article>
         ))}
@@ -94,7 +97,7 @@ export function EcranCombat() {
     if (ambiance) jouerMusique(ambiance); else void audio.pause();
   };
   if (combat.preparation) {
-    return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj((_, p) => ({ ...p, combat: null })); aller('storyboard'); }} />;
+    return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj((_, p) => annulerPreparation(p)); if (!combat.renforts) aller('storyboard'); }} />;
   }
 
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
@@ -105,6 +108,7 @@ export function EcranCombat() {
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
           <button className="btn" title="Retirer les pions, chez toi et chez les joueurs" onClick={() => maj((_, p) => viderPlateau(p))}>Vider le plateau</button>
+          <button className="btn" title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, combat.scene))}>Renforts</button>
           <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un autre combat</button>
         </div>
         <div className="combat-zone">

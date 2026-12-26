@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { annulerEvenement, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { annulerPreparation, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -442,17 +442,31 @@ describe('PX par monstres et événements', () => {
     const ancienne = retenirPxGroupe({ ...avecGroupe(), px: 50, pxGroupe: undefined });
     expect(totalPx({ ...ancienne, personnages: [] })).toBe(100);
   });
-  it('un combat relancé ne redonne pas les PX déjà attribués', async () => {
-    const { propositionPx } = await import('../../src/services/combat');
+  it('des renforts rouvrent un combat terminé : morts et PX déjà donnés ne recomptent pas', () => {
     const p = avecGroupe();
-    let c = preparerCombat(av, p, 's2', () => 10);
-    c.combattants.filter((x) => x.camp === 'monstre').forEach((x) => { c = modifierPv(c, x.id, -99); });
-    let fin = terminerCombat(av, { ...p, combat: c }, T, { comptes: 2, parPj: 37 });
-    expect(fin.pxDonnes?.['combat:s2']).toBe(37);
-    const c2 = preparerCombat(av, fin, 's2', () => 10);
-    expect(propositionPx(av, { ...fin, combat: c2 }).deja).toBe(37);
-    fin = terminerCombat(av, { ...fin, combat: c2 }, T, { comptes: 0, parPj: 0 });
-    expect(fin.px).toBe(37);
+    let c = commencerCombat(preparerCombat(av, p, 's2', () => 10));
+    const [m1, m2, m3] = c.combattants.filter((x) => x.camp === 'monstre').map((x) => x.id);
+    c = modifierPv(modifierPv(c, m1, -99), 'c-a', -4);
+    // m2 a fui, le MJ le compte quand même.
+    let r = terminerCombat(av, { ...p, combat: c }, T, { ids: [m1, m2], parPj: 25, groupe: 50 });
+    r = ouvrirRenforts(av, viderPlateau(r), 's2');
+    expect(r.combat).toMatchObject({ preparation: true, renforts: true, round: 1 });
+    expect(r.combat!.termine).toBeUndefined();
+    expect(modifierPv(r.combat!, m1, 5).combattants.find((x) => x.id === m1)!.pv).toBe(0);
+    expect(r.combat!.combattants.find((x) => x.id === 'c-a')).toMatchObject({ pv: 6, init: 0 });
+    expect(propositionPx(av, r).monstres.map((m) => m.id)).toEqual([m3]);
+    // Une carte déjà montrée aux joueurs le reste, avec ses pions visibles.
+    const montree = ouvrirRenforts(av, { ...annulerPreparation(r), ecran: { mode: 'carte', scene: 's2' } }, 's2');
+    expect(vueJoueurs(av, montree).pions.some((x) => x.id === 'c-a')).toBe(true);
+    // Annuler rend le plateau terminé.
+    expect(annulerPreparation(r).combat).toMatchObject({ termine: true });
+    let k = ajouterCreature(ajouterCreature(r.combat!, av.monstres[0], 'n1', undefined, 10), av.monstres[0], 'n2', undefined, 10);
+    expect(new Set(k.combattants.map((x) => `${x.x},${x.y}`)).size).toBe(k.combattants.length);
+    k = modifierPv(commencerCombat(k), 'n1', -99);
+    const px = av.monstres[0].px;
+    r = terminerCombat(av, { ...r, combat: k }, T);
+    expect(bilanDe(r, 's2')).toMatchObject({ tues: 2, monstres: 5, px: 50 + px, parPj: 25 + Math.floor(px / 2) });
+    expect(r.pxGroupe).toBe(50 + px);
   });
   it('un événement donne ses PX une fois et les retire quand on le décoche', async () => {
     const avE = { ...av, evenements: [{ id: 'e', libelle: 'Collet évité', detail: '', effets: [{ type: 'px' as const, montant: 10 }] }] };

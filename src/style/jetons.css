@@ -253,7 +253,8 @@ textarea.champ { min-height: 80px; resize: vertical; }
 /* Combat terminé : bilan au-dessus de la liste, et mention à la place du bouton « Préparer » */
 .combat-bilan { flex: 0 0 auto; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 12px; padding: 10px 14px 12px; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
 .combat-bilan .n { font-size: 30px; line-height: 34px; color: var(--or); }
-.combat-fini { display: flex; flex-direction: column; gap: 2px; color: var(--soin); }
+.combat-fini { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; color: var(--soin); }
+.combat-fini .btn { margin-top: 4px; }
 /* Marge des quatre côtés pour les lettres et les nombres des cases */
 .plateau-carte { position: absolute; inset: 20px; }
 .reperes-cases { position: absolute; inset: 0; pointer-events: none; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--encre-douce); font-variant-numeric: tabular-nums; }

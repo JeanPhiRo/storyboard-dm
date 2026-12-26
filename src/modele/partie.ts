@@ -68,6 +68,8 @@ export interface Combattant {
   caCorrigee?: boolean;
   etats: string[];
   cache: boolean;
+  /** Monstre tué ou compté lors d'une première manche : ses PX sont déjà donnés, et mort il le reste. */
+  compte?: boolean;
   cible?: string;
   /** Créatures : nom de l'attaque choisie ; absent = la première de la fiche. */
   arme?: string;
@@ -77,12 +79,14 @@ export interface Combattant {
 
 export interface Combat {
   scene: string;
-  /** Vrai tant que le MJ saisit les initiatives : aucun pion n'est montré aux joueurs. */
+  /** Vrai tant que le MJ saisit les initiatives : aucun pion n'est montré aux joueurs, sauf ceux d'un combat rouvert. */
   preparation?: boolean;
   /** Préparation rouverte en plein combat : combattant dont c'est le tour. */
   reprise?: string;
   /** Combat terminé : les pions restent en place jusqu'au prochain combat, plus personne ne joue. */
   termine?: boolean;
+  /** Combat terminé rouvert parce que de nouveaux ennemis arrivent. */
+  renforts?: boolean;
   round: number;
   actif: number;
   combattants: Combattant[];
@@ -91,7 +95,10 @@ export interface Combat {
 }
 
 /** Ce qu'il reste d'un combat terminé. `tues` et `monstres` manquent pour les combats d'avant cette version. */
-export interface BilanCombat { tues?: number; monstres?: number; px: number; parPj: number }
+export interface BilanCombat { tues?: number; monstres?: number; px: number; parPj: number;
+  /** Les pions tels que laissés, pour faire arriver des renforts plus tard. */
+  plateau?: Combat;
+}
 
 export interface PoseDecor { x: number; y: number; angle: number }
 
@@ -137,7 +144,7 @@ export interface Partie {
   // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
   musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;
-  /** Combats terminés, par scène : ils ne se préparent plus. */
+  /** Combats terminés, par scène : ils ne se rejouent pas, mais des renforts peuvent arriver. */
   bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
   ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string };

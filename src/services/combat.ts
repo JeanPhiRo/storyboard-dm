@@ -144,7 +144,7 @@ export function majCombattant(c: Combat, id: string, maj: Partial<Combattant>): 
 
 export function modifierPv(c: Combat, id: string, delta: number): Combat {
   const x = c.combattants.find((k) => k.id === id);
-  if (!x) return c;
+  if (!x || (x.compte && x.pv === 0)) return c;
   return majCombattant(c, id, { pv: Math.max(0, Math.min(x.pvMax, x.pv + delta)) });
 }
 
@@ -228,14 +228,14 @@ export function reporterDansFiche(p: Partie, id: string, pvMax: number): Partie 
 /** Ouvre la préparation du combat d'une scène. Le plateau n'est jamais montré d'office aux joueurs : le MJ l'affiche lui-même.
  * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sinon les pions y apparaîtraient au premier tour. */
 export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Partie {
-  if (bilanDe(p, sceneId)) return p; // terminé : il ne se rejoue pas
+  if (bilanDe(p, sceneId)) return p; // terminé : il ne se rejoue pas, voir ouvrirRenforts
   const r = passerEnCours(av, revelerScene(viderPlateau(p), sceneId, true), sceneId);
   return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran: r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran };
 }
 
 /** Fin de la préparation : tri par initiative et premier tour. */
 export function commencerCombat(c: Combat): Combat {
-  const { preparation: _p, reprise, ...reste } = c;
+  const { preparation: _p, reprise, renforts: _r, ...reste } = c;
   const combattants = trier(c.combattants);
   // Préparation rouverte en plein combat : le round et le tour reprennent où ils en étaient.
   if (reprise) return oublierCible({ ...reste, combattants, actif: Math.max(0, combattants.findIndex((x) => x.id === reprise)) });
@@ -283,15 +283,24 @@ export function ajouterPersonnage(av: Aventure, p: Partie, pj: Personnage, init:
 }
 
 /** Renfort : même initiative que les créatures du même type déjà présentes, sinon un nouveau jet. */
-export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1 + Math.floor(Math.random() * 20)): Combat {
+export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1 + Math.floor(Math.random() * 20), pas = 20): Combat {
   const memes = c.combattants.filter((x) => x.ref === m.id);
   const code = codeSuivant(c.combattants, m.nom[0].toUpperCase());
   const nomPropre = m.noms?.find((n) => !c.combattants.some((x) => x.nomPropre === n));
   const repere = memes[0] ?? c.combattants[0];
+  // La case libre la plus proche de ses semblables : plusieurs renforts de suite ne se superposent pas.
+  const [ox, oy] = [repere?.x ?? 100, repere?.y ?? 100];
+  const libres: Point[] = [];
+  for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+    const q: Point = [ox + i * pas, oy + j * pas];
+    if (q[0] > 0 && q[1] > 0 && !c.combattants.some((k) => Math.hypot(k.x - q[0], k.y - q[1]) < pas * 0.9)) libres.push(q);
+  }
+  const loin = (q: Point) => Math.hypot(q[0] - ox, q[1] - oy);
+  const place = libres.reduce<Point>((a, b) => (loin(b) < loin(a) ? b : a), libres[0] ?? [ox + pas, oy]);
   const x: Combattant = {
     id, nom: code, court: code, nomPropre, camp: 'monstre', ref: m.id,
     init: memes[0]?.init ?? d20() + Math.floor((m.carac[1] - 10) / 2), pv: m.pv, pvMax: m.pv, ca: caAvec(m), etats: [], cache: true,
-    x: (repere?.x ?? 100) + 20, y: (repere?.y ?? 100) - 40,
+    x: place[0], y: place[1],
   };
   return remplacerListe(c, trier([...c.combattants, x]));
 }
@@ -368,41 +377,47 @@ export function vaincus(c: Combat) {
 }
 
 export function pxDuCombat(av: Aventure, c: Combat): number {
-  return vaincus(c).reduce((s, x) => s + (profilDe(av, x)?.px ?? 0), 0);
+  return vaincus(c).filter((x) => !x.compte).reduce((s, x) => s + (profilDe(av, x)?.px ?? 0), 0);
 }
 
 /** Ce que l'app propose en fin de combat : les monstres (vaincus cochés), le nombre de personnages présents,
- * les PX déjà donnés pour cette scène (combat relancé) et si le chapitre donne les PX par jalons. */
+ * et si le chapitre donne les PX par jalons. */
 export function propositionPx(av: Aventure, p: Partie) {
   const c = p.combat;
   const scene = av.scenes.find((s) => s.id === c?.scene);
-  const monstres = (c?.combattants ?? []).filter((x) => x.camp === 'monstre')
+  const monstres = (c?.combattants ?? []).filter((x) => x.camp === 'monstre' && !x.compte)
     .map((x) => ({ id: x.id, nom: libelle(x), px: profilDe(av, x)?.px ?? 0, vaincu: x.pv === 0 }));
   return {
     monstres,
     nbPj: Math.max(1, (c?.combattants ?? []).filter((x) => x.camp === 'pj').length),
-    deja: c ? p.pxDonnes?.[`combat:${c.scene}`] ?? 0 : 0,
     jalons: av.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons',
   };
 }
 
 // Termine le combat : une ligne au journal et les PX choisis par le MJ (par défaut : vaincus partagés). Les pions restent en place, morts compris.
-export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(), choix?: { comptes: number; parPj: number; groupe?: number }): Partie {
+export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(), choix?: { ids: string[]; parPj: number; groupe?: number }): Partie {
   const c = p.combat;
   if (!c || c.termine) return p;
   const scene = av.scenes.find((s) => s.id === c.scene);
   const prop = propositionPx(av, p);
   const total = pxDuCombat(av, c);
-  const comptes = choix?.comptes ?? vaincus(c).length;
+  const ids = choix?.ids ?? prop.monstres.filter((m) => m.vaincu).map((m) => m.id);
+  const comptes = ids.length;
   const parPj = choix ? Math.max(0, Math.round(choix.parPj)) : prop.jalons ? 0 : Math.floor(total / prop.nbPj);
   const groupe = choix ? choix.groupe ?? parPj * prop.nbPj : total;
-  const { preparation: _p, reprise: _r, ...reste } = c;
-  const fini: Combat = { ...reste, termine: true, combattants: c.combattants.map((x) => ({ ...x, cible: undefined })) };
+  const { preparation: _p, reprise: _r, renforts: _n, ...reste } = c;
+  const fini: Combat = { ...reste, termine: true, combattants: c.combattants.map((x) => ({ ...x, cible: undefined, compte: x.compte || ids.includes(x.id) || (x.camp === 'monstre' && x.pv === 0) || undefined })) };
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
   let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
   r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
   if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant, groupe), `combat:${c.scene}`, parPj, r);
-  const bilan: BilanCombat = { tues: vaincus(c).length, monstres: prop.monstres.length, px: parPj > 0 ? groupe : 0, parPj };
+  // Avec des renforts, le bilan s'ajoute à celui de la première manche, dont les morts sont encore sur le plateau.
+  const avant = bilanDe(p, c.scene);
+  const compter = !avant || avant.tues !== undefined;
+  const bilan: BilanCombat = {
+    ...(compter ? { tues: vaincus(c).length, monstres: c.combattants.filter((x) => x.camp === 'monstre').length } : {}),
+    px: (avant?.px ?? 0) + (parPj > 0 ? groupe : 0), parPj: (avant?.parPj ?? 0) + parPj,
+  };
   r = { ...r, bilans: { ...r.bilans, [c.scene]: bilan } };
   return r;
 }
@@ -413,8 +428,39 @@ export function bilanDe(p: Partie, sceneId: string): BilanCombat | undefined {
   return p.bilans?.[sceneId] ?? (parPj ? { parPj, px: p.pxGroupeDonnes?.[cle] ?? parPj * Math.max(1, p.personnages.length) } : undefined);
 }
 
-/** Retire les pions d'un combat terminé. Les objets de la carte gardent leur place. */
+/** Retire les pions d'un combat terminé, en retenant leur place pour d'éventuels renforts. Les objets de la carte gardent la leur. */
 export function viderPlateau(p: Partie): Partie {
   const c = p.combat;
-  return c?.termine ? { ...p, combat: null, decors: c.decors ? { ...p.decors, [c.scene]: c.decors } : p.decors } : p;
+  if (!c?.termine) return p;
+  return {
+    ...p, combat: null, decors: c.decors ? { ...p.decors, [c.scene]: c.decors } : p.decors,
+    bilans: { ...p.bilans, [c.scene]: { ...(bilanDe(p, c.scene) ?? { px: 0, parPj: 0 }), plateau: c } },
+  };
+}
+
+/** De nouveaux ennemis arrivent dans un combat terminé : il se rouvre tel qu'il a été laissé. Les morts restent morts,
+ * les survivants gardent leurs PV, et chaque personnage redonne son initiative. Le MJ ajoute ensuite les renforts. */
+export function ouvrirRenforts(av: Aventure, p: Partie, sceneId: string): Partie {
+  const range = viderPlateau(p);
+  const bilan = bilanDe(range, sceneId);
+  if (!bilan || range.combat) return p;
+  const neuf = preparerCombat(av, range, sceneId);
+  const { termine: _t, ...avant } = bilan.plateau ?? { ...neuf, combattants: [] };
+  // Groupe présent aujourd'hui, à la place et dans l'état où chacun était.
+  const pjs = neuf.combattants.filter((x) => x.camp === 'pj').map((x) => {
+    const ancien = avant.combattants.find((k) => k.id === x.id);
+    return ancien ? { ...ancien, init: 0 } : x;
+  });
+  const combat: Combat = { ...avant, preparation: true, renforts: true, round: 1, actif: 0, combattants: [...pjs, ...avant.combattants.filter((x) => x.camp !== 'pj')] };
+  const r = passerEnCours(av, revelerScene(range, sceneId, true), sceneId);
+  // La carte déjà montrée aux joueurs le reste : les renforts arrivent cachés.
+  return { ...r, sceneCourante: sceneId, combat, ecran: p.ecran.mode === 'carte' ? p.ecran : r.ecran };
+}
+
+/** Abandonne la préparation. Pour des renforts, le plateau du combat terminé revient, et l'étape reste terminée. */
+export function annulerPreparation(p: Partie): Partie {
+  const c = p.combat;
+  if (!c?.renforts) return { ...p, combat: null };
+  const scenes = { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' as const } };
+  return { ...p, scenes, combat: p.bilans?.[c.scene]?.plateau ?? null };
 }

@@ -62,7 +62,10 @@ export function FenetreAjout({ fermer }: { fermer: () => void }) {
       const m = monstres.find((x) => x.id === id);
       // Son initiative se saisit ensuite dans la liste.
       if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, 0));
-      else if (m) majCombat((c) => ajouterCreature(c, m, `c-${m.id}-${Date.now()}`));
+      else if (m) maj((av, p) => {
+        const pas = av.cartes.find((k) => k.id === av.scenes.find((s) => s.id === p.combat?.scene)?.carte)?.taillecase;
+        return p.combat ? { ...p, combat: ajouterCreature(p.combat, m, `c-${m.id}-${Date.now()}`, undefined, pas) } : p;
+      });
       fermer();
     }}>
       <label><span className="lab">Qui rejoint le combat ?</span>
