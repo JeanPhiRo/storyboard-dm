@@ -242,7 +242,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-liste { --cols: 30px minmax(0, 1.2fr) 74px 30px minmax(0, 1fr) 100px 26px;
   flex: 0 1 560px; min-width: 0; align-self: flex-start; max-height: 100%; overflow-y: auto; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
 .combat-liste.large { flex: 1; --cols: 36px minmax(0, 1.4fr) 178px 40px minmax(0, 1fr) 110px 84px; }
-.combat-liste.mini { flex: 0 0 310px; --cols: 32px minmax(0, 1fr) 64px 58px; }
 .combat-liste.prepa { flex: 0 0 780px; --cols: 56px minmax(0, 1.2fr) 108px 56px 170px 84px; }
 .combat-rang { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 12px; height: 29px; padding: 0 14px 0 11px; border-left: 3px solid transparent; border-top: 1px solid var(--bordure); font-size: 14px; white-space: nowrap; }
 .combat-rang > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
@@ -263,11 +262,11 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-pv strong { width: 58px; text-align: right; font-variant-numeric: tabular-nums; }
 .donner-tour { justify-self: start; height: 23px; padding: 0 9px; border: 1px solid var(--bordure-ctrl); border-radius: 999px; background: none; color: var(--encre-douce); font-size: 12px; }
 .donner-tour:hover, .donner-tour:focus-visible { border-color: var(--or); color: var(--or); }
-.plateau-taille, .plateau-joueurs { position: absolute; top: 8px; min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
-.plateau-taille { right: 8px; }
+.plateau-recentrer, .plateau-joueurs { position: absolute; top: 8px; min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
 .plateau-joueurs { left: 8px; }
-.plateau-joueurs:not(:disabled) { border-color: var(--or); color: var(--or); }
-.plateau-joueurs:disabled { opacity: 1; color: var(--soin); }
+.plateau-recentrer { right: 8px; }
+.combat-plateau.en-main, .combat-plateau.en-main * { cursor: grabbing !important; }
+.plateau-joueurs { border-color: var(--or); color: var(--or); }
 .combat-musique { display: inline-flex; align-items: center; gap: 7px; }
 .combat-musique .note { display: none; }
 .plateau-decor { position: absolute; left: 8px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--bordure-ctrl); border-radius: var(--r-12); font-size: 14px; }
@@ -278,19 +277,18 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .oeil.cache { color: var(--arcane); font-weight: 600; }
 .combat-vaincus { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 29px; padding: 2px 14px; border-top: 1px solid var(--bordure); }
 .combat-vaincus .pastille { border: 0; line-height: 18px; text-decoration: line-through; }
-.combat-face { flex: 0 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
-.combat-duel { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; min-height: 34px; background: var(--creux); border-radius: 13px 13px 0 0; }
+.combat-face { flex: 0 0 auto; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
+.combat-duel { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 10px; min-height: 34px; background: var(--creux); border-radius: 13px 13px 0 0; }
 .combat-duel .n { font-size: 22px; color: var(--or); }
 .combat-duel .pastille { background: var(--surface); color: var(--arcane); }
 .combat-fiche { min-width: 0; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 6px; border-top: 3px solid var(--or); }
-.combat-fiche.cible { border-top-color: var(--danger); border-left: 1px solid var(--bordure); }
+.combat-fiche.cible { border-top-color: var(--danger); }
 .combat-fiche.vue { border-top-color: var(--bordure-ctrl); }
 .combat-retour { white-space: nowrap; }
 .combat-fiche.vue .combat-fiche-nom .lab { color: var(--encre-douce); }
 .choix-cible { width: auto; max-width: 220px; min-height: 28px; height: 28px; padding: 0 8px; font-weight: 600; border-color: var(--danger); background: var(--surface); }
 .choix-cible.a-definir { border-color: var(--or); color: var(--or); }
 .choix-cible option, .choix-cible optgroup { color: var(--encre); }
-.combat-fiche.vide { align-items: center; justify-content: center; }
 .combat-fiche-tete { display: flex; align-items: center; gap: 12px; }
 .combat-fiche-nom { flex: 1; min-width: 0; }
 .combat-fiche-nom .lab { color: var(--or); }
@@ -328,8 +326,35 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-choix .btn { white-space: nowrap; }
 .combat-choix.courante { border-color: var(--or); }
 .combat-choix.courante .lab { color: var(--or); }
+/* Pendant le combat : menu en icônes, et colonne de gauche étroite pour laisser la place à la carte. */
+.barre-icones { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; background: var(--surface); border-right: 1px solid var(--bordure); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.barre-icone { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: var(--r-12); background: none; color: var(--encre-douce); }
+.barre-icone:hover { background: var(--creux); color: var(--encre); }
+.barre-icone[aria-current='page'] { background: var(--creux); color: var(--or); }
+.en-combat .principal.combat { top: 0; height: 100vh; padding: 8px 12px 10px; max-width: none; }
+.combat-colonne { flex: 0 0 452px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
+.combat-colonne .combat-liste { flex: 0 1 auto; min-height: 112px; width: 100%; --cols: 28px minmax(0, 2.1fr) 62px 24px minmax(0, 1fr) 62px 24px; overflow-y: auto; }
+.combat-colonne .combat-rang { gap: 9px; padding-right: 10px; }
+.combat-colonne .entete-liste .lab { letter-spacing: 0; }
+.combat-colonne .combat-fiche { padding: 7px 12px 8px; }
+.combat-colonne .combat-fiche-tete { gap: 9px; }
+.combat-colonne .combat-fiche .fiche-portrait, .combat-colonne .combat-initiales { flex-basis: 38px; height: 38px; }
+.combat-colonne .combat-duel { border-radius: 0; justify-content: flex-start; padding: 3px 12px; gap: 2px 8px; min-height: 36px; font-size: 13px; }
+.combat-colonne .combat-duel .choix-cible { max-width: 128px; }
+.combat-colonne .combat-duel .choix-cible.a-definir { max-width: none; }
+.combat-colonne .combat-duel .n { font-size: 20px; line-height: 24px; }
+.combat-colonne .combat-arme { grid-template-columns: 13px minmax(0, 1fr) 30px 92px 76px; white-space: nowrap; }
+.combat-colonne .combat-arme .mot-toucher { display: none; }
+.combat-colonne .combat-arme > :last-child { text-align: right; }
+.combat-colonne .combat-actions { gap: 6px; }
+.combat-colonne .combat-actions .btn { padding: 0 10px; }
+.combat-details { max-height: 150px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+/* Scène sans carte : la colonne prend la place, jauges de PV comprises. */
+.combat-colonne.sans-carte { flex: 1; max-width: 900px; }
+.combat-colonne.sans-carte .combat-liste { --cols: 36px minmax(0, 1.4fr) 178px 40px minmax(0, 1fr) 110px 84px; }
+.plateau-joueurs[aria-pressed='true'] { border-color: var(--soin); color: var(--soin); }
 /* Portable plus étroit : le plateau se réduit, puis passe sous la liste. */
 @container (max-width: 1250px) { .combat-tete .btn { padding: 0 11px; } .combat-tete { gap: 8px; } }
 @container (max-width: 1080px) { .combat-musique .mot { display: none; } .combat-musique .note { display: inline; } .combat-tete h1.t { font-size: 21px; line-height: 24px; } .combat-liste { flex-basis: 500px; } .combat-liste.prepa { flex-basis: 690px; } .combat-rang { gap: 8px; } }
-@container (max-width: 860px) { .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste, .combat-liste.mini, .combat-liste.prepa { flex: 0 0 auto; width: 100%; } }
+@container (max-width: 860px) { .combat-tete { flex-wrap: wrap; } .combat-tete > div:first-child { flex-basis: 100%; } .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste.prepa, .combat-colonne { flex: 0 0 auto; width: 100%; } }
 .survol-mode { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 20; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.6); border-radius: 14px; }

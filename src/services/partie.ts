@@ -1,6 +1,6 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
 import type { Aventure, Effet, StatutPnj, StatutQuete } from '../modele/pack';
-import { FORMAT_PARTIE, type Entree, type Partie, type StatutScene, type TypeEntree } from '../modele/partie';
+import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type StatutScene, type TypeEntree } from '../modele/partie';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
 
@@ -121,8 +121,7 @@ export function illustrationPour(av: Aventure, p: Partie, sceneId: string): stri
 export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { forcer?: boolean; garderTerminee?: boolean } = {}): Partie {
   if (p.scenes[sceneId]?.statut === 'en-cours' && !opts.forcer) return p;
   const r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
-  const source = illustrationPour(av, r, sceneId);
-  return { ...r, ecran: { mode: 'illustration', scene: sceneId, illustrationDe: source !== sceneId ? source : undefined } };
+  return { ...r, ecran: ecranPour(av, r, 'illustration', sceneId) };
 }
 
 /** Précédente / Suivante / retour à l'étape en cours : l'étape visée devient en cours et est affichée. */
@@ -236,4 +235,11 @@ export function basculerPresence(p: Partie, persoId: string): Partie {
   const s = seanceCourante(p);
   const presents = s.presents.includes(persoId) ? s.presents.filter((x) => x !== persoId) : [...s.presents, persoId];
   return { ...p, seances: p.seances.map((x) => (x.id === s.id ? { ...x, presents } : x)) };
+}
+
+/** Écran des joueurs dans un mode donné, pour une scène (illustration reprise d'une autre étape si besoin). */
+export function ecranPour(av: Aventure, p: Partie, mode: ModeEcran, scene = p.sceneCourante): Partie['ecran'] {
+  if (mode !== 'illustration') return { mode, scene };
+  const src = illustrationPour(av, p, scene);
+  return { mode, scene, illustrationDe: src !== scene ? src : undefined };
 }

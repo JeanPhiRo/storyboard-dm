@@ -131,6 +131,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       {decors.map((d) => d.url && (
         <g key={d.id} transform={`translate(${d.x} ${d.y}) rotate(${d.angle})`} style={{ cursor: deplacerDecor ? 'grab' : undefined }}
           onPointerDown={deplacerDecor && ((e) => {
+            if (e.button !== 0) return;
             (e.target as Element).setPointerCapture?.(e.pointerId);
             const [x, y] = pointSvg(e);
             objet.current = { id: d.id, dx: x - d.x, dy: y - d.y };
@@ -149,7 +150,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       {pions.map((p) => (
         <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.8 : p.ko ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}
-          onPointerDown={(e) => { if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
+          onPointerDown={(e) => { if (e.button !== 0) return; if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
           {p.actif && <circle r={r + 5 * trait} fill="none" stroke="#D4B26A" strokeWidth={3 * trait} />}
           {p.choisi && !p.actif && <circle r={r + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={1.8 * trait} />}
           <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
@@ -172,14 +173,6 @@ export function cadrer(zones: Point[][], marge: number, ratio?: number): [number
     if (w / h < ratio) { const nw = h * ratio; x0 -= (nw - w) / 2; x1 = x0 + nw; } else { const nh = w / ratio; y0 -= (nh - h) / 2; y1 = y0 + nh; }
   }
   return [x0, y0, x1 - x0, y1 - y0];
-}
-
-/** Garde le cadre à l'intérieur de l'image de la carte, sans rien montrer autour. */
-export function borner(cadre: [number, number, number, number] | undefined, carte: { largeur: number; hauteur: number }): [number, number, number, number] | undefined {
-  if (!cadre) return undefined;
-  const [x, y, w, h] = cadre;
-  if (w >= carte.largeur || h >= carte.hauteur) return undefined;
-  return [Math.min(Math.max(0, x), carte.largeur - w), Math.min(Math.max(0, y), carte.hauteur - h), w, h];
 }
 
 /** Ce que les joueurs voient d'une carte : autour des pions en combat, sinon les zones révélées.

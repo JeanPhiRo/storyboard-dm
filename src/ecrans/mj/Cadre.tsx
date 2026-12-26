@@ -1,8 +1,7 @@
 // Cadre commun des écrans MJ : en-tête (PX, séance, écran joueurs) et navigation.
 import { useMagasin, type Page } from '../../etat/magasin';
-import type { ModeEcran, Partie } from '../../modele/partie';
-import type { Aventure } from '../../modele/pack';
-import { illustrationPour, niveauPourPx, prochainSeuil, sceneEnCours } from '../../services/partie';
+import type { ModeEcran } from '../../modele/partie';
+import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours } from '../../services/partie';
 import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
 import { ArbreScenes } from './storyboard/ArbreScenes';
@@ -14,6 +13,7 @@ import { EcranJournal } from './journal/EcranJournal';
 import { EcranJoueursMJ } from './joueurs/EcranJoueursMJ';
 import { EcranMusique } from './musique/EcranMusique';
 import { useMusiques } from '../../etat/musiques';
+import { BarreIcones } from './BarreIcones';
 import { useEffect, useState } from 'react';
 import { GrandApercu, VueApercu } from './storyboard/ApercuJoueurs';
 
@@ -30,13 +30,6 @@ export function ouvrirEcranJoueurs() {
 }
 
 /** Ce que montre l'écran des joueurs : noir, illustration, région ou carte. */
-/** Écran des joueurs dans un mode donné, pour la scène courante (illustration reprise d'une autre étape si besoin). */
-function ecranPour(av: Aventure, p: Partie, m: ModeEcran): Partie['ecran'] {
-  if (m !== 'illustration') return { mode: m, scene: p.sceneCourante };
-  const src = illustrationPour(av, p, p.sceneCourante);
-  return { mode: m, scene: p.sceneCourante, illustrationDe: src !== p.sceneCourante ? src : undefined };
-}
-
 export function ModesEcran() {
   const { aventure, partie, maj } = useMagasin();
   // Survol d'Illustration, Région ou Carte : petit aperçu de ce que verraient les joueurs, sans rien changer chez eux.
@@ -78,9 +71,15 @@ export function Cadre() {
   if (!aventure || !partie) return null;
   const nbJoueurs = nombreJoueurs(partie);
   const seuil = prochainSeuil(partie.px);
+  const ouvrir = (id: Page) => {
+    // Storyboard ramène à l'étape en cours (sinon à la dernière scène consultée).
+    if (id === 'storyboard') { const ec = sceneEnCours(partie); if (ec) maj((_, p) => ({ ...p, sceneCourante: ec })); }
+    aller(id);
+  };
+  const enCombat = page === 'combat' && !!partie.combat;
   return (
-    <div className="app">
-      <header className="entete">
+    <div className={`app ${enCombat ? 'en-combat' : ''}`}>
+      {!enCombat && <header className="entete">
         <button className="marque" onClick={fermerPartie} title="Retour à l’accueil">StoryBoard DM</button>
         <span className="doux petit">{aventure.titre} · {partie.nom}</span>
         <span className="espace" />
@@ -88,21 +87,17 @@ export function Cadre() {
         <span className="pill-px"><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{partie.px}</span><span className="petit doux">{seuil ? `/ ${seuil}` : ''} · niv. {niveauPourPx(partie.px)}</span></span>
         {/* Commandes de l'écran joueurs et musique : dans la colonne de droite du storyboard uniquement */}
         <button className="btn petit" onClick={fermerPartie} title="Revenir à l’accueil (la partie est sauvegardée)">Accueil</button>
-      </header>
+      </header>}
       <div className="corps">
-        <nav className="nav" aria-label="Navigation">
+        {enCombat ? <BarreIcones pages={PAGES} page={page} ouvrir={ouvrir} accueil={fermerPartie} /> : <nav className="nav" aria-label="Navigation">
           {PAGES.map(([id, libelle]) => (
-            <button key={id} className="nav-lien" aria-current={page === id ? 'page' : undefined} onClick={() => {
-              // Storyboard ramène à l'étape en cours (sinon à la dernière scène consultée).
-              if (id === 'storyboard') { const ec = sceneEnCours(partie); if (ec) maj((_, p) => ({ ...p, sceneCourante: ec })); }
-              aller(id);
-            }}>
+            <button key={id} className="nav-lien" aria-current={page === id ? 'page' : undefined} onClick={() => ouvrir(id)}>
               {libelle}{id === 'combat' && partie.combat && <span className="pastille" style={{ color: 'var(--danger)' }}>en cours</span>}
             </button>
           ))}
           <div className="separateur" />
           <ArbreScenes />
-        </nav>
+        </nav>}
         {page === 'storyboard' && <Storyboard />}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}

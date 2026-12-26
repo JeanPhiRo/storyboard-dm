@@ -1,11 +1,12 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { revelerScene } from '../../../services/partie';
+import { ecranPour, revelerScene } from '../../../services/partie';
 import { Fenetre } from '../../../composants/Fenetre';
-import { CarteZones, borner, cadrer } from '../../../composants/CarteZones';
+import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
 import { adversaires, ajouterCreature, ajouterPersonnage, decorsDe, libelle, majCombattant, poserDecor } from '../../../services/combat';
+import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
 import type { Point } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
 
@@ -108,9 +109,10 @@ function useTaille(ref: React.RefObject<HTMLElement | null>, present: boolean): 
   return taille;
 }
 
-/** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte. */
-export function Plateau({ combat, actif, selection, choisir, grand = false, agrandir }: {
-  combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void; grand?: boolean; agrandir?: () => void;
+/** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
+ * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. */
+export function Plateau({ combat, actif, selection, choisir }: {
+  combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
 }) {
   const { aventure, partie, maj } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
@@ -122,19 +124,59 @@ export function Plateau({ combat, actif, selection, choisir, grand = false, agra
   const [choisi, setChoisi] = useState<string>();
   const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
   const urls = useImages(aventure?.id, decors.map((d) => d.image));
-  if (!aventure || !carte) return null;
+  // Vue choisie par le MJ ; sans elle, le cadrage automatique suit les pions.
+  const [vue, setVue] = useState<VueCarte>();
+  const prise = useRef<{ x: number; y: number; vue: VueCarte } | null>(null);
+  const [enMain, setEnMain] = useState(false);
   const points = [...combat.combattants.map((c) => [c.x, c.y] as Point), ...decors.map((d) => [d.x, d.y] as Point)];
-  const autour = cadrer([points], carte.taillecase * (grand ? 4 : 2), large / haut);
-  // Agrandie, une carte illustrée se voit en entier ; si elle a plusieurs salles, on montre celle du combat.
-  const cadre = !image ? autour : !grand ? borner(autour, carte)
+  // Une carte illustrée se voit en entier ; si elle a plusieurs salles, on montre celle du combat.
+  const auto = !carte ? undefined : !image ? cadrer([points], carte.taillecase * 4, large / haut)
     : scene?.zone ? cadrer([scene.zone, points], carte.taillecase, large / haut) : undefined;
-  const echelle = Math.min(large / (cadre?.[2] ?? carte.largeur), haut / (cadre?.[3] ?? carte.hauteur));
+  const depart = carte && vueDuCadre(auto, carte, [large, haut]);
+  // La molette doit être écoutée directement pour empêcher le défilement de la page.
+  const surMolette = useRef<(e: WheelEvent) => void>(() => {});
+  useEffect(() => {
+    surMolette.current = (e) => {
+      e.preventDefault();
+      if (!carte || !depart || e.buttons !== 0) return;
+      const { left, top } = e.currentTarget instanceof Element ? e.currentTarget.getBoundingClientRect() : { left: 0, top: 0 };
+      const pixels = Math.max(-240, Math.min(240, e.deltaY * (e.deltaMode === 1 ? 33 : 1)));
+      const curseur: [number, number] = [e.clientX - left, e.clientY - top];
+      setVue((v) => zoomer(v ?? depart, Math.exp(-pixels / 500), curseur, [large, haut], carte, depart));
+    };
+  });
+  useEffect(() => {
+    const el = racine.current;
+    if (!el) return;
+    const ecouter = (e: WheelEvent) => surMolette.current(e);
+    el.addEventListener('wheel', ecouter, { passive: false });
+    return () => el.removeEventListener('wheel', ecouter);
+  }, [carte?.id]);
+  if (!aventure || !carte || !depart) return null;
+  const echelle = (vue ?? depart).echelle;
+  const cadre = vue ? cadreDeVue(vue, [large, haut]) : auto;
+  const reposer = () => { prise.current = null; setEnMain(false); };
   // Un pion garde au moins 11 points de rayon à l'écran, pour que son code se lise.
   const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), 11 / echelle);
   const decor = decors.find((d) => d.id === choisi);
   const tourner = (de: number) => { if (decor) majCombat((c) => poserDecor(c, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
   return (
-    <section ref={racine} className="combat-plateau" title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}.`}>
+    <section ref={racine} className={`combat-plateau ${enMain ? 'en-main' : ''}`}
+      onContextMenu={(e) => e.preventDefault()}
+      onPointerDown={(e) => {
+        if (e.button !== 2) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        prise.current = { x: e.clientX, y: e.clientY, vue: vue ?? depart };
+        setEnMain(true);
+      }}
+      onPointerMove={(e) => {
+        const p = prise.current;
+        if (!p) return;
+        if (!(e.buttons & 2)) { reposer(); return; }
+        if (e.clientX !== p.x || e.clientY !== p.y) setVue(glisser(p.vue, e.clientX - p.x, e.clientY - p.y, carte));
+      }}
+      onPointerUp={reposer} onPointerCancel={reposer}
+      title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte.`}>
       <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
         pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection }))}
@@ -144,9 +186,10 @@ export function Plateau({ combat, actif, selection, choisir, grand = false, agra
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
         deplacerDecor={(id, x, y) => { setChoisi(id); majCombat((c) => poserDecor(c, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
         choisirDecor={(id) => setChoisi(id === choisi ? undefined : id)} />
-      <button type="button" className="btn plateau-joueurs" disabled={affichee} title={affichee ? 'L’écran des joueurs montre cette carte' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
-        onClick={() => maj((_, p) => ({ ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
-      {agrandir && <button type="button" className="btn plateau-taille" onClick={agrandir}>{grand ? 'Réduire la carte' : 'Agrandir la carte'}</button>}
+      <button type="button" className="btn plateau-joueurs" aria-pressed={affichee} title={affichee ? 'Cliquer pour la retirer : les joueurs reverront l’illustration' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
+        onClick={() => maj((av, p) => (affichee ? { ...p, ecran: ecranPour(av, p, 'illustration', combat.scene) }
+          : { ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
+      {vue && <button type="button" className="btn plateau-recentrer" title="Revenir au cadrage de départ" onClick={() => setVue(undefined)}>Recentrer</button>}
       {decor && (
         <div className="plateau-decor">
           <strong>{decor.nom}</strong>

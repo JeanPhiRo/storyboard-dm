@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, niveauPourPx, realiserEvenement } from '../../src/services/partie';
+import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
 import { ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
+import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import type { Partie } from '../../src/modele/partie';
 
 const av = Aventure.parse(demo);
@@ -366,5 +367,34 @@ describe('PX par monstres et événements', () => {
     expect(p.px).toBe(0);
     p = realiserEvenement(avE, p, 'e', T);
     expect(p.px).toBe(10);
+  });
+});
+
+describe('zoom de la carte du MJ', () => {
+  const carte = { largeur: 1000, hauteur: 600, taillecase: 25 };
+  const taille: [number, number] = [800, 600];
+  const depart = vueDuCadre(undefined, carte, taille);
+  const sous = (v: typeof depart, x: number, y: number) => { const c = cadreDeVue(v, taille); return [c[0] + x / v.echelle, c[1] + y / v.echelle]; };
+
+  it('garde sous le curseur le même point de la carte', () => {
+    const avant = sous(depart, 200, 350);
+    const apres = sous(zoomer(depart, 2, [200, 350], taille, carte, depart), 200, 350);
+    expect(apres[0]).toBeCloseTo(avant[0]); expect(apres[1]).toBeCloseTo(avant[1]);
+  });
+  it('va de la carte entière à une case de 200 pixels', () => {
+    expect(zoomer(depart, 0.01, [0, 0], taille, carte, depart).echelle).toBeCloseTo(0.8);
+    expect(zoomer(depart, 1000, [400, 300], taille, carte, depart).echelle * carte.taillecase).toBeCloseTo(200);
+  });
+  it('glisse avec la souris sans jamais perdre la carte', () => {
+    expect(glisser(depart, 80, 0, carte).x).toBeCloseTo(400);
+    expect(glisser(depart, 99999, -99999, carte)).toMatchObject({ x: 0, y: 600 });
+  });
+});
+
+describe("retirer le plateau de l'écran des joueurs", () => {
+  it("revient à l'illustration de la scène du combat", () => {
+    const p = { ...avecGroupe(), ecran: { mode: 'carte' as const, scene: av.scenes[0].id } };
+    const e = ecranPour(av, p, 'illustration', av.scenes[0].id);
+    expect(e).toMatchObject({ mode: 'illustration', scene: av.scenes[0].id });
   });
 });
