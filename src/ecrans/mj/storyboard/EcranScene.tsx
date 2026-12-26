@@ -3,9 +3,9 @@ import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, passerEnCours, realiserEvenement, revelerScene,
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, realiserEvenement, 
 } from '../../../services/partie';
-import { preparerCombat } from '../../../services/combat';
+import { ouvrirPreparation } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
@@ -30,10 +30,7 @@ export function EcranScene() {
   const nbPj = Math.max(1, partie.seances[partie.seances.length - 1].presents.length || partie.personnages.length);
 
   const lancerCombat = () => {
-    maj((av, p) => {
-      const p2 = passerEnCours(av, revelerScene(p, scene.id, true), scene.id);
-      return { ...p2, combat: preparerCombat(av, p2, scene.id), ecran: scene.carte ? { mode: 'carte', scene: scene.id } : p2.ecran };
-    });
+    maj((av, p) => ouvrirPreparation(av, p, scene.id));
     aller('combat');
   };
   const choixMusique = partie.musiques?.[scene.id] ?? {};

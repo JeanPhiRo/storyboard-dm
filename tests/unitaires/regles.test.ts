@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -459,5 +459,21 @@ describe('Carte des joueurs : une étape se révèle quand le groupe y entre', (
     expect(estRevelee(changerStatutScene(p, b2.id, 'non-visitee'), b2.id)).toBe(false);
     // Partie commencée avant cette règle : l'étape en cours n'avait pas été révélée à la main.
     expect(estRevelee({ ...p, scenes: { ...p.scenes, [a.id]: { statut: 'en-cours', revelee: false } } }, a.id)).toBe(true);
+  });
+});
+
+describe("préparer un combat n'affiche pas le plateau aux joueurs", () => {
+  const id = av.scenes.find((s) => s.carte)!.id;
+  it("garde l'écran choisi par le MJ, jusque dans le combat", () => {
+    let p = ouvrirPreparation(av, avecGroupe(), id);
+    expect(p.ecran.mode).toBe('illustration');
+    p = ouvrirPreparation(av, { ...p, ecran: { mode: 'noir', scene: id }, combat: null }, id);
+    expect(p.ecran.mode).toBe('noir');
+    p = { ...p, combat: commencerCombat(p.combat!) };
+    expect(vueJoueurs(av, p).pions).toEqual([]);
+  });
+  it("remplace une carte déjà montrée par l'illustration", () => {
+    const p = ouvrirPreparation(av, avecGroupe(), id);
+    expect(ouvrirPreparation(av, { ...p, ecran: { mode: 'carte', scene: id }, combat: null }, id).ecran.mode).toBe('illustration');
   });
 });
