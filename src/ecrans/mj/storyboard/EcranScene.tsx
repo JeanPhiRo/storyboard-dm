@@ -123,9 +123,8 @@ export function EcranScene() {
         <ApercuJoueurs />
         <section className="carte" style={{ padding: '14px 16px' }}>
           <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20 }}>Musique</h2><CommandesLecteur /></div>
-          <div><button className="btn petit" onClick={() => aller('musique')}>Bibliothèque</button></div>
           {musiques.length === 0
-            ? <span className="doux petit">Ajoute d’abord des morceaux dans la bibliothèque musicale.</span>
+            ? <span className="doux petit">Ajoute d’abord des morceaux dans l’écran Musique (menu de gauche).</span>
             : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
               <div key={t} className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
                 <span className="lab" style={{ width: 70 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
