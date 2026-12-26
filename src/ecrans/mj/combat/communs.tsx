@@ -8,6 +8,7 @@ import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
 import { adversaires, ajouterCreature, ajouterPersonnage, decorsDe, libelle, majCombattant, poserDecor } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
+import { usePointeurCarte } from './usePointeurCarte';
 import { graduations } from '../../../services/cases';
 import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
 import type { Point } from '../../../modele/pack';
@@ -50,14 +51,12 @@ export function FenetreAjout({ fermer }: { fermer: () => void }) {
   const combat = partie?.combat;
   const absents = (partie?.personnages ?? []).filter((pj) => !combat?.combattants.some((x) => x.camp === 'pj' && x.ref === pj.id));
   const [id, setId] = useState(monstres[0]?.id ?? '');
-  const [init, setInit] = useState('');
   const pj = absents.find((x) => x.id === id);
-  // Pendant la préparation, l'initiative se saisit directement dans la liste.
-  const demander = !!pj && !combat?.preparation;
   return (
-    <Fenetre titre="Ajouter au combat" action="Ajouter" bloquee={!id || (demander && init === '')} fermer={fermer} valider={() => {
+    <Fenetre titre="Ajouter au combat" action="Ajouter" bloquee={!id} fermer={fermer} valider={() => {
       const m = monstres.find((x) => x.id === id);
-      if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, parseInt(init, 10) || 0));
+      // Son initiative se saisit ensuite dans la liste.
+      if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, 0));
       else if (m) majCombat((c) => ajouterCreature(c, m, `c-${m.id}-${Date.now()}`));
       fermer();
     }}>
@@ -66,8 +65,7 @@ export function FenetreAjout({ fermer }: { fermer: () => void }) {
           {absents.length > 0 && <optgroup label="Personnages">{absents.map((x) => <option key={x.id} value={x.id}>{x.nom}</option>)}</optgroup>}
           <optgroup label="Créatures">{monstres.map((m) => <option key={m.id} value={m.id}>{m.nom}</option>)}</optgroup>
         </select></label>
-      {demander && <label><span className="lab">Initiative</span><input className="champ" inputMode="numeric" value={init} onChange={(e) => setInit(chiffres(e.target.value))} /></label>}
-      <p className="petit doux">{pj ? 'Ses PV et sa CA viennent de sa fiche. Son pion arrive à côté du groupe.'
+      <p className="petit doux">{pj ? 'Ses PV et sa CA viennent de sa fiche. Son pion arrive à côté du groupe. Saisis ensuite son initiative dans la liste.'
         : 'Une créature arrive cachée, avec l’initiative de celles du même type déjà présentes. Pour un nouveau joueur, crée d’abord son personnage dans l’écran Joueurs : il apparaîtra ici.'}</p>
     </Fenetre>
   );
@@ -87,18 +85,8 @@ export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
   );
 }
 
-/** Révèle d'un coup les créatures encore cachées (fin d'une embuscade, porte ouverte…). */
-export function BoutonMontrerTout({ combat }: { combat: Combat }) {
-  const caches = combat.combattants.filter((c) => c.cache && c.camp !== 'pj' && c.pv > 0).length;
-  if (caches === 0) return null;
-  return (
-    <button type="button" className="btn" title="Les faire apparaître sur l’écran des joueurs"
-      onClick={() => majCombat((k) => ({ ...k, combattants: k.combattants.map((c) => (c.camp === 'pj' ? c : { ...c, cache: false })) }))}>Montrer les cachés ({caches})</button>
-  );
-}
-
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
- * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. */
+ * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. Barre d'espace : pointeur chez les joueurs. */
 export function Plateau({ combat, actif, selection, choisir }: {
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
 }) {
@@ -140,6 +128,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
     el.addEventListener('wheel', ecouter, { passive: false });
     return () => el.removeEventListener('wheel', ecouter);
   }, [carte?.id]);
+  const pointeur = usePointeurCarte(racine, affichee, vue);
   if (!aventure || !carte || !depart) return null;
   const echelle = (vue ?? depart).echelle;
   const cadre = vue ? cadreDeVue(vue, [large, haut]) : auto;
@@ -171,8 +160,8 @@ export function Plateau({ combat, actif, selection, choisir }: {
         if (e.clientX !== p.x || e.clientY !== p.y) setVue(glisser(p.vue, e.clientX - p.x, e.clientY - p.y, carte));
       }}
       onPointerUp={reposer} onPointerCancel={reposer}
-      title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte.`}>
-      <div ref={racine} className="plateau-carte">
+      title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte. Barre d’espace : montrer ton pointeur aux joueurs.`}>
+      <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
       <CarteZones carte={carte} label="Plateau de combat" grille reperes={{ taille: [large, haut] }} imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
         pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))}
@@ -188,6 +177,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
         <button type="button" className="btn plateau-joueurs" aria-pressed={affichee} title={affichee ? 'Cliquer pour la retirer : les joueurs reverront l’illustration' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
           onClick={() => maj((av, p) => (affichee ? { ...p, ecran: ecranPour(av, p, 'illustration', combat.scene) }
             : { ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
+        {pointeur.actif && <span className="plateau-pointeur" role="status">{pointeur.montre ? 'Les joueurs voient ton pointeur' : 'Pointeur prêt : affiche d’abord la carte aux joueurs'}</span>}
         {tireur && tir && (
           <span className={`plateau-tir ${proche ? 'genee' : ''}`} title={`Selon la distance et le contact seulement : les murs et les abris ne sont pas pris en compte. Au-delà de ${tir.normale} m, désavantage${tir.longue ? ` ; au-delà de ${tir.longue} m, tir impossible` : ''}.`}>
             <strong>{tir.arme}</strong> {proche ? `désavantage : ${proche.nom} est au contact` : `sans désavantage jusqu’à ${String(tir.normale).replace('.', ',')} m`}
