@@ -1,7 +1,7 @@
 // Écran des joueurs, à côté du plateau : les ennemis que le MJ a révélés, sans leurs points de vie.
 import type { EnnemiVu } from '../services/diffusion';
 
-const STATUT = { indemne: 'Indemne', blesse: 'Blessé', agonisant: 'Agonisant', mort: 'Mort' };
+const STATUT = { indemne: 'Indemne', blesse: 'Blessé', chancelant: 'Chancelant', mort: 'Mort' };
 
 export function PanneauEnnemis({ ennemis, images }: { ennemis: EnnemiVu[]; images: Record<string, string> }) {
   return (

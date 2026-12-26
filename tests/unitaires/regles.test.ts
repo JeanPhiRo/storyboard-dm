@@ -3,7 +3,7 @@ import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
 import { ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
-import { vueJoueurs } from '../../src/services/diffusion';
+import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
 import { flecheVers } from '../../src/services/fleche';
@@ -249,6 +249,23 @@ describe('écran des joueurs', () => {
     expect(v.carte?.zones.map((z) => z.id)).toEqual(['s1']);
     expect(v.pions).toHaveLength(c.combattants.length - 1);
     expect(JSON.stringify(v)).not.toContain('meunier');
+  });
+  it('décrit aux joueurs les ennemis révélés, sans leurs PV ni l’ordre d’initiative', () => {
+    expect([12, 10, 9, 4, 3, 1, 0].map((pv) => statutVu({ pv, pvMax: 12 }))).toEqual(['indemne', 'indemne', 'blesse', 'blesse', 'chancelant', 'chancelant', 'mort']);
+    const p: Partie = { ...avecGroupe(), ecran: { mode: 'carte', scene: 's2' } };
+    let c = preparerCombat(av, p, 's2', () => 10);
+    c = commencerCombat(ajouterCreature(ajouterCreature(c, av.monstres[0], 'x'), av.monstres[0], 'y'));
+    expect(vueJoueurs(av, { ...p, combat: c }).ennemis).toEqual([]);
+    const cache = c.combattants.find((k) => k.id === 'y')!.court;
+    c = { ...c, combattants: c.combattants.map((k) => (k.id === 'y' ? k : { ...k, cache: false })) };
+    const premier = vueJoueurs(av, { ...p, combat: c }).ennemis![0];
+    c = majCombattant(c, premier.id, { pv: 0, etats: ['À terre'] });
+    const vus = vueJoueurs(av, { ...p, combat: c }).ennemis!;
+    expect(vus.length).toBeGreaterThan(1);
+    expect(vus.map((e) => e.code)).not.toContain(cache);
+    expect(vus.some((e) => c.combattants.find((k) => k.id === e.id)!.camp !== 'monstre')).toBe(false);
+    expect(vus.at(-1)).toMatchObject({ id: premier.id, statut: 'mort', etats: ['À terre'], arme: armeDe(av, c.combattants.find((k) => k.id === premier.id)!)?.nom });
+    expect(JSON.stringify(vus)).not.toMatch(/"(pv|pvMax|init|nomPropre)"/);
   });
 });
 

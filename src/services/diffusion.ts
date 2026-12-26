@@ -6,16 +6,16 @@ import type { Pointeur } from './pointeur';
 import { estRevelee, estTerminee } from './partie';
 import { armeDe, decorsDe, profilDe } from './combat';
 
-export type StatutVu = 'indemne' | 'blesse' | 'agonisant' | 'mort';
+export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
 
 /** Ennemi révélé, tel que les joueurs le voient : jamais son nom ni ses points de vie. */
 export interface EnnemiVu { id: string; code: string; image?: string; arme?: string; etats: string[]; statut: StatutVu }
 
-/** Blessé dès un quart des PV perdus, agonisant dès trois quarts, mort à 0. */
+/** Blessé dès un quart des PV perdus, chancelant dès trois quarts, mort à 0. */
 export function statutVu({ pv, pvMax }: Pick<Combattant, 'pv' | 'pvMax'>): StatutVu {
   if (pv <= 0) return 'mort';
   const perdu = 1 - pv / pvMax;
-  return perdu >= 0.75 ? 'agonisant' : perdu >= 0.25 ? 'blesse' : 'indemne';
+  return perdu >= 0.75 ? 'chancelant' : perdu >= 0.25 ? 'blesse' : 'indemne';
 }
 
 export interface VueJoueurs {
@@ -77,7 +77,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
         vue.pions = p.combat.combattants.filter((c) => !c.cache || c.camp === 'pj').map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
         vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache)
-          .map((c) => ({ id: c.id, code: c.nom, image: profilDe(av, c)?.illustration, arme: armeDe(av, c)?.nom, etats: c.etats, statut: statutVu(c) }))
+          .map((c) => ({ id: c.id, code: c.court, image: profilDe(av, c)?.illustration, arme: armeDe(av, c)?.nom, etats: c.etats, statut: statutVu(c) }))
           .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }
     }
