@@ -1,10 +1,22 @@
 // Diffusion vers la fenêtre des joueurs. Le MJ envoie une vue déjà filtrée :
 // la fenêtre des joueurs ne reçoit jamais de notes MJ, de zones cachées ni de pions cachés.
 import type { Aventure, Carte, Point } from '../modele/pack';
-import type { Camp, ModeEcran, Partie } from '../modele/partie';
+import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, estTerminee } from './partie';
-import { decorsDe } from './combat';
+import { armeDe, decorsDe, profilDe } from './combat';
+
+export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
+
+/** Ennemi révélé, tel que les joueurs le voient : jamais son nom ni ses points de vie. */
+export interface EnnemiVu { id: string; code: string; image?: string; arme?: string; etats: string[]; statut: StatutVu }
+
+/** Blessé dès un quart des PV perdus, chancelant dès trois quarts, mort à 0. */
+export function statutVu({ pv, pvMax }: Pick<Combattant, 'pv' | 'pvMax'>): StatutVu {
+  if (pv <= 0) return 'mort';
+  const perdu = 1 - pv / pvMax;
+  return perdu >= 0.75 ? 'chancelant' : perdu >= 0.25 ? 'blesse' : 'indemne';
+}
 
 export interface VueJoueurs {
   packId: string;
@@ -22,6 +34,8 @@ export interface VueJoueurs {
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
   pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean }[];
+  /** Rangés par code, les morts à la fin : l'ordre d'initiative n'est pas dévoilé. */
+  ennemis?: EnnemiVu[];
 }
 
 export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
@@ -62,6 +76,9 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       if (p.combat && !(p.combat.preparation && !p.combat.reprise) && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
         vue.pions = p.combat.combattants.filter((c) => !c.cache || c.camp === 'pj').map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
+        vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache)
+          .map((c) => ({ id: c.id, code: c.court, image: profilDe(av, c)?.illustration, arme: armeDe(av, c)?.nom, etats: c.etats, statut: statutVu(c) }))
+          .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }
     }
   }
