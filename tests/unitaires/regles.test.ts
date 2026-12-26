@@ -337,6 +337,16 @@ describe('Repères de la carte de la région', () => {
   });
 });
 
+describe('Titre d’une étape sur l’écran des joueurs', () => {
+  it('prend titreJoueurs s’il existe, sinon le titre du MJ', () => {
+    const sceneCombat = av.scenes[0];
+    const p: Partie = { ...creerPartie(av, 'x', T), sceneCourante: sceneCombat.id, ecran: { mode: 'illustration' } };
+    expect(vueJoueurs(av, p).titre).toBe(sceneCombat.titre);
+    const avT = { ...av, scenes: av.scenes.map((s) => (s.id === sceneCombat.id ? { ...s, titreJoueurs: 'La grotte' } : s)) };
+    expect(vueJoueurs(avT, p).titre).toBe('La grotte');
+  });
+});
+
 describe('Une seule scène en cours', () => {
   it('passe l’ancienne scène en cours à « visitée »', async () => {
     const { changerStatutScene, sceneEnCours } = await import('../../src/services/partie');
