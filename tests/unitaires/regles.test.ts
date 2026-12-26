@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { annulerPreparation, apparenceDe, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { annulerPreparation, apparenceDe, chasseDe, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -501,6 +501,23 @@ describe('après le combat', () => {
     const plus = { ...r, combat: ajouterCreature(r.combat!, av.monstres.find((x) => x.id === m)!, 'n1') };
     expect(compte(plus)).toEqual([[n + 1, 1]]);
     expect(compte(annulerPreparation(av, plus))).toEqual([[n, 1]]);
+  });
+  it('le tableau de chasse compte les morts par étape, pendant et après le combat', () => {
+    const { p } = fini();
+    const m = av.scenes.find((x) => x.id === 's2')!.creatures[0].monstre;
+    const ici = (q: Partie, a = av) => chasseDe(a, q, m).find((c) => c.scene.id === 's2');
+    const n = ici(avecGroupe())!.prevus;
+    expect(ici(avecGroupe())).toMatchObject({ tues: 0 });
+    expect(ici(p)).toMatchObject({ prevus: n, tues: 1 });
+    expect(ici(viderPlateau(av, p))).toMatchObject({ prevus: n, tues: 1 });
+    // Un ennemi compté vaincu mais encore debout (en fuite) n'est pas tué.
+    const fuite = { ...p, combat: { ...p.combat!, combattants: p.combat!.combattants.map((x) => (x.camp === 'monstre' ? { ...x, pv: 1, compte: true } : x)) } };
+    expect(ici(fuite)).toMatchObject({ tues: 0 });
+    // Combat d'avant les plateaux gardés : on dit qu'on ne sait pas.
+    expect(ici({ ...avecGroupe(), bilans: { s2: { px: 30, parPj: 15 } } })).toMatchObject({ perdu: true });
+    // Un PNJ qui a ce profil compte avec les autres.
+    const chef = { ...av, pnj: [...av.pnj, { ...av.pnj[0], id: 'chef', profil: m, pv: 9 }], scenes: av.scenes.map((s) => (s.id === 's2' ? { ...s, pnj: [...s.pnj, 'chef'] } : s)) };
+    expect(ici(avecGroupe(), chef)).toMatchObject({ prevus: n + 1 });
   });
   it('les retire au combat suivant, ou quand le MJ vide le plateau', () => {
     const { p } = fini();

@@ -1,4 +1,4 @@
-// Bestiaire : profils des créatures de l'aventure.
+// Bestiaire : profils des créatures de l'aventure, et combien le groupe en a tué.
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
