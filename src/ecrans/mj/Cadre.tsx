@@ -11,6 +11,7 @@ import { EcranPnj } from './pnj/EcranPnj';
 import { EcranQuetes } from './quetes/EcranQuetes';
 import { EcranBestiaire } from './bestiaire/EcranBestiaire';
 import { EcranCombat } from './combat/EcranCombat';
+import { EcranPlateau } from './plateau/EcranPlateau';
 import { EcranJournal } from './journal/EcranJournal';
 import { EcranJoueursMJ } from './joueurs/EcranJoueursMJ';
 import { EcranMusique } from './musique/EcranMusique';
@@ -20,11 +21,11 @@ import { useEffect, useState } from 'react';
 import { GrandApercu, VueApercu } from './storyboard/ApercuJoueurs';
 
 // Menu : en haut ce qui sert pendant la séance, en bas la préparation (au-dessus d'« Accueil »).
-const PAGES_HAUT: [Page, string][] = [
+const PAGES_HAUT: [Exclude<Page, 'plateau'>, string][] = [
   ['storyboard', 'Storyboard'], ['combat', 'Combat'], ['pnj', 'PNJ'], ['bestiaire', 'Bestiaire'],
   ['quetes', 'Quêtes et événements'], ['journal', 'Journal'],
 ];
-const PAGES_BAS: [Page, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musique']];
+const PAGES_BAS: [Exclude<Page, 'plateau'>, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musique']];
 
 const MODES: [ModeEcran, string][] = [['noir', 'Noir'], ['illustration', 'Illustration'], ['region', 'Région'], ['carte', 'Carte']];
 
@@ -113,12 +114,13 @@ export function Cadre() {
       </header>}
       <div className="corps">
         {/* Pendant un combat, l'en-tête et son bouton sont masqués : le menu reste toujours là. */}
-        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page} ouvrir={ouvrir} accueil={fermerPartie} />}
+        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page === 'plateau' ? 'storyboard' : page} ouvrir={ouvrir} accueil={fermerPartie} />}
         {page === 'storyboard' && <>{!menuFerme && <ColonneEtapes />}<Storyboard /></>}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}
         {page === 'bestiaire' && <EcranBestiaire />}
         {page === 'combat' && <EcranCombat />}
+        {page === 'plateau' && <EcranPlateau />}
         {page === 'journal' && <EcranJournal />}
         {page === 'joueurs' && <EcranJoueursMJ />}
         {page === 'musique' && <EcranMusique />}

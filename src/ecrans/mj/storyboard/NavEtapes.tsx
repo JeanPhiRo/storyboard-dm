@@ -3,17 +3,18 @@
 import { useMagasin } from '../../../etat/magasin';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
-import { allerEtape, ordreEtapes, sceneEnCours } from '../../../services/partie';
+import { allerEtape, ordreEtapes, sceneEnCours, zonesVoisines } from '../../../services/partie';
 import { nomEtape } from '../../../services/etapes';
 
 export function NavEtapes() {
-  const { aventure, partie, maj, aller: ouvrir } = useMagasin();
+  const { aventure, partie, page, maj, aller: ouvrir } = useMagasin();
   if (!aventure || !partie) return null;
   // Sans étape en cours (ex. combat terminé : l'étape est « Terminée »), on part de l'étape affichée.
   const enCours = sceneEnCours(partie) ?? partie.sceneCourante;
   const aller = (id: string) => {
     maj((av, p) => allerEtape(av, p, id));
-    ouvrir('storyboard');
+    // Sur le plateau, on y reste tant que l'étape est sur la même carte.
+    if (page !== 'plateau' || !zonesVoisines(aventure, id).some((s) => s.id === partie.sceneCourante)) ouvrir('storyboard');
     const morceau = partie.musiques?.[id]?.ambiance;
     if (morceau && audio.etat().enLecture) jouerMusique(morceau);
   };

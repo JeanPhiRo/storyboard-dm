@@ -3,7 +3,7 @@ import { useState, type SyntheticEvent } from 'react';
 import type { Page } from '../../etat/magasin';
 import { BoutonMusique } from './combat/BoutonMusique';
 
-const T: Record<Page | 'accueil', string> = {
+const T: Record<Exclude<Page, 'plateau'> | 'accueil', string> = {
   storyboard: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
   pnj: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
   quetes: 'M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6',
@@ -15,7 +15,7 @@ const T: Record<Page | 'accueil', string> = {
   accueil: 'M4 11l8-7 8 7v9h-6v-6h-4v6H4z',
 };
 
-export function BarreIcones({ haut, bas, page, sceneCombat, combatEnCours, ouvrir, accueil }: { haut: [Page, string][]; bas: [Page, string][]; page: Page; sceneCombat?: string; combatEnCours: boolean; ouvrir: (p: Page) => void; accueil: () => void }) {
+export function BarreIcones({ haut, bas, page, sceneCombat, combatEnCours, ouvrir, accueil }: { haut: [Exclude<Page, 'plateau'>, string][]; bas: [Exclude<Page, 'plateau'>, string][]; page: Page; sceneCombat?: string; combatEnCours: boolean; ouvrir: (p: Page) => void; accueil: () => void }) {
   const [bulle, setBulle] = useState<{ texte: string; y: number } | null>(null);
   // La bulle est en position fixe : la barre défile sur un écran bas et la couperait.
   const montrer = (e: SyntheticEvent) => {
@@ -27,7 +27,7 @@ export function BarreIcones({ haut, bas, page, sceneCombat, combatEnCours, ouvri
     setBulle({ texte: b.getAttribute('aria-label') ?? '', y: r.top + r.height / 2 });
   };
   const cacher = () => setBulle(null);
-  const icone = (id: Page | 'accueil', libelle: string, clic: () => void) => (
+  const icone = (id: Exclude<Page, 'plateau'> | 'accueil', libelle: string, clic: () => void) => (
     <button key={id} className="barre-icone" aria-label={libelle} aria-current={page === id ? 'page' : undefined} onClick={clic}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={id === 'bestiaire' ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={T[id]} /></svg>
       {id === 'combat' && combatEnCours && <span className="barre-temoin" />}

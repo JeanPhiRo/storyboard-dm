@@ -88,7 +88,7 @@ export function EcranJoueurs() {
             <div className="t" style={{ fontSize: 30, lineHeight: '36px' }}>{vue.titre}</div>
           </div>
           {ennemis.length > 0 && <PanneauEnnemis ennemis={ennemis} images={imagesEnnemis} />}
-          {vue.pions.length > 0 && (
+          {vue.pions.some((p) => p.camp !== 'pj') && (
             <div style={{ position: 'absolute', right: 32, bottom: 16, display: 'flex', gap: 16, fontSize: 13, color: '#A8A49A' }}>
               <span style={{ color: '#6FCF97' }}>● vos personnages</span><span style={{ color: '#F2867E' }}>● ennemis</span><span style={{ color: '#F0B35A' }}>● autre</span>
             </div>

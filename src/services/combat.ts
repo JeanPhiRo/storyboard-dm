@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, Partie, Personnage, PoseDecor } from '../modele/partie';
-import { ajouterPx, basculerPresence, changerStatutPnj, journaliser, ecranPour, noterPxDonnes, passerEnCours, revelerScene, seanceCourante } from './partie';
+import { ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
 
@@ -31,22 +31,23 @@ export function dansZone([x, y]: Point, zone: Point[]): boolean {
   return dedans;
 }
 
-/** Une position du pack est prise telle quelle ; une position calculée va sur la case libre la plus proche dans la zone. */
-function placeur(zone: Point[] | undefined, pas: number) {
+/** Une position du pack est prise telle quelle, sauf si un personnage s'y trouve déjà ; une position calculée va sur la case libre la plus proche dans la zone. */
+function placeur(zone: Point[] | undefined, pas: number, occupees: Point[] = []) {
   const cases: Point[] = [];
+  const occupee = (c: Point) => occupees.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < pas / 2);
   if (zone && zone.length > 2) {
     const xs = zone.map((q) => q[0]), ys = zone.map((q) => q[1]);
     for (let i = Math.floor(Math.min(...xs) / pas); i <= Math.max(...xs) / pas; i++) {
       for (let j = Math.floor(Math.min(...ys) / pas); j <= Math.max(...ys) / pas; j++) {
         const c: Point = [(i + 0.5) * pas, (j + 0.5) * pas];
-        if (dansZone(c, zone)) cases.push(c);
+        if (dansZone(c, zone) && !occupee(c)) cases.push(c);
       }
     }
   }
   const prises = new Set<string>();
   return (voulue: Point, duPack: boolean): { x: number; y: number } => {
     let choix = voulue;
-    if (!duPack) {
+    if (!duPack || occupee(voulue)) {
       const d = (c: Point) => Math.hypot(c[0] - voulue[0], c[1] - voulue[1]);
       const libres = cases.filter((c) => !prises.has(c.join()));
       if (libres.length > 0) choix = libres.reduce((a, b) => (d(b) < d(a) ? b : a));
@@ -87,6 +88,12 @@ export function reconnaitre(p: Partie, id: string): Partie {
   return { ...r, combat: majCombattant(p.combat, id, { nom: x.nomPropre, court: initiales(x.nomPropre) }) };
 }
 
+/** Où sont déjà les pions du groupe, si on les a placés sur la carte à zones de cette scène. */
+function placesDuGroupe(av: Aventure, p: Partie, sceneId: string): Record<string, { x: number; y: number }> | undefined {
+  const ici = zonesVoisines(av, sceneId).some((s) => s.id === p.plateau?.scene) ? p.plateau?.pions : undefined;
+  return ici && Object.keys(ici).length > 0 ? ici : undefined;
+}
+
 // Prépare un combat pour une scène : les personnages présents et les créatures prévues par le pack.
 // Tout est prêt sans saisie côté créatures : initiative tirée, arme choisie, placées sur la carte et cachées aux joueurs.
 export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = () => 1 + Math.floor(Math.random() * 20)): Combat {
@@ -95,7 +102,6 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
   const pas = carte?.taillecase ?? 20;
   const [cx, cy] = centre(scene?.zone);
   const presents = seanceCourante(p).presents;
-  const placer = placeur(scene?.zone, pas);
   const persos = p.personnages.filter((x) => presents.length === 0 || presents.includes(x.id));
   const groupe = scene?.positionsGroupe ?? [];
   const departPj = (i: number): Point => {
@@ -103,10 +109,20 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
     const dernier = groupe[groupe.length - 1];
     return dernier ? [dernier[0] + (i - groupe.length + 1) * pas, dernier[1]] : [cx + (i - (persos.length - 1) / 2) * pas, cy + pas * 2];
   };
+  // Pions déjà sur la carte : ils y restent. Un personnage arrivé depuis se place à côté des autres.
+  const places = { ...placesDuGroupe(av, p, sceneId) };
+  const surCarte = Object.values(places);
+  if (surCarte.length > 0) for (const pj of persos.filter((x) => !places[`c-${x.id}`])) {
+    const { y } = surCarte[surCarte.length - 1];
+    let { x } = surCarte[surCarte.length - 1];
+    while (surCarte.some((k) => Math.hypot(k.x - x, k.y - y) < pas * 0.9)) x += pas;
+    surCarte.push(places[`c-${pj.id}`] = { x, y });
+  }
+  const placer = placeur(scene?.zone, pas, surCarte.map((k): Point => [k.x, k.y]));
   const liste: Combattant[] = persos.map((pj, i) => ({
     id: `c-${pj.id}`, nom: pj.nom, court: initiales(pj.nom), camp: 'pj', ref: pj.id,
     init: 0, pv: pj.pvMax, pvMax: pj.pvMax, ca: pj.ca, etats: [], cache: false,
-    ...placer(departPj(i), !!groupe[i]),
+    ...(places[`c-${pj.id}`] ?? placer(departPj(i), !!groupe[i])),
   }));
   let n = 0;
   const total = scene?.creatures.reduce((t, cr) => t + cr.nombre, 0) ?? 0;
@@ -225,12 +241,20 @@ export function reporterDansFiche(p: Partie, id: string, pvMax: number): Partie 
   };
 }
 
+/** Une carte sans zones devient montrable avec son combat. Une zone, elle, ne se dévoile que par le bouton du MJ. */
+export function devoilerCarte(av: Aventure, p: Partie, sceneId: string): Partie {
+  return zonesVoisines(av, sceneId).length > 0 ? p : revelerScene(p, sceneId, true);
+}
+
 /** Ouvre la préparation du combat d'une scène. Le plateau n'est jamais montré d'office aux joueurs : le MJ l'affiche lui-même.
- * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sinon les pions y apparaîtraient au premier tour. */
+ * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sinon les pions y apparaîtraient au premier tour.
+ * Exception : la carte à zones que le groupe explore reste affichée, avec ses seuls pions. */
 export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Partie {
   if (bilanDe(p, sceneId)) return p; // terminé : il ne se rejoue pas, voir ouvrirRenforts
-  const r = passerEnCours(av, revelerScene(viderPlateau(p), sceneId, true), sceneId);
-  return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran: r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran };
+  const r = passerEnCours(av, devoilerCarte(av, viderPlateau(p), sceneId), sceneId);
+  const ecran: Partie['ecran'] = carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId }
+    : r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran;
+  return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran };
 }
 
 /** Fin de la préparation : tri par initiative et premier tour. */
@@ -428,12 +452,16 @@ export function bilanDe(p: Partie, sceneId: string): BilanCombat | undefined {
   return p.bilans?.[sceneId] ?? (parPj ? { parPj, px: p.pxGroupeDonnes?.[cle] ?? parPj * Math.max(1, p.personnages.length) } : undefined);
 }
 
-/** Retire les pions d'un combat terminé, en retenant leur place pour d'éventuels renforts. Les objets de la carte gardent la leur. */
+export function pionsDuGroupe(c: Combat): Record<string, { x: number; y: number }> {
+  return Object.fromEntries(c.combattants.filter((x) => x.camp === 'pj').map(({ id, x, y }) => [id, { x, y }]));
+}
+
+/** Retire les pions d'un combat terminé, en retenant leur place pour d'éventuels renforts. Sur une carte à zones, le groupe y reste. Les objets de la carte gardent la leur. */
 export function viderPlateau(p: Partie): Partie {
   const c = p.combat;
   if (!c?.termine) return p;
   return {
-    ...p, combat: null, decors: c.decors ? { ...p.decors, [c.scene]: c.decors } : p.decors,
+    ...p, combat: null, plateau: { scene: c.scene, pions: pionsDuGroupe(c) }, decors: c.decors ? { ...p.decors, [c.scene]: c.decors } : p.decors,
     bilans: { ...p.bilans, [c.scene]: { ...(bilanDe(p, c.scene) ?? { px: 0, parPj: 0 }), plateau: c } },
   };
 }
@@ -449,18 +477,21 @@ export function ouvrirRenforts(av: Aventure, p: Partie, sceneId: string): Partie
   // Groupe présent aujourd'hui, à la place et dans l'état où chacun était.
   const pjs = neuf.combattants.filter((x) => x.camp === 'pj').map((x) => {
     const ancien = avant.combattants.find((k) => k.id === x.id);
-    return ancien ? { ...ancien, init: 0 } : x;
+    return ancien ? { ...ancien, init: 0, ...placesDuGroupe(av, range, sceneId)?.[x.id] } : x;
   });
   const combat: Combat = { ...avant, preparation: true, renforts: true, round: 1, actif: 0, combattants: [...pjs, ...avant.combattants.filter((x) => x.camp !== 'pj')] };
-  const r = passerEnCours(av, revelerScene(range, sceneId, true), sceneId);
+  const r = passerEnCours(av, devoilerCarte(av, range, sceneId), sceneId);
   // La carte déjà montrée aux joueurs le reste : les renforts arrivent cachés.
   return { ...r, sceneCourante: sceneId, combat, ecran: p.ecran.mode === 'carte' ? p.ecran : r.ecran };
 }
 
 /** Abandonne la préparation. Pour des renforts, le plateau du combat terminé revient, et l'étape reste terminée. */
-export function annulerPreparation(p: Partie): Partie {
+export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const c = p.combat;
   if (!c?.renforts) return { ...p, combat: null };
   const scenes = { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' as const } };
-  return { ...p, scenes, combat: p.bilans?.[c.scene]?.plateau ?? null };
+  const avant = p.bilans?.[c.scene]?.plateau;
+  // Le groupe a pu bouger depuis ce combat : il reste où il était en dernier.
+  const places = placesDuGroupe(av, p, c.scene);
+  return { ...p, scenes, combat: avant ? { ...avant, combattants: avant.combattants.map((x) => ({ ...x, ...(x.camp === 'pj' ? places?.[x.id] : undefined) })) } : null };
 }

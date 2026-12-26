@@ -9,7 +9,7 @@ import { flecheVers } from '../services/fleche';
 import type { Etendue } from '../services/cases';
 import { dansZone } from '../services/combat';
 
-export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; }
+export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; /** Carte du MJ : zone que les joueurs ne voient pas encore. */ voilee?: boolean; }
 export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean;
   /** Ennemi que le tireur sélectionné peut viser sans désavantage. */
   visable?: boolean; }
@@ -143,10 +143,13 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         <polygon key={`c-${z.id}`} points={z.points.join(' ')} fill="transparent" stroke={z.etat === 'courante' ? '#D4B26A' : 'none'} strokeWidth={3}
           style={{ cursor: 'pointer' }} onClick={() => surZone(z.id)} />
       ))}
+      {zones.some((z) => z.voilee) && <defs><pattern id={`${clipId}-v`} width={pas / 3} height={pas / 3} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width={pas / 3} height={pas / 3} fill="#15161C" fillOpacity="0.62" /><line x1="0" y1="0" x2="0" y2={pas / 3} stroke="#A99BFF" strokeOpacity="0.4" strokeWidth={pas / 12} /></pattern></defs>}
+      {zones.filter((z) => z.voilee).map((z) => <polygon key={`v-${z.id}`} points={z.points.join(' ')} fill={`url(#${clipId}-v)`} stroke="#A99BFF" strokeWidth={pas / 18} strokeDasharray={`${pas / 5} ${pas / 8}`} pointerEvents="none" />)}
       {numeros && zones.filter((z) => z.numero !== undefined).map((z) => {
         const cx = z.points.reduce((a, p) => a + p[0], 0) / z.points.length;
         const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;
-        return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}</text>;
+        return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}{z.voilee && <tspan x={cx} dy={pas * 0.75} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={pas * 0.4} fill="#A99BFF">cachée</tspan>}</text>;
       })}
       {decors.map((d) => d.url && (
         <g key={d.id} transform={`translate(${d.x} ${d.y}) rotate(${d.angle})`} style={{ cursor: deplacerDecor ? 'grab' : undefined }}
@@ -208,8 +211,9 @@ export function cadreJoueurs(vue: Pick<VueJoueurs, 'image' | 'carte' | 'pions' |
   const pions = vue.pions.map((p) => [p.x, p.y] as Point);
   const zones = vue.carte.zones.map((z) => z.points);
   const pas = vue.carte.taillecase;
-  if (pions.length === 0 || (vue.explore && zones.length > 0)) return cadrer(zones, pas, ratio);
+  if (pions.length === 0 || (vue.explore && zones.length > 0)) return cadrer([pions, ...zones], pas, ratio);
   if (!vue.image) return cadrer([pions], pas * 6, ratio);
   // Carte illustrée en combat : les salles où il y a des pions, en entier.
-  return cadrer([pions, ...zones.filter((z) => pions.some((p) => dansZone(p, z)))], pas, ratio);
+  const occupees = zones.filter((z) => pions.some((p) => dansZone(p, z)));
+  return cadrer([pions, ...(occupees.length > 0 ? occupees : zones)], pas, ratio);
 }

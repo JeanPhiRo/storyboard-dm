@@ -121,6 +121,7 @@ export interface Partie {
   personnages: Personnage[];
   seances: Seance[];
   // statut 'videe' = « Terminée ». terminee : étape terminée rouverte avec Précédente/Suivante, elle redevient Terminée en la quittant.
+  // revelee : zone dévoilée aux joueurs sur une carte à zones, par le bouton du MJ (voir zoneDevoilee).
   scenes: Record<string, { statut: StatutScene; revelee: boolean; terminee?: boolean }>;
   /** Où les combats terminés ont laissé les objets de la carte, par scène. */
   decors?: Record<string, Record<string, PoseDecor>>;
@@ -144,11 +145,15 @@ export interface Partie {
   // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
   musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;
+  /** Où sont les pions du groupe hors combat, sur la carte de cette scène. */
+  plateau?: { scene: string; pions: Record<string, { x: number; y: number }> };
   /** Combats terminés, par scène : ils ne se rejouent pas, mais des renforts peuvent arriver. */
   bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
   ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string };
   sceneCourante: string;
+  /** Les zones se dévoilent par bouton. Absent des anciennes parties, où toute étape commencée était dévoilée. */
+  zonesParBouton?: boolean;
 }
 
 export type TypeMusique = 'ambiance' | 'combat';

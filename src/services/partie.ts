@@ -1,5 +1,5 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
-import type { Aventure, Effet, RepereRegion, StatutPnj, StatutQuete } from '../modele/pack';
+import type { Aventure, Effet, RepereRegion, Scene, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type StatutScene, type TypeEntree } from '../modele/partie';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
@@ -50,6 +50,7 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
     combat: null,
     ecran: { mode: 'illustration', scene: 'intro' },
     sceneCourante: 'intro',
+    zonesParBouton: true,
   };
 }
 
@@ -105,7 +106,7 @@ export function noterPxDonnes(p: Partie, origine: string, montant: number, avant
 export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene, garderTerminee = false): Partie {
   const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
   const terminee = garderTerminee && statut === 'en-cours' && (actuel.statut === 'videe' || actuel.terminee) ? true : undefined;
-  const scenes = { ...p.scenes, [sceneId]: { revelee: statut !== 'non-visitee', statut, ...(terminee ? { terminee } : {}) } };
+  const scenes = { ...p.scenes, [sceneId]: { revelee: statut !== 'non-visitee' && actuel.revelee, statut, ...(terminee ? { terminee } : {}) } };
   if (statut === 'en-cours') {
     for (const [id, e] of Object.entries(scenes)) {
       if (id !== sceneId && e.statut === 'en-cours') scenes[id] = { revelee: e.revelee, statut: e.terminee ? 'videe' : 'visitee' };
@@ -149,8 +150,11 @@ export function illustrationPour(av: Aventure, p: Partie, sceneId: string): stri
  * si elle l'était déjà, rien ne change à l'écran (les choix du MJ restent en place). */
 export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { forcer?: boolean; garderTerminee?: boolean } = {}): Partie {
   if (p.scenes[sceneId]?.statut === 'en-cours' && !opts.forcer) return p;
-  const r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
-  return { ...r, ecran: ecranPour(av, r, 'illustration', sceneId) };
+  let r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
+  // La première zone où le groupe arrive se dévoile seule : sans elle, la carte des joueurs serait toute noire.
+  const zones = zonesVoisines(av, sceneId);
+  if (zones.length > 0 && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerScene(r, sceneId, true);
+  return { ...r, ecran: carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId } : ecranPour(av, r, 'illustration', sceneId) };
 }
 
 /** Précédente / Suivante / retour à l'étape en cours : l'étape visée devient en cours et est affichée. */
@@ -158,6 +162,23 @@ export function allerEtape(av: Aventure, p: Partie, sceneId: string): Partie {
   // Quitter l'introduction en cours pour la suite : elle est terminée (les autres étapes quittées restent « visitées »).
   if (sceneId !== 'intro' && sceneEnCours(p) === 'intro') p = { ...p, scenes: { ...p.scenes, intro: { ...p.scenes.intro, terminee: true } } };
   return { ...passerEnCours(av, p, sceneId, { forcer: true, garderTerminee: true }), sceneCourante: sceneId };
+}
+
+/** Zones de la même carte que cette scène, elle comprise. Aucune si la scène n'est pas une zone. */
+export function zonesVoisines(av: Aventure, sceneId: string | undefined): Scene[] {
+  const scene = av.scenes.find((s) => s.id === sceneId);
+  return scene?.zone && scene.carte ? av.scenes.filter((s) => s.carte === scene.carte && s.zone) : [];
+}
+
+/** Les joueurs regardent-ils déjà la carte à zones de cette scène ? Elle reste alors affichée d'une zone à l'autre. */
+export function carteDejaAffichee(av: Aventure, p: Partie, sceneId: string): boolean {
+  return p.ecran.mode === 'carte' && zonesVoisines(av, sceneId).some((s) => s.id === (p.ecran.scene ?? p.sceneCourante));
+}
+
+/** Partie d'une version précédente : une étape commencée y était dévoilée d'office, elle le reste. */
+export function reprendreZones(p: Partie): Partie {
+  if (p.zonesParBouton) return p;
+  return { ...p, zonesParBouton: true, scenes: Object.fromEntries(Object.entries(p.scenes).map(([id, e]) => [id, { ...e, revelee: estRevelee(p, id) }])) };
 }
 
 /** Scène « en cours » de la partie, s'il y en a une. */
@@ -174,12 +195,14 @@ export function uneSeuleEnCours(p: Partie): Partie {
   return changerStatutScene(p, garder, 'en-cours');
 }
 
-/** Les joueurs voient sur leur carte les étapes où ils sont entrés (tout statut sauf « non visitée »),
- * et celle d'un combat que le MJ leur affiche. */
+/** Carte sans zones : montrable dès que l'étape est commencée, ou que le MJ affiche son combat. */
 export function estRevelee(p: Partie, sceneId: string): boolean {
   const e = p.scenes[sceneId];
   return !!e && (e.revelee || e.statut !== 'non-visitee');
 }
+
+/** Zone d'une carte dévoilée par le bouton du MJ, quel que soit le statut de l'étape. */
+export function zoneDevoilee(p: Partie, sceneId: string): boolean { return !!p.scenes[sceneId]?.revelee; }
 
 export function revelerScene(p: Partie, sceneId: string, revelee: boolean): Partie {
   const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
