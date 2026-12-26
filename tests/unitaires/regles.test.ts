@@ -166,6 +166,10 @@ describe('déroulement du combat', () => {
     const r = reconnaitre({ ...p, combat: joue }, chef.id);
     expect(r.pnj['pnj-chef'].statut).toBe('rencontre');
     expect(r.combat!.combattants.find((x) => x.id === chef.id)).toMatchObject({ nom: 'Grand Chef', court: 'GC' });
+    // Sa fiche chez les joueurs porte alors son nom complet ; les autres gardent leur seul code.
+    const noms = (q: Partie) => vueJoueurs(avN, { ...devoilee(q), combat: q.combat }).ennemis!.map((e) => e.nom).filter(Boolean);
+    expect(noms({ ...p, combat: joue })).toEqual([]);
+    expect(noms(r)).toEqual(['Grand Chef']);
     expect(betes(preparerCombat(avN, r, 's2', () => 10)).map((x) => x[0]).sort()).toEqual([`${L}1`, `${L}2`, 'Grand Chef'].sort());
   });
   it('donne le tour à n’importe qui sans toucher à l’ordre ni au round', () => {
