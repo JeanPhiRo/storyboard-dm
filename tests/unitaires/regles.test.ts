@@ -322,6 +322,12 @@ describe('Repères de la carte de la région', () => {
     p = { ...p, scenes: { ...p.scenes, [sceneCombat.id]: { ...p.scenes[sceneCombat.id], statut: 'en-cours' } } };
     expect(vueJoueurs(avR, surRegion(p)).reperes).toHaveLength(0);
   });
+  it('avec desEnCours, apparaît dès que l’étape est en cours, le reste ensuite et garde son numéro', () => {
+    const avT = { ...avR, reperesRegion: [{ ...avR.reperesRegion[0], apres: 'autre' }, { id: 't', libelle: 'Tanière', x: 0.4, y: 0.4, apres: 's2', desEnCours: true }] };
+    const avec = (statut: 'non-visitee' | 'en-cours' | 'visitee' | 'videe'): Partie => { const p = avecGroupe(); return surRegion({ ...p, scenes: { ...p.scenes, s2: { statut, revelee: false } } }); };
+    expect(vueJoueurs(avT, avec('non-visitee')).reperes).toHaveLength(0);
+    for (const s of ['en-cours', 'visitee', 'videe'] as const) expect(vueJoueurs(avT, avec(s)).reperes).toEqual([{ id: 't', numero: 2, libelle: 'Tanière', x: 0.4, y: 0.4 }]);
+  });
 });
 
 describe('Une seule scène en cours', () => {

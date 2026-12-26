@@ -168,13 +168,15 @@ export const Objet = z.looseObject({
   description: z.string().default(''),
 });
 
-/** Lieu marqué sur la carte de la région, montré aux joueurs une fois la scène `apres` vidée (ex. combat terminé). */
+/** Lieu marqué sur la carte de la région, montré aux joueurs une fois la scène `apres` vidée (ex. combat terminé),
+ * ou dès qu'elle est « En cours » avec `desEnCours` (ex. lieu atteint). */
 export const RepereRegion = z.looseObject({
   id: z.string(),
   libelle: z.string(),
   x: z.number().min(0).max(1), // fraction de la largeur de l'image
   y: z.number().min(0).max(1), // fraction de la hauteur
   apres: z.string().optional(), // identifiant de scène ; absent = toujours visible
+  desEnCours: z.boolean().optional(), // visible dès que la scène `apres` est commencée, et le reste ensuite
 });
 export type RepereRegion = z.infer<typeof RepereRegion>;
 
