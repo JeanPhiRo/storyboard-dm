@@ -42,7 +42,7 @@ export function EcranPnj() {
   if (!pnj) return <main className="principal"><div className="vide">Aucun PNJ dans ce pack.</div></main>;
 
   const liste = aventure.pnj.filter((p) => `${p.nom} ${p.titre}`.toLowerCase().includes(filtre.toLowerCase()));
-  const groupes: [string, Pnj[]][] = [['Dans cette étape', liste.filter(ici)], ['Les autres', liste.filter((p) => !ici(p))]];
+  const groupes: [string, Pnj[]][] = [['Dans cette étape', liste.filter(ici)], [aventure.pnj.some(ici) ? 'Les autres' : 'Tous les PNJ', liste.filter((p) => !ici(p))]];
   const scenesDe = (p: Pnj) => aventure.scenes.filter((s) => s.pnj.includes(p.id));
   const ep = partie.pnj[pnj.id] ?? { statut: pnj.statutInitial, infos: {}, notes: '' };
   const profil = aventure.monstres.find((m) => m.id === pnj.profil);
