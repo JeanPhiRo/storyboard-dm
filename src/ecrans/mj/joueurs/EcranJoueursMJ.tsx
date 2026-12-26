@@ -2,85 +2,82 @@
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Personnage } from '../../../modele/partie';
-import { basculerPresence, nouvelId, seanceCourante } from '../../../services/partie';
-
-const VIDE = { nom: '', classe: '', pvMax: 10, ca: 12, perception: 10, niveau: 1, objectif: '', notes: '' };
+import { basculerPresence, niveauPourPx, nouvelId, seanceCourante } from '../../../services/partie';
+import { joueurPour, libelleIdentite } from '../../../services/personnages';
+import { Fenetre } from '../../../composants/Fenetre';
+import { FichePersonnage, type Saisie } from './FichePersonnage';
 
 export function EcranJoueursMJ() {
   const { partie, joueurs, maj, ecrireJoueur } = useMagasin();
-  const [edition, setEdition] = useState<(Personnage & { nomJoueur: string }) | null>(null);
+  const [edition, setEdition] = useState<Saisie | null>(null);
+  const [modifiee, setModifiee] = useState(false);
+  // Fiche modifiée : on demande avant de perdre la saisie. `suite` = fiche à ouvrir ensuite, ou null pour fermer.
+  const [abandon, setAbandon] = useState<{ suite: Saisie | null } | null>(null);
+  const [retrait, setRetrait] = useState(false);
   if (!partie) return null;
-  const presents = seanceCourante(partie).presents;
+  const afficher = (s: Saisie | null) => { setEdition(s); setModifiee(false); };
+  const demander = (s: Saisie | null) => { if (s && s.id === edition?.id) return; if (modifiee) setAbandon({ suite: s }); else afficher(s); };
+  const { presents, numero } = seanceCourante(partie);
+  const existe = !!edition && partie.personnages.some((x) => x.id === edition.id);
+  const nouveau = () => demander({ id: nouvelId('pj'), joueurId: '', nomJoueur: '', nom: '', race: '', classe: '', pvMax: 0, ca: 0, perception: 0, niveau: niveauPourPx(partie.px), objectif: '', notes: '' });
 
-  const enregistrer = async () => {
-    if (!edition) return;
-    let joueur = joueurs.find((j) => j.id === edition.joueurId) ?? joueurs.find((j) => j.nom === edition.nomJoueur.trim());
-    if (!joueur) { joueur = { id: nouvelId('joueur'), nom: edition.nomJoueur.trim() || 'Joueur', notes: '' }; }
-    else if (joueur.nom !== edition.nomJoueur.trim() && edition.nomJoueur.trim()) joueur = { ...joueur, nom: edition.nomJoueur.trim() };
+  const enregistrer = async (s: Saisie) => {
+    const joueur = joueurPour(joueurs, s.joueurId, s.nomJoueur) ?? { id: nouvelId('joueur'), nom: s.nomJoueur.trim() || 'Joueur', notes: '' };
     await ecrireJoueur(joueur);
-    const { nomJoueur: _n, ...perso } = edition;
+    const { nomJoueur: _n, ...perso } = s;
     const p2: Personnage = { ...perso, joueurId: joueur.id };
-    maj((_, p) => {
-      const existe = p.personnages.some((x) => x.id === p2.id);
-      const r = { ...p, personnages: existe ? p.personnages.map((x) => (x.id === p2.id ? p2 : x)) : [...p.personnages, p2] };
-      return existe ? r : basculerPresence(r, p2.id);
-    });
-    setEdition(null);
+    maj((_, p) => (p.personnages.some((x) => x.id === p2.id)
+      ? { ...p, personnages: p.personnages.map((x) => (x.id === p2.id ? p2 : x)) }
+      : basculerPresence({ ...p, personnages: [...p.personnages, p2] }, p2.id)));
+    afficher(null);
   };
 
   return (
-    <main className="principal">
-      <div className="ligne fin">
-        <div style={{ flex: 1 }}><div className="lab">{partie.nom} · {presents.length} présents à la séance {seanceCourante(partie).numero}</div><h1 className="t">Joueurs et personnages</h1></div>
-        <button className="btn or grand" onClick={() => setEdition({ id: nouvelId('pj'), joueurId: '', nomJoueur: '', ...VIDE })}>Ajouter un joueur</button>
-      </div>
+    <>
+      <main className="principal">
+        <div className="ligne fin">
+          <div style={{ flex: 1 }}><div className="lab">Séance {numero} · {presents.length} présent{presents.length > 1 ? 's' : ''} sur {partie.personnages.length}</div><h1 className="t">Joueurs et personnages</h1></div>
+          <button className="btn or grand" onClick={nouveau}>Ajouter un personnage</button>
+        </div>
+        {partie.personnages.length === 0
+          ? <div className="carte vide">Ajoute les personnages de tes joueurs : ils seront repris automatiquement dans les combats.</div>
+          : (
+            <div className="groupe">
+              <div className="groupe-rang tete"><span /><span className="lab">Personnage</span><span className="lab">Joueur</span>{['Niv.', 'PV', 'CA', 'Perc.', 'Tir'].map((l) => <span key={l} className="lab centre">{l}</span>)}<span className="lab centre">Séance</span></div>
+              {partie.personnages.map((pj) => {
+                const j = joueurs.find((x) => x.id === pj.joueurId);
+                const la = presents.includes(pj.id);
+                const ouvrir = () => demander({ ...pj, nomJoueur: j?.nom ?? '' });
+                return (
+                  <div key={pj.id} className={`groupe-rang ${edition?.id === pj.id ? 'choisi' : ''} ${la ? '' : 'absent'}`} onClick={ouvrir}>
+                    <span className="groupe-avatar">{pj.nom.slice(0, 2)}</span>
+                    <span><button className="groupe-nom">{pj.nom}</button><span className="petit doux">{libelleIdentite(pj) || 'Race et classe à compléter'}</span></span>
+                    <span>{j?.nom ?? '?'}</span>
+                    <span className="n centre">{pj.niveau}</span><span className="n centre">{pj.pvMax}</span><span className="n centre">{pj.ca}</span><span className="n centre">{pj.perception}</span>
+                    <span className="centre">{pj.porteeTir ? `${String(pj.porteeTir).replace('.', ',')} m` : <span className="doux">–</span>}</span>
+                    <button className="puce" aria-pressed={la} onClick={(e) => { e.stopPropagation(); maj((_, p) => basculerPresence(p, pj.id)); }}>{la ? 'Présent' : 'Absent'}</button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        <p className="petit doux" style={{ margin: 0 }}>Seuls les présents entrent en combat. PV et CA sont proposés au début de chaque combat, où tu peux les corriger.</p>
+      </main>
       {edition && (
-        <section className="carte" style={{ borderColor: 'var(--or)' }}>
-          <h2 className="t">{partie.personnages.some((x) => x.id === edition.id) ? 'Modifier' : 'Nouveau personnage'}</h2>
-          <div className="grille3">
-            <label>Joueur<input className="champ" value={edition.nomJoueur} onChange={(e) => setEdition({ ...edition, nomJoueur: e.target.value })} list="liste-joueurs" /></label>
-            <label>Personnage<input className="champ" value={edition.nom} onChange={(e) => setEdition({ ...edition, nom: e.target.value })} /></label>
-            <label>Classe et race<input className="champ" value={edition.classe} onChange={(e) => setEdition({ ...edition, classe: e.target.value })} placeholder="Guerrier humain" /></label>
-            {(['pvMax', 'ca', 'perception', 'niveau'] as const).map((k) => (
-              <label key={k}>{{ pvMax: 'PV max', ca: 'CA', perception: 'Perception passive', niveau: 'Niveau' }[k]}
-                <input className="champ" inputMode="numeric" value={edition[k]} onChange={(e) => setEdition({ ...edition, [k]: parseInt(e.target.value.replace(/\D/g, '') || '0', 10) })} /></label>
-            ))}
-            <label title="Portée sans désavantage de son arme à distance. En combat, la carte montre ce cercle quand il est sélectionné.">Portée de tir (m)
-              <input key={edition.id} className="champ" type="number" min="0" step="any" defaultValue={edition.porteeTir ?? ''} placeholder="Vide s’il ne tire pas"
-                onChange={(e) => setEdition({ ...edition, porteeTir: e.target.valueAsNumber > 0 ? e.target.valueAsNumber : undefined })} /></label>
-          </div>
-          <label>Objectif secondaire<input className="champ" value={edition.objectif} onChange={(e) => setEdition({ ...edition, objectif: e.target.value })} /></label>
-          <label>Notes MJ<textarea className="champ" value={edition.notes} onChange={(e) => setEdition({ ...edition, notes: e.target.value })} /></label>
-          <datalist id="liste-joueurs">{joueurs.map((j) => <option key={j.id} value={j.nom} />)}</datalist>
-          <div className="ligne"><button className="btn or" onClick={() => void enregistrer()} disabled={!edition.nom.trim()}>Enregistrer</button><button className="btn" onClick={() => setEdition(null)}>Annuler</button>
-            {partie.personnages.some((x) => x.id === edition.id) && <><span className="espace" /><button className="btn danger" onClick={() => { maj((_, p) => ({ ...p, personnages: p.personnages.filter((x) => x.id !== edition.id) })); setEdition(null); }}>Retirer de la partie</button></>}</div>
-        </section>
+        <FichePersonnage key={edition.id} depart={edition} nouveau={!existe} joueurs={joueurs} enregistrer={(s) => void enregistrer(s)} modifiee={() => setModifiee(true)}
+          fermer={() => demander(null)} retirer={() => setRetrait(true)} />
       )}
-      {partie.personnages.length === 0 && !edition && <div className="carte vide">Ajoute les personnages de tes joueurs : ils seront repris automatiquement dans les combats.</div>}
-      <div className="grille2">
-        {partie.personnages.map((pj) => {
-          const j = joueurs.find((x) => x.id === pj.joueurId);
-          const la = presents.includes(pj.id);
-          return (
-            <article key={pj.id} className="carte" style={{ opacity: la ? 1 : 0.6 }}>
-              <div className="ligne" style={{ flexWrap: 'nowrap', gap: 14 }}>
-                <div style={{ width: 56, height: 56, borderRadius: 999, background: 'var(--creux)', border: '2px solid var(--or)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: 'var(--titre)', fontSize: 22, color: 'var(--or)', flex: '0 0 56px' }}>{pj.nom.slice(0, 2)}</div>
-                <div style={{ flex: 1 }}><div className="t" style={{ fontSize: 22, lineHeight: '28px' }}>{pj.nom}</div><span className="petit doux">{pj.classe} · joué par {j?.nom ?? '?'}</span></div>
-                <button className="puce" aria-pressed={la} onClick={() => maj((_, p) => basculerPresence(p, pj.id))}>{la ? 'Présent' : 'Absent'}</button>
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${pj.porteeTir ? 5 : 4}, minmax(0,1fr))`, gap: 8 }}>
-                {[['PV max', pj.pvMax], ['CA', pj.ca], ['Perc. passive', pj.perception], ['Niveau', pj.niveau], ...(pj.porteeTir ? [['Tir (m)', String(pj.porteeTir).replace('.', ',')]] : [])].map(([l, v]) => (
-                  <div key={l} className="tuile" style={{ textAlign: 'center' }}><div className="lab">{l}</div><div className="n" style={{ fontSize: 22, lineHeight: '28px' }}>{v}</div></div>
-                ))}
-              </div>
-              {pj.objectif && <div className="petit"><span className="lab">Objectif secondaire</span><br />{pj.objectif}</div>}
-              {pj.notes && <div className="petit doux">{pj.notes}</div>}
-              <div><button className="btn" onClick={() => setEdition({ ...pj, nomJoueur: j?.nom ?? '' })}>Modifier</button></div>
-            </article>
-          );
-        })}
-      </div>
-      <p className="petit doux" style={{ margin: 0 }}>Un joueur existe en dehors de la partie : il peut reprendre un nouveau personnage dans une autre aventure. Seuls les présents entrent en combat. Leurs PV et leur CA sont proposés au début de chaque combat, où tu peux les corriger.</p>
-    </main>
+      {abandon && (
+        <Fenetre titre="Abandonner la saisie ?" action="Abandonner" danger fermer={() => setAbandon(null)} valider={() => { afficher(abandon.suite); setAbandon(null); }}>
+          <p>Ce que tu as saisi dans cette fiche n’est pas enregistré.</p>
+        </Fenetre>
+      )}
+      {retrait && edition && (
+        <Fenetre titre={`Retirer ${edition.nom} ?`} action="Retirer de la partie" danger fermer={() => setRetrait(false)}
+          valider={() => { maj((_, p) => ({ ...p, personnages: p.personnages.filter((x) => x.id !== edition.id) })); setRetrait(false); afficher(null); }}>
+          <p>Sa fiche sera supprimée de cette partie, avec ses objectifs et ses notes. Le joueur, lui, reste connu de l’application.</p>
+        </Fenetre>
+      )}
+    </>
   );
 }

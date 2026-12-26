@@ -20,6 +20,8 @@ export interface Personnage {
   id: string;
   joueurId: string;
   nom: string;
+  /** Absente des anciennes fiches, où `classe` contenait « Guerrier nain ». */
+  race?: string;
   classe: string;
   pvMax: number;
   ca: number;

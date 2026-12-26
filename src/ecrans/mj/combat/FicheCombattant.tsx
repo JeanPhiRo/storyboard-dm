@@ -6,6 +6,7 @@ import { armeDe, attaquesDe, basculerEtat, ETATS, fixerInitiative, majCombattant
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat } from './communs';
+import { libelleIdentite } from '../../../services/personnages';
 
 function Mini({ l, children }: { l: string; children: React.ReactNode }) {
   return <div className="fiche-mini"><div className="lab">{l}</div><div className="n">{children}</div></div>;
@@ -31,7 +32,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
   const n = parseInt(montant, 10) || 0;
   const appliquer = (delta: number) => { majCombat((k) => modifierPv(k, c.id, delta)); setMontant(''); };
   const titre = { joue: 'À son tour', cible: 'Sa cible', vue: 'Pas à son tour' }[role];
-  const sousTitre = pj ? [pj.classe, `niveau ${pj.niveau}`].filter(Boolean).join(' · ')
+  const sousTitre = pj ? [libelleIdentite(pj), `niveau ${pj.niveau}`].filter(Boolean).join(' · ')
     : [c.nomPropre && c.nomPropre !== c.nom ? c.nom : '', ...(profil ? [profil.nom, `vitesse ${profil.vitesse}`] : [pnj?.titre])].filter(Boolean).join(' · ');
   return (
     <article className={`combat-fiche ${role}`} aria-label={`${titre} : ${c.nom}`}>
@@ -60,7 +61,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
         <div key={t.nom} className="petit"><strong>{t.nom}</strong> {t.etiquette && <span className="pastille fiche-etiquette">{t.etiquette}</span>}{t.texte}</div>
       ))}
       {profil && <div className="combat-carac" title={profil.details || undefined}>{profil.carac.map((v, i) => <span key={CARAC[i]}>{CARAC[i]} <strong>{signe(mod(v))}</strong></span>)}{perception && <span>Perception <strong>{perception}</strong></span>}</div>}
-      {pj?.objectif && <div className="petit"><span className="lab">Objectif secondaire</span><br />{pj.objectif}</div>}
+      {pj?.objectif && <div className="petit texte-libre"><span className="lab">Objectifs secondaires</span><br />{pj.objectif}</div>}
       {pj?.notes && <div className="petit"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
       </div>}
       <form className="combat-actions" onSubmit={(e) => { e.preventDefault(); if (n > 0) appliquer(-n); }}>
