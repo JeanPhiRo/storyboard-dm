@@ -97,7 +97,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache && !dansLeNoir(c))
           .map((c) => {
             const m = apparenceDe(av, c), arme = armeDe(av, c)?.nom;
-            return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };
+            return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.imageJoueurs ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };
           })
           .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }
