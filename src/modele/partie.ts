@@ -125,7 +125,9 @@ export interface Partie {
   scenes: Record<string, { statut: StatutScene; revelee: boolean; terminee?: boolean }>;
   /** Où les combats terminés ont laissé les objets de la carte, par scène. */
   decors?: Record<string, Record<string, PoseDecor>>;
-  pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string }>;
+  // connu : les joueurs savent qui il est, son nom remplace son code en combat.
+  // initial : statut de départ du pack déjà appliqué (voir reprendreStatutsPnj).
+  pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj }>;
   quetes: Record<string, StatutQuete>;
   evenements: Record<string, number>;
   journal: Entree[];

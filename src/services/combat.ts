@@ -64,9 +64,10 @@ function codeSuivant(liste: Combattant[], initiale: string): string {
   return `${initiale}${Math.max(0, ...numeros) + 1}`;
 }
 
-/** Les joueurs connaissent-ils ce PNJ ? */
+/** Les joueurs connaissent-ils ce PNJ ? Un PNJ hostile dès le départ de l'aventure ne l'est pas encore. */
 function rencontre(p: Partie, pnjId: string | undefined): boolean {
-  return !!pnjId && (p.pnj[pnjId]?.statut ?? 'inconnu') !== 'inconnu';
+  const e = pnjId ? p.pnj[pnjId] : undefined;
+  return !!e && (!!e.connu || (e.statut !== 'inconnu' && !(e.statut === 'hostile' && e.initial === 'hostile')));
 }
 
 /** Le code ne dévoile rien aux joueurs ; un PNJ déjà rencontré garde son nom. */
@@ -81,11 +82,13 @@ export function libelle(c: Combattant): string {
   return c.nomPropre && c.nomPropre !== c.nom ? `${c.nom} (${c.nomPropre})` : c.nom;
 }
 
-/** Les joueurs découvrent qui est ce PNJ : son nom remplace son code, et il est noté comme rencontré. */
+/** Les joueurs découvrent qui est ce PNJ : son nom remplace son code. « Inconnu » devient « Rencontré », un autre statut reste. */
 export function reconnaitre(p: Partie, id: string): Partie {
   const x = p.combat?.combattants.find((c) => c.id === id);
   if (!p.combat || !x?.pnj || !x.nomPropre) return p;
-  const r = rencontre(p, x.pnj) ? p : changerStatutPnj(p, x.pnj, 'rencontre');
+  const statut = p.pnj[x.pnj]?.statut ?? 'inconnu';
+  const r = changerStatutPnj(p, x.pnj, statut === 'inconnu' ? 'rencontre' : statut);
+  r.pnj[x.pnj].connu = true;
   return { ...r, combat: majCombattant(p.combat, id, { nom: x.nomPropre, court: initiales(x.nomPropre) }) };
 }
 

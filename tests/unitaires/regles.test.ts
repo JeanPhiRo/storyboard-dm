@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { allerEtape, annulerEvenement, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
+import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
 import { annulerPreparation, apparenceDe, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
@@ -300,6 +300,31 @@ describe('écran des joueurs', () => {
     expect(x().ca).toBe(17);
     c = changerArme(avA, fixerCa(avA, c, 'x', 15), 'x', 'Arc court');
     expect(x().ca).toBe(13);
+  });
+});
+
+describe('PNJ hostile dès le départ', () => {
+  const chef = { ...av.pnj[0], id: 'pnj-chef', nom: 'Grand Chef', statutInitial: 'hostile' as const };
+  const m = av.monstres[0];
+  const avH = { ...av, pnj: [...av.pnj, chef], scenes: av.scenes.map((s) => (s.id === 's2' ? { ...s, creatures: [{ monstre: m.id, nombre: 1, pnj: chef.id }] } : s)) };
+  it('garde son code en combat jusqu’à ce que les joueurs le reconnaissent, puis son nom, sans cesser d’être hostile', () => {
+    const p = { ...avecGroupe(), pnj: creerPartie(avH, 'x').pnj };
+    const c = preparerCombat(avH, p, 's2', () => 10);
+    const x = c.combattants.find((k) => k.pnj === chef.id)!;
+    expect(x.nom).not.toBe('Grand Chef');
+    const r = reconnaitre({ ...p, combat: c }, x.id);
+    expect(r.pnj[chef.id].statut).toBe('hostile');
+    expect(p.pnj[chef.id].connu).toBeUndefined();
+    expect(preparerCombat(avH, r, 's2', () => 10).combattants.find((k) => k.pnj === chef.id)!.nom).toBe('Grand Chef');
+  });
+  it('passe à Hostile une seule fois dans une partie commencée, sans écraser le choix du MJ', () => {
+    const avec = (statut: 'inconnu' | 'mort'): Partie => ({ ...avecGroupe(), pnj: { [chef.id]: { statut, infos: {}, notes: 'n' } } });
+    const r = reprendreStatutsPnj(avH, avec('inconnu'));
+    expect(r.pnj[chef.id]).toMatchObject({ statut: 'hostile', notes: 'n' });
+    expect(reprendreStatutsPnj(avH, r)).toBe(r);
+    const remis = { ...r, pnj: { [chef.id]: { ...r.pnj[chef.id], statut: 'inconnu' as const } } };
+    expect(reprendreStatutsPnj(avH, remis)).toBe(remis);
+    expect(reprendreStatutsPnj(avH, avec('mort')).pnj[chef.id].statut).toBe('mort');
   });
 });
 

@@ -20,7 +20,7 @@ export function nouvelId(prefixe: string): string {
 
 export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()): Partie {
   const pnj: Partie['pnj'] = {};
-  av.pnj.forEach((p) => { pnj[p.id] = { statut: p.statutInitial, infos: {}, notes: '' }; });
+  av.pnj.forEach((p) => { pnj[p.id] = { statut: p.statutInitial, infos: {}, notes: '', initial: p.statutInitial }; });
   const quetes: Partie['quetes'] = {};
   av.quetes.forEach((q) => { quetes[q.id] = q.statutInitial; });
   const scenes: Partie['scenes'] = {};
@@ -190,6 +190,16 @@ export function carteDejaAffichee(av: Aventure, p: Partie, sceneId: string): boo
 export function reprendreZones(p: Partie): Partie {
   if (p.zonesParBouton) return p;
   return { ...p, zonesParBouton: true, scenes: Object.fromEntries(Object.entries(p.scenes).map(([id, e]) => [id, { ...e, revelee: estRevelee(p, id) }])) };
+}
+
+/** Le statut de départ d'un PNJ a changé dans le pack : une partie commencée le reçoit une fois, si le MJ n'a pas touché au statut. */
+export function reprendreStatutsPnj(av: Aventure, p: Partie): Partie {
+  const changes = av.pnj.flatMap((x) => {
+    const e = p.pnj[x.id];
+    if (!e || e.initial === x.statutInitial) return [];
+    return [[x.id, { ...e, initial: x.statutInitial, statut: e.statut === (e.initial ?? 'inconnu') ? x.statutInitial : e.statut }] as const];
+  });
+  return changes.length ? { ...p, pnj: { ...p.pnj, ...Object.fromEntries(changes) } } : p;
 }
 
 /** Scène « en cours » de la partie, s'il y en a une. */
