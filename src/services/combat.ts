@@ -34,25 +34,26 @@ export function dansZone([x, y]: Point, zone: Point[]): boolean {
 /** Une position du pack est prise telle quelle, sauf si un personnage s'y trouve déjà ; une position calculée va sur la case libre la plus proche dans la zone. */
 function placeur(zone: Point[] | undefined, pas: number, occupees: Point[] = []) {
   const cases: Point[] = [];
-  const occupee = (c: Point) => occupees.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < pas / 2);
+  // Par distance : la même case, écrite dans le pack ou calculée ici, diffère d'un arrondi.
+  const prises: Point[] = [...occupees];
+  const occupee = (c: Point) => prises.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < pas / 2);
   if (zone && zone.length > 2) {
     const xs = zone.map((q) => q[0]), ys = zone.map((q) => q[1]);
     for (let i = Math.floor(Math.min(...xs) / pas); i <= Math.max(...xs) / pas; i++) {
       for (let j = Math.floor(Math.min(...ys) / pas); j <= Math.max(...ys) / pas; j++) {
         const c: Point = [(i + 0.5) * pas, (j + 0.5) * pas];
-        if (dansZone(c, zone) && !occupee(c)) cases.push(c);
+        if (dansZone(c, zone)) cases.push(c);
       }
     }
   }
-  const prises = new Set<string>();
   return (voulue: Point, duPack: boolean): { x: number; y: number } => {
     let choix = voulue;
     if (!duPack || occupee(voulue)) {
       const d = (c: Point) => Math.hypot(c[0] - voulue[0], c[1] - voulue[1]);
-      const libres = cases.filter((c) => !prises.has(c.join()));
+      const libres = cases.filter((c) => !occupee(c));
       if (libres.length > 0) choix = libres.reduce((a, b) => (d(b) < d(a) ? b : a));
     }
-    prises.add(choix.join());
+    prises.push(choix);
     return { x: choix[0], y: choix[1] };
   };
 }
