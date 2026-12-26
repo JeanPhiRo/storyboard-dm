@@ -1,5 +1,5 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
-import type { Aventure, Monstre, Point } from '../modele/pack';
+import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
@@ -485,6 +485,26 @@ export function creaturesDe(av: Aventure, p: Partie, sceneId: string): GroupeCre
     if (memes.length === 0) return [];
     const note = prevues.filter((c) => c.monstre === monstre && c.note).map((c) => c.note).join(' ');
     return [{ monstre, nombre: memes.length, tues: memes.filter((x) => x.pv === 0).length, note: note || undefined }];
+  });
+}
+
+export interface Chasse { scene: Scene; prevus: number; tues: number; note?: string;
+  /** Combat terminé avant que l'app garde ses pions : on ne sait plus qui y est mort. */
+  perdu?: boolean }
+
+/** Où se trouve un type de créature et combien y sont mortes. Les PNJ qui en ont le profil comptent aussi (Klarg est un gobelours). */
+export function chasseDe(av: Aventure, p: Partie, monstre: string): Chasse[] {
+  return av.scenes.flatMap((scene) => {
+    const groupes = scene.creatures.filter((c) => c.monstre === monstre);
+    const note = groupes.map((c) => c.note).filter(Boolean).join(', ') || undefined;
+    const combat = p.combat?.scene === scene.id ? p.combat : p.bilans?.[scene.id]?.plateau;
+    if (combat) {
+      const memes = combat.combattants.filter((x) => x.camp === 'monstre' && profilDe(av, x)?.id === monstre);
+      return memes.length ? [{ scene, prevus: memes.length, tues: memes.filter((x) => x.pv === 0).length, note }] : [];
+    }
+    const pnj = scene.pnj.filter((id) => av.pnj.some((x) => x.id === id && x.profil === monstre && x.pv !== undefined)).length;
+    const prevus = groupes.reduce((n, c) => n + c.nombre, 0) + pnj;
+    return prevus ? [{ scene, prevus, tues: 0, note, ...(bilanDe(p, scene.id) ? { perdu: true } : {}) }] : [];
   });
 }
 

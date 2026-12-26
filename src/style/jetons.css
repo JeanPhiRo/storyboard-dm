@@ -125,19 +125,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 @keyframes onde-pointeur { from { transform: scale(0.5); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
 
 /* Fiche d'une créature (bestiaire, et version réduite en combat) */
-.fiche-tete { flex-shrink: 0; container-type: inline-size; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-20); overflow: hidden; }
-/* Colonne assez large pour que l'illustration tienne en entier sur la hauteur ; empilée si la place manque. */
-.fiche-tete.avec-image .fiche-presentation { display: grid; grid-template-columns: 320px minmax(0, 1fr); }
-.fiche-image { position: relative; min-height: 340px; }
-@container (max-width: 620px) { .fiche-tete.avec-image .fiche-presentation { grid-template-columns: minmax(0, 1fr); } }
-.fiche-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.fiche-image.detouree, .fiche-portrait { background: radial-gradient(circle at 50% 45%, #a8483c 0, #6e2a26 42%, #331a1c 78%, var(--surface) 100%); }
-.fiche-image.detouree img { object-fit: contain; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45)); }
-.fiche-texte { padding: 20px 24px; display: flex; flex-direction: column; gap: 12px; }
-.fiche-texte h1.t { margin: 0 0 4px; font-size: 38px; line-height: 42px; }
-.fiche-texte .md p + p { color: var(--encre-douce); }
-.fiche-chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 10px; padding: 14px 20px; border-top: 1px solid var(--bordure); }
-.fiche-chiffres .n, .fiche-chiffres .t { font-size: 30px; line-height: 36px; color: var(--or); }
+.fiche-portrait { background: radial-gradient(circle at 50% 45%, #a8483c 0, #6e2a26 42%, #331a1c 78%, var(--surface) 100%); }
 .fiche-rang { display: grid; grid-template-columns: 130px minmax(0, 1fr); align-items: center; gap: 14px; padding: 10px 14px; background: var(--creux); border-radius: var(--r-12); }
 .fiche-rang.attaque { grid-template-columns: 130px 86px minmax(0, 1fr) 110px; }
 .fiche-nom { font-family: var(--titre); font-size: 18px; }
@@ -153,9 +141,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .fiche-competences > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; }
 .fiche-competences dt { color: var(--encre-douce); }
 .fiche-competences dd { margin: 0; font-weight: 600; }
-.fiche-lieu { display: inline-flex; align-items: center; gap: 8px; font-weight: 400; }
-.fiche-lieu strong { color: var(--or); }
-.fiche-lieu:hover { border-color: var(--or); }
 .fiche-plus { display: block; }
 .fiche-plus summary { cursor: pointer; font-size: 18px; }
 .fiche-plus .md { margin-top: 12px; }
@@ -563,6 +548,35 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-quete .puce { flex-shrink: 0; min-height: 26px; padding: 0 10px; }
 .pnj-colonne .fiche-liste { gap: 3px; }
 @media (max-width: 1100px) { .pnj-corps, .pnj-corps.sans-infos { grid-template-columns: minmax(0, 1fr); } }
+
+/* Bestiaire : même liste et mêmes colonnes que les PNJ */
+.principal.bete-fiche { padding: 14px 24px 16px; gap: 12px; }
+.bete-tete { display: flex; gap: 20px; flex-shrink: 0; }
+.bete-image { flex: 0 0 178px; height: 230px; padding: 7px; border-radius: var(--r-14); background: radial-gradient(circle at 50% 45%, #a8483c 0, #6e2a26 60%, #4a1f20 100%); }
+.bete-image img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+.bete-presentation { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.bete-presentation h1.t { margin: 0; }
+.bete-chiffres { margin: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--bordure); border-radius: var(--r-14); background: var(--surface); }
+.bete-chiffres > div { padding: 10px 16px; }
+.bete-chiffres > div + div { border-left: 1px solid var(--bordure); }
+.bete-chiffres dt { font-size: 13px; color: var(--encre-douce); }
+.bete-chiffres dd { margin: 0; }
+.bete-chiffres .n, .bete-chiffres .t { font-size: 28px; line-height: 34px; color: var(--or); }
+.bete-corps { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.bete-corps .fiche-rang { grid-template-columns: 112px minmax(0, 1fr); padding: 8px 12px; }
+.bete-corps .fiche-rang.attaque { grid-template-columns: 112px 86px minmax(0, 1fr) 92px; }
+.bete-corps .fiche-competences > div { grid-template-columns: minmax(0, 1fr) auto; }
+.bete-tues { color: var(--danger); font-weight: 600; }
+.chasse-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.chasse-lieux { display: flex; flex-direction: column; margin: 0 -8px; }
+.chasse-lieu { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 14px; }
+.chasse-lieu:hover { background: var(--creux); }
+.chasse-lieu strong { min-width: 26px; text-align: right; font-variant-numeric: tabular-nums; }
+.chasse-nom { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chasse-points { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px; max-width: 96px; }
+.chasse-points i { width: 8px; height: 8px; border-radius: 50%; border: 1px solid var(--bordure-ctrl); }
+.chasse-points i.mort { background: var(--danger); border-color: var(--danger); }
+@media (max-width: 1100px) { .bete-corps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Musiques et illustrations : un rang par étape, et la bibliothèque des morceaux à droite. */
 .principal.ambiances { padding: 14px 20px 16px 24px; gap: 12px; }
