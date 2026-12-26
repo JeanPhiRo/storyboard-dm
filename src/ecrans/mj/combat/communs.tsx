@@ -12,13 +12,18 @@ import { usePointeurCarte } from './usePointeurCarte';
 import { graduations } from '../../../services/cases';
 import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
 import type { Point } from '../../../modele/pack';
-import type { Combat, Combattant } from '../../../modele/partie';
+import type { BilanCombat, Combat, Combattant } from '../../../modele/partie';
 
 export const COULEUR = { pj: 'var(--soin)', monstre: 'var(--danger)', pnj: 'var(--alerte)' };
 
 /** Modifie le combat en cours. */
 export function majCombat(f: (c: Combat) => Combat) {
   useMagasin.getState().maj((_, p) => (p.combat ? { ...p, combat: f(p.combat) } : p));
+}
+
+/** « 3 monstres tués · 150 PX remportés » */
+export function resumeBilan({ tues, px }: BilanCombat): string {
+  return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, `${px} PX remportés`].filter(Boolean).join(' · ');
 }
 
 export const chiffres = (s: string) => s.replace(/\D/g, '').slice(0, 3);

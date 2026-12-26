@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { annulerEvenement, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -410,11 +410,22 @@ describe('après le combat', () => {
     expect(v.pions.some((x) => x.ko)).toBe(true);
     expect(v.ennemis ?? []).toHaveLength(0);
   });
+  it('garde un bilan et ne se prépare plus, même une fois le plateau vidé', () => {
+    const { p } = fini();
+    expect(bilanDe(p, 's2')).toMatchObject({ tues: 1, monstres: 3 });
+    expect(bilanDe(p, 's2')!.px).toBe(p.pxGroupe);
+    const vide = viderPlateau(p);
+    expect(ouvrirPreparation(av, vide, 's2')).toBe(vide);
+    // Combat terminé avant les bilans : reconnu à ses PX.
+    expect(bilanDe({ ...vide, bilans: undefined, pxGroupeDonnes: undefined, pxDonnes: { 'combat:s2': 30 } }, 's2')).toEqual({ parPj: 30, px: 60 });
+    expect(bilanDe(avecGroupe(), 's2')).toBeUndefined();
+  });
   it('les retire au combat suivant, ou quand le MJ vide le plateau', () => {
     const { p } = fini();
     expect(viderPlateau(p).combat).toBeNull();
-    expect(ouvrirPreparation(av, p, 's2').combat).toMatchObject({ preparation: true });
-    expect(ouvrirPreparation(av, p, 's2').combat?.termine).toBeUndefined();
+    const autre = { ...av, scenes: [...av.scenes, { ...av.scenes.find((s) => s.id === 's2')!, id: 's9' }] };
+    expect(ouvrirPreparation(autre, p, 's9').combat).toMatchObject({ scene: 's9', preparation: true });
+    expect(ouvrirPreparation(autre, p, 's9').combat?.termine).toBeUndefined();
   });
 });
 

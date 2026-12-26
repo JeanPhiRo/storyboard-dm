@@ -5,7 +5,8 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import {
   ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, realiserEvenement, 
 } from '../../../services/partie';
-import { ouvrirPreparation } from '../../../services/combat';
+import { bilanDe, ouvrirPreparation } from '../../../services/combat';
+import { resumeBilan } from '../combat/communs';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
@@ -29,6 +30,7 @@ export function EcranScene() {
   const totalPx = scene.creatures.reduce((s, c) => s + c.nombre * (aventure.monstres.find((m) => m.id === c.monstre)?.px ?? 0), 0);
   const nbPj = Math.max(1, partie.seances[partie.seances.length - 1].presents.length || partie.personnages.length);
 
+  const bilan = bilanDe(partie, scene.id);
   const lancerCombat = () => {
     maj((av, p) => ouvrirPreparation(av, p, scene.id));
     aller('combat');
@@ -126,8 +128,9 @@ export function EcranScene() {
               <h2 className="t" style={{ flex: 1 }}>Créatures</h2>
               {partie.combat && !partie.combat.termine
                 ? <button className="btn petit or" onClick={() => aller('combat')}>Reprendre le combat</button>
-                : <button className="btn petit or" onClick={lancerCombat}>Préparer le combat</button>}
+                : !bilan && <button className="btn petit or" onClick={lancerCombat}>Préparer le combat</button>}
             </div>
+            {bilan && <div className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilan)}</span></div>}
             {scene.creatures.map((c, i) => {
               const m = aventure.monstres.find((x) => x.id === c.monstre);
               return (
