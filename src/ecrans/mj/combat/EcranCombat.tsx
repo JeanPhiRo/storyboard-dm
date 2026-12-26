@@ -1,13 +1,13 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, armeDe, effetCache, libelle, preparerCombat, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
+import { adversaires, armeDe, libelle, preparerCombat, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
+import { effetSurJet } from '../../../services/tir';
 import { passerEnCours, revelerScene } from '../../../services/partie';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
-import { BoutonMusique } from './BoutonMusique';
 import { BoutonMontrerTout, ChoixCible, FenetreAjout, majCombat, Plateau } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
@@ -50,7 +50,8 @@ function Duel({ actif, cible, combat }: { actif: Combattant; cible?: Combattant;
   const adverse = !!cible && adversaires(actif, cible);
   const arme = armeDe(aventure, actif);
   const seuil = adverse && arme ? seuilPourToucher(arme.toucher, cible.ca) : undefined;
-  const effet = adverse && effetCache(actif, cible);
+  const carte = aventure.cartes.find((k) => k.id === aventure.scenes.find((s) => s.id === combat.scene)?.carte);
+  const effet = adverse && effetSurJet(aventure, combat, actif, cible, carte);
   return (
     <div className="combat-duel">
       <span className="doux">{!cible ? 'Sans cible' : adverse ? 'Attaque' : 'Aide'}</span>
@@ -101,7 +102,6 @@ export function EcranCombat() {
     <main className="principal combat">
       <div className="combat-tete">
         <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
-        <BoutonMusique sceneId={combat.scene} />
         <BoutonMontrerTout combat={combat} />
         <button className="btn" title="Revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('ajout')}>+ Ajouter</button>

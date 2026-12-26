@@ -1,4 +1,4 @@
-// Démarre ou arrête la musique de combat de la scène. Sans musique prévue, propose d'en choisir une.
+// Barre d'icônes du combat : démarre ou arrête la musique de combat de la scène. Sans musique prévue, propose d'en choisir une.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { jouerMusique, useLecteur, useMusiques } from '../../../etat/musiques';
@@ -16,9 +16,11 @@ export function BoutonMusique({ sceneId }: { sceneId: string }) {
     : joue ? `Arrêter « ${morceau.titre} »` : `Démarrer « ${morceau.titre} »`;
   return (
     <>
-      <button type="button" className={`btn combat-musique ${joue ? 'contour-or' : ''}`} aria-pressed={joue} aria-label={titre} title={titre}
+      <button type="button" className={`barre-icone combat-musique ${joue ? 'joue' : ''}`} aria-pressed={joue} aria-label={titre} title={titre}
         onClick={() => { if (!morceau) setChoix(true); else if (joue) void audio.pause(); else jouerMusique(morceau.id); }}>
-        <span aria-hidden="true">{joue ? '■' : '▶'}</span><span className="note" aria-hidden="true">♪</span><span className="mot">{joue ? 'Arrêter' : 'Musique'}</span>
+        <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+          <circle cx="13" cy="13" r="11.5" />{joue ? <rect x="9" y="9" width="8" height="8" rx="1" fill="currentColor" stroke="none" /> : <path d="M10.5 8v10l8-5z" fill="currentColor" stroke="none" />}
+        </svg>
       </button>
       {choix && <ChoixMusique sceneId={sceneId} fermer={() => setChoix(false)} />}
     </>

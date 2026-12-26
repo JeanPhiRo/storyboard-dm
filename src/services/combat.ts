@@ -288,7 +288,7 @@ export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1
   return remplacerListe(c, trier([...c.combattants, x]));
 }
 
-export interface AttaqueCombat { nom: string; toucher: string; degats: string; detail: string; portee: string }
+export interface AttaqueCombat { nom: string; toucher: string; degats: string; detail: string; genre: string; portee: string }
 
 /** Profil de créature d'un combattant : le sien, ou celui de son PNJ. */
 export function profilDe(av: Aventure, c: Combattant): Monstre | undefined {
@@ -298,7 +298,7 @@ export function profilDe(av: Aventure, c: Combattant): Monstre | undefined {
 
 /** Attaques d'une créature. Les joueurs gèrent les leurs : l'app n'en sait rien. */
 export function attaquesDe(av: Aventure, c: Combattant): AttaqueCombat[] {
-  return (profilDe(av, c)?.actions ?? []).flatMap((a) => (a.attaque ? [{ nom: a.nom, toucher: a.attaque.toucher, degats: a.attaque.degats, detail: a.attaque.detail, portee: a.attaque.portee }] : []));
+  return (profilDe(av, c)?.actions ?? []).flatMap((a) => (a.attaque ? [{ nom: a.nom, toucher: a.attaque.toucher, degats: a.attaque.degats, detail: a.attaque.detail, genre: a.attaque.genre ?? '', portee: a.attaque.portee }] : []));
 }
 
 export function armeDe(av: Aventure, c: Combattant): AttaqueCombat | undefined {
