@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { allerEtape, annulerEvenement, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { annulerPreparation, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { annulerPreparation, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -431,6 +431,20 @@ describe('après le combat', () => {
     // Combat terminé avant les bilans : reconnu à ses PX.
     expect(bilanDe({ ...vide, bilans: undefined, pxGroupeDonnes: undefined, pxDonnes: { 'combat:s2': 30 } }, 's2')).toEqual({ parPj: 30, px: 60 });
     expect(bilanDe(avecGroupe(), 's2')).toBeUndefined();
+  });
+  it('la liste des créatures suit les renforts et les morts, plateau vidé ou non', () => {
+    const { p } = fini();
+    const m = av.scenes.find((x) => x.id === 's2')!.creatures[0].monstre;
+    const compte = (q: Partie) => creaturesDe(av, q, 's2').filter((x) => x.monstre === m).map((x) => [x.nombre, x.tues]);
+    const [[n, tues]] = compte(p);
+    expect(compte(avecGroupe())).toEqual([[n, 0]]);
+    expect(tues).toBe(1);
+    const vide = viderPlateau(av, p);
+    expect(compte(vide)).toEqual([[n, 1]]);
+    const r = ouvrirRenforts(av, vide, 's2');
+    const plus = { ...r, combat: ajouterCreature(r.combat!, av.monstres.find((x) => x.id === m)!, 'n1') };
+    expect(compte(plus)).toEqual([[n + 1, 1]]);
+    expect(compte(annulerPreparation(av, plus))).toEqual([[n, 1]]);
   });
   it('les retire au combat suivant, ou quand le MJ vide le plateau', () => {
     const { p } = fini();

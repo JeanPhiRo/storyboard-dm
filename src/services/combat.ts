@@ -459,6 +459,25 @@ export function bilanDe(p: Partie, sceneId: string): BilanCombat | undefined {
   return p.bilans?.[sceneId] ?? (parPj ? { parPj, px: p.pxGroupeDonnes?.[cle] ?? parPj * Math.max(1, p.personnages.length) } : undefined);
 }
 
+export interface GroupeCreatures { monstre: string; nombre: number; tues: number; note?: string }
+
+/** Créatures d'une scène, par type : celles du combat en cours ou terminé, renforts et ajouts compris, sinon celles du pack. */
+export function creaturesDe(av: Aventure, p: Partie, sceneId: string): GroupeCreatures[] {
+  const prevues = av.scenes.find((s) => s.id === sceneId)?.creatures ?? [];
+  const combat = p.combat?.scene === sceneId ? p.combat : p.bilans?.[sceneId]?.plateau;
+  if (!combat) return prevues.map((c) => ({ monstre: c.monstre, nombre: c.nombre, tues: 0, note: c.note }));
+  // Les PNJ de la scène ont leur propre section : seuls les combattants tirés du bestiaire comptent ici.
+  const ids = av.monstres.map((m) => m.id);
+  const presents = combat.combattants.filter((x) => x.camp === 'monstre' && ids.includes(x.ref ?? ''));
+  // D'abord les types prévus, dans l'ordre du pack, puis les nouveaux venus.
+  return [...new Set([...prevues.map((c) => c.monstre), ...ids])].flatMap((monstre) => {
+    const memes = presents.filter((x) => x.ref === monstre);
+    if (memes.length === 0) return [];
+    const note = prevues.filter((c) => c.monstre === monstre && c.note).map((c) => c.note).join(' ');
+    return [{ monstre, nombre: memes.length, tues: memes.filter((x) => x.pv === 0).length, note: note || undefined }];
+  });
+}
+
 /** Retient la place du groupe sur la carte de cette scène. Les autres cartes gardent la leur. */
 export function garderPlaces(av: Aventure, p: Partie, sceneId: string, places: Record<string, { x: number; y: number }>): Partie {
   const carte = av.scenes.find((s) => s.id === sceneId)?.carte;
