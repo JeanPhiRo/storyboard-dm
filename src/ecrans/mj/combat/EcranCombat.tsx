@@ -2,13 +2,13 @@
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { adversaires, annulerPreparation, armeDe, bilanDe, libelle, ouvrirPreparation, ouvrirRenforts, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
-import { zonesVoisines } from '../../../services/partie';
+import { memeCarte } from '../../../services/partie';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
-import { ChoixCible, majCombat, Plateau, resumeBilan } from './communs';
+import { ChoixCible, majCombat, OuvrirPlateau, Plateau, resumeBilan } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
 import { JetAttaque } from './JetAttaque';
@@ -92,7 +92,6 @@ export function EcranCombat() {
 
   const scene = aventure.scenes.find((s) => s.id === combat.scene);
   const lieu = scene ? `${scene.groupe ? `${scene.groupe} · ` : ''}${scene.numero !== undefined ? `zone ${scene.numero}` : scene.titre}` : '';
-  const zones = zonesVoisines(aventure, combat.scene);
   // La musique de combat ne survit pas au combat. Si elle ne joue pas, on ne touche pas au son.
   const reprendreAmbiance = () => {
     const { ambiance, combat: morceau } = partie.musiques?.[combat.scene] ?? {};
@@ -101,7 +100,7 @@ export function EcranCombat() {
     if (ambiance) jouerMusique(ambiance); else void audio.pause();
   };
   if (combat.preparation) {
-    return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj(annulerPreparation); if (!combat.renforts) aller(zones.length > 0 && partie.plateau ? 'plateau' : 'storyboard'); }} />;
+    return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj(annulerPreparation); if (!combat.renforts) aller(memeCarte(aventure, combat.scene, partie.plateau?.scene) ? 'plateau' : 'storyboard'); }} />;
   }
 
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
@@ -111,8 +110,8 @@ export function EcranCombat() {
       <main className="principal combat">
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
-          {zones.some((s) => s.id === partie.sceneCourante) && <button className="btn" title="Déplacer le groupe et dévoiler les zones" onClick={() => aller('plateau')}>Continuer l’exploration</button>}
-          <button className="btn" title={zones.length > 0 ? 'Les pions des joueurs restent sur la carte' : 'Retirer les pions, chez toi et chez les joueurs'} onClick={() => maj((_, p) => viderPlateau(p))}>{zones.length > 0 ? 'Retirer les ennemis' : 'Vider le plateau'}</button>
+          <OuvrirPlateau scene={combat.scene} />
+          <button className="btn" title="Les pions des joueurs restent sur la carte" onClick={() => maj((_, p) => viderPlateau(p))}>Retirer les ennemis</button>
           <button className="btn" title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, combat.scene))}>Renforts</button>
           <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un autre combat</button>
         </div>
@@ -148,6 +147,7 @@ export function EcranCombat() {
         {/* Avant le texte : cliqué à chaque tour, il ne doit pas bouger avec la longueur du nom. */}
         <button className="btn or grand" title="Touche ²" aria-keyshortcuts="²" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
         <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
+        <OuvrirPlateau scene={combat.scene} />
         <button className="btn" title="Ajouter un combattant, revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('fin')}>Terminer le combat</button>
       </div>

@@ -164,15 +164,21 @@ export function allerEtape(av: Aventure, p: Partie, sceneId: string): Partie {
   return { ...passerEnCours(av, p, sceneId, { forcer: true, garderTerminee: true }), sceneCourante: sceneId };
 }
 
+/** Ces deux scènes se jouent-elles sur la même carte ? */
+export function memeCarte(av: Aventure, a: string | undefined, b: string | undefined): boolean {
+  const carte = (id: string | undefined) => av.scenes.find((s) => s.id === id)?.carte;
+  return !!carte(a) && av.cartes.some((c) => c.id === carte(a)) && carte(a) === carte(b);
+}
+
 /** Zones de la même carte que cette scène, elle comprise. Aucune si la scène n'est pas une zone. */
 export function zonesVoisines(av: Aventure, sceneId: string | undefined): Scene[] {
   const scene = av.scenes.find((s) => s.id === sceneId);
   return scene?.zone && scene.carte ? av.scenes.filter((s) => s.carte === scene.carte && s.zone) : [];
 }
 
-/** Les joueurs regardent-ils déjà la carte à zones de cette scène ? Elle reste alors affichée d'une zone à l'autre. */
+/** Les joueurs regardent-ils déjà la carte de cette scène ? Elle reste alors affichée, d'une zone à l'autre ou à l'arrivée d'un combat. */
 export function carteDejaAffichee(av: Aventure, p: Partie, sceneId: string): boolean {
-  return p.ecran.mode === 'carte' && zonesVoisines(av, sceneId).some((s) => s.id === (p.ecran.scene ?? p.sceneCourante));
+  return p.ecran.mode === 'carte' && memeCarte(av, sceneId, p.ecran.scene ?? p.sceneCourante);
 }
 
 /** Partie d'une version précédente : une étape commencée y était dévoilée d'office, elle le reste. */

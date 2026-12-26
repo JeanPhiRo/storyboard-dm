@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { allerEtape, annulerEvenement, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { annulerPreparation, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { annulerPreparation, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -597,9 +597,13 @@ describe("préparer un combat n'affiche pas le plateau aux joueurs", () => {
     expect(p.ecran).toEqual({ mode: 'carte', scene: id });
     expect(vueJoueurs(av, p).pions.every((x) => x.camp === 'pj')).toBe(true);
   });
-  it("remplace une carte sans zones déjà montrée par l'illustration", () => {
+  it("garde aussi une carte sans zones, mais remplace celle d'une autre étape", () => {
     const sans = { ...av, scenes: av.scenes.map((s) => ({ ...s, zone: undefined })) };
-    expect(ouvrirPreparation(sans, { ...avecGroupe(), ecran: { mode: 'carte', scene: id } }, id).ecran.mode).toBe('illustration');
+    const p = ouvrirPreparation(sans, { ...avecGroupe(), ecran: { mode: 'carte', scene: id } }, id);
+    expect(p.ecran.mode).toBe('carte');
+    expect(vueJoueurs(sans, p).pions.every((x) => x.camp === 'pj')).toBe(true);
+    const autre = { ...av, scenes: av.scenes.map((s) => (s.id === 's2' ? { ...s, zone: undefined, carte: undefined } : s)) };
+    expect(ouvrirPreparation(autre, { ...avecGroupe(), ecran: { mode: 'carte', scene: 's1' } }, 's2').ecran.mode).toBe('illustration');
   });
 });
 
@@ -647,6 +651,28 @@ describe('exploration du plateau', () => {
     p = ouvrirRenforts(av, deplacerPion(av, p, 's1', 'c-a', 30, 30), 's2');
     expect(place(p.combat, 'c-a')).toEqual([30, 30]);
     expect(place(annulerPreparation(av, p).combat, 'c-a')).toEqual([30, 30]);
+  });
+  it('ouvre le plateau en plein combat et y revient sans rien perdre', () => {
+    let p = ouvrirPreparation(av, depart(), 's2');
+    p = { ...p, combat: { ...tourSuivant(commencerCombat(p.combat!)), round: 3 }, sceneCourante: 's1' };
+    const ouvert = ouvrirPlateau(av, p, 's2');
+    expect(ouvert).toBe(p);
+    const bouge = deplacerPion(av, revelerScene(ouvert, 's2', true), 's1', 'c-a', 50, 50);
+    expect(bouge.combat).toMatchObject({ round: 3, actif: p.combat!.actif });
+    expect(bouge.combat!.combattants.map((x) => x.id)).toEqual(p.combat!.combattants.map((x) => x.id));
+    expect(place(bouge.combat, 'c-a')).toEqual([50, 50]);
+    expect(vueJoueurs(av, carte(bouge)).pions.every((x) => x.camp === 'pj')).toBe(true); // ennemis toujours cachés
+  });
+  it('sert aussi une carte sans zones, avec ses objets déplacés', () => {
+    const decor = { id: 'd', nom: 'Charrette', image: 'c.webp', position: [50, 50] as [number, number], largeur: 20, hauteur: 10, angle: 0 };
+    const sans = { ...av, scenes: av.scenes.map((s) => ({ ...s, zone: undefined, decors: [decor] })) };
+    let p = ouvrirPlateau(sans, allerEtape(sans, avecGroupe(), 's2'), 's2');
+    p = deplacerPion(sans, deplacerDecor(p, 's2', 'd', { x: 90, y: 90, angle: 15 }), 's2', 'c-a', 30, 30);
+    expect(p.ecran.mode).toBe('illustration'); // rien ne s'affiche tout seul
+    expect(vueJoueurs(sans, { ...p, ecran: { mode: 'carte', scene: 's2' } })).toMatchObject({ pions: [{ x: 30, y: 30 }, {}], decors: [{ x: 90, y: 90 }] });
+    p = ouvrirPreparation(sans, p, 's2');
+    expect(place(p.combat, 'c-a')).toEqual([30, 30]);
+    expect(decorsDe(sans, p, 's2')[0]).toMatchObject({ x: 90, y: 90, angle: 15 });
   });
   it('place un personnage arrivé en cours de route à côté des autres', () => {
     let p = depart();
