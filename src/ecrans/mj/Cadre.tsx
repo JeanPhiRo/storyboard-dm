@@ -89,7 +89,7 @@ export function Cadre() {
         <button className="btn petit" onClick={fermerPartie} title="Revenir à l’accueil (la partie est sauvegardée)">Accueil</button>
       </header>}
       <div className="corps">
-        {enCombat ? <BarreIcones pages={PAGES} page={page} ouvrir={ouvrir} accueil={fermerPartie} /> : <nav className="nav" aria-label="Navigation">
+        {enCombat && partie.combat ? <BarreIcones sceneId={partie.combat.scene} pages={PAGES} page={page} ouvrir={ouvrir} accueil={fermerPartie} /> : <nav className="nav" aria-label="Navigation">
           {PAGES.map(([id, libelle]) => (
             <button key={id} className="nav-lien" aria-current={page === id ? 'page' : undefined} onClick={() => ouvrir(id)}>
               {libelle}{id === 'combat' && partie.combat && <span className="pastille" style={{ color: 'var(--danger)' }}>en cours</span>}

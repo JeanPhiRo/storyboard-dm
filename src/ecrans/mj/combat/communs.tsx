@@ -6,6 +6,7 @@ import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
 import { adversaires, ajouterCreature, ajouterPersonnage, decorsDe, libelle, majCombattant, poserDecor } from '../../../services/combat';
+import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
 import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
 import type { Point } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
@@ -155,6 +156,11 @@ export function Plateau({ combat, actif, selection, choisir }: {
   if (!aventure || !carte || !depart) return null;
   const echelle = (vue ?? depart).echelle;
   const cadre = vue ? cadreDeVue(vue, [large, haut]) : auto;
+  // Le combattant sélectionné tire à distance : sa portée normale, et les ennemis qu'il vise sans désavantage.
+  const tireur = combat.combattants.find((c) => c.id === selection && c.pv > 0);
+  const tir = tireur && tirDe(aventure, tireur);
+  const proche = tireur && tir && geneur(combat, tireur, carte);
+  const nettes = tireur && tir ? ciblesNettes(combat, tireur, tir, carte) : [];
   const reposer = () => { prise.current = null; setEnMain(false); };
   // Un pion garde au moins 11 points de rayon à l'écran, pour que son code se lise.
   const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), 11 / echelle);
@@ -179,16 +185,24 @@ export function Plateau({ combat, actif, selection, choisir }: {
       title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte.`}>
       <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
-        pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection }))}
+        pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))}
+        portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
         deplacer={(id, x, y) => majCombat((c) => majCombattant(c, id, { x, y }))}
         choisirPion={(id) => { setChoisi(undefined); choisir?.(id); }}
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
         deplacerDecor={(id, x, y) => { setChoisi(id); majCombat((c) => poserDecor(c, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
         choisirDecor={(id) => setChoisi(id === choisi ? undefined : id)} />
-      <button type="button" className="btn plateau-joueurs" aria-pressed={affichee} title={affichee ? 'Cliquer pour la retirer : les joueurs reverront l’illustration' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
-        onClick={() => maj((av, p) => (affichee ? { ...p, ecran: ecranPour(av, p, 'illustration', combat.scene) }
-          : { ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
+      <div className="plateau-haut">
+        <button type="button" className="btn plateau-joueurs" aria-pressed={affichee} title={affichee ? 'Cliquer pour la retirer : les joueurs reverront l’illustration' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
+          onClick={() => maj((av, p) => (affichee ? { ...p, ecran: ecranPour(av, p, 'illustration', combat.scene) }
+            : { ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
+        {tireur && tir && (
+          <span className={`plateau-tir ${proche ? 'genee' : ''}`} title={`Selon la distance et le contact seulement : les murs et les abris ne sont pas pris en compte. Au-delà de ${tir.normale} m, désavantage ; au-delà de ${tir.longue} m, tir impossible.`}>
+            <strong>{tir.arme}</strong> {proche ? `désavantage : ${proche.nom} est au contact` : `sans désavantage jusqu’à ${String(tir.normale).replace('.', ',')} m`}
+          </span>
+        )}
+      </div>
       {vue && <button type="button" className="btn plateau-recentrer" title="Revenir au cadrage de départ" onClick={() => setVue(undefined)}>Recentrer</button>}
       {decor && (
         <div className="plateau-decor">

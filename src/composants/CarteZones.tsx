@@ -7,11 +7,17 @@ import type { VueJoueurs } from '../services/diffusion';
 import { dansZone } from '../services/combat';
 
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; }
-export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean; }
+export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean;
+  /** Ennemi que le tireur sélectionné peut viser sans désavantage. */
+  visable?: boolean; }
+
+/** Portée normale du tireur sélectionné. `genee` : un ennemi au contact donne un désavantage à tous ses tirs. */
+export interface PorteeDessin { x: number; y: number; r: number; genee: boolean }
 
 /** Objet posé sur la carte, sous les pions. Position = centre, angle en degrés dans le sens horaire. */
 export interface DecorPose { id: string; url?: string; x: number; y: number; largeur: number; hauteur: number; angle: number }
 
+const TIR = '#6FC3F7';
 const COULEUR: Record<Camp, string> = { pj: '#6FCF97', monstre: '#F2867E', pnj: '#F0B35A' };
 
 interface Props {
@@ -28,6 +34,7 @@ interface Props {
   deplacerDecor?: (id: string, x: number, y: number) => void;
   choisirDecor?: (id: string) => void;
   liens?: [string, string][];
+  portee?: PorteeDessin;
   rayonPion?: number;
   surZone?: (id: string) => void;
   deplacer?: (id: string, x: number, y: number) => void;
@@ -37,7 +44,7 @@ interface Props {
   cadre?: [number, number, number, number];
 }
 
-export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, choisirPion, style, label, cadre }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -142,6 +149,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           {d.id === decorChoisi && <rect x={-d.largeur / 2} y={-d.hauteur / 2} width={d.largeur} height={d.hauteur} rx={pas / 5} fill="none" stroke="#D4B26A" strokeWidth={2 * trait} strokeDasharray={`${5 * trait} ${4 * trait}`} />}
         </g>
       ))}
+      {portee && <circle cx={portee.x} cy={portee.y} r={portee.r} fill={portee.genee ? '#F0B35A' : TIR} fillOpacity="0.07" stroke={portee.genee ? '#F0B35A' : TIR} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeDasharray={portee.genee ? '9 7' : undefined} pointerEvents="none" />}
       {liens.map(([a, b]) => {
         const pa = pions.find((p) => p.id === a); const pb = pions.find((p) => p.id === b);
         if (!pa || !pb) return null;
@@ -153,6 +161,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           onPointerDown={(e) => { if (e.button !== 0) return; if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
           {p.actif && <circle r={r + 5 * trait} fill="none" stroke="#D4B26A" strokeWidth={3 * trait} />}
           {p.choisi && !p.actif && <circle r={r + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={1.8 * trait} />}
+          {p.visable && <circle r={r + 4.5 * trait} fill="none" stroke={TIR} strokeWidth={3 * trait} />}
           <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
           <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>
           {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}

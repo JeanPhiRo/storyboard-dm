@@ -5,7 +5,8 @@ import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, nive
 import { ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
-import type { Partie } from '../../src/modele/partie';
+import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
+import type { Combat, Combattant, Partie } from '../../src/modele/partie';
 
 const av = Aventure.parse(demo);
 const T = 1_000_000;
@@ -396,5 +397,40 @@ describe("retirer le plateau de l'écran des joueurs", () => {
     const p = { ...avecGroupe(), ecran: { mode: 'carte' as const, scene: av.scenes[0].id } };
     const e = ecranPour(av, p, 'illustration', av.scenes[0].id);
     expect(e).toMatchObject({ mode: 'illustration', scene: av.scenes[0].id });
+  });
+});
+
+describe('tir à distance', () => {
+  const carte = { taillecase: 25, caseMetres: 1.5 };
+  const arc = { nom: 'Arc court', texte: '', attaque: { toucher: '+4', degats: '5', detail: '', genre: 'À distance', portee: '24 / 96 m' } };
+  const epee = { nom: 'Épée', texte: '', attaque: { toucher: '+4', degats: '5', detail: '', genre: 'Corps à corps', portee: '1,50 m' } };
+  const avTir = { ...av, monstres: [{ ...av.monstres[0], id: 'tireur', actions: [epee, arc] }] };
+  const pion = (id: string, camp: Combattant['camp'], cases: number, plus: Partial<Combattant> = {}): Combattant =>
+    ({ id, nom: id, court: id, camp, ref: 'tireur', init: 1, pv: 5, pvMax: 5, ca: 12, etats: [], cache: false, x: cases * 25, y: 0, ...plus } as Combattant);
+  const T1 = pion('T1', 'monstre', 0, { arme: 'Arc court' });
+  const combat = (...l: Combattant[]) => ({ scene: 's', round: 1, actif: 0, combattants: l } as unknown as Combat);
+
+  it("ne concerne que l'arme à distance choisie", () => {
+    expect(tirDe(avTir, T1)).toEqual({ arme: 'Arc court', normale: 24, longue: 96 });
+    expect(tirDe(avTir, { ...T1, arme: 'Épée' })).toBeUndefined();
+  });
+  it('retient les ennemis debout dans la portée normale, 24 m étant 16 cases', () => {
+    const c = combat(T1, pion('pres', 'pj', 16), pion('loin', 'pj', 17), pion('ko', 'pj', 5, { pv: 0 }), pion('allie', 'monstre', 5));
+    expect(ciblesNettes(c, T1, tirDe(avTir, T1)!, carte)).toEqual(['pres']);
+    expect(effetSurJet(avTir, c, T1, c.combattants[1], carte)).toBeUndefined();
+    expect(effetSurJet(avTir, c, T1, c.combattants[2], carte)).toContain('Désavantage');
+    expect(effetSurJet(avTir, c, T1, pion('x', 'pj', 65), carte)).toContain('Hors de portée');
+  });
+  it('un ennemi au contact gêne tous les tirs, sauf caché ou incapable d’agir', () => {
+    const proche = pion('proche', 'pj', 1, { y: 25 });
+    const c = combat(T1, proche, pion('pres', 'pj', 10));
+    expect(ciblesNettes(c, T1, tirDe(avTir, T1)!, carte)).toEqual([]);
+    expect(effetSurJet(avTir, c, T1, c.combattants[2], carte)).toContain('contact');
+    expect(geneur(combat(T1, { ...proche, etats: ['Paralysé'] }), T1, carte)).toBeUndefined();
+    expect(geneur(c, { ...T1, cache: true }, carte)).toBeUndefined();
+  });
+  it('avantage du tireur caché et désavantage de la distance s’annulent', () => {
+    const c = combat({ ...T1, cache: true }, pion('loin', 'pj', 20));
+    expect(effetSurJet(avTir, c, c.combattants[0], c.combattants[1], carte)).toContain('Jet normal');
   });
 });
