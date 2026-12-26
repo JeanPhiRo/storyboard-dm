@@ -6,6 +6,7 @@ import { ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commence
 import { vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
+import { flecheVers } from '../../src/services/fleche';
 import { etendueDes, graduations, lettres } from '../../src/services/cases';
 import type { Combat, Combattant, Partie } from '../../src/modele/partie';
 
@@ -505,5 +506,29 @@ describe('repères des cases', () => {
   });
   it('espace les repères quand les cases sont trop petites', () => {
     expect(graduations(carte, undefined, [300, 200], 17).colonnes.map((c) => c.rang).slice(0, 3)).toEqual([0, 2, 4]);
+  });
+});
+
+describe('flèche vers la cible', () => {
+  const a = { x: 0, y: 0 }, b = { x: 100, y: 0 };
+  it('va du bord de l’attaquant au bord de la cible, sans couvrir son contour', () => {
+    const f = flecheVers(a, b, 10, 5, false)!;
+    expect(f.debut).toEqual([10, 0]);
+    expect(f.pointe[0]).toEqual([85, 0]);
+  });
+  it('sépare les deux sens quand ils se visent', () => {
+    const aller = flecheVers(a, b, 10, 5, true)!, retour = flecheVers(b, a, 10, 5, true)!;
+    expect(aller.pointe[0][1]).toBeCloseTo(4.2);
+    expect(retour.pointe[0][1]).toBeCloseTo(-4.2);
+    expect(aller.pointe[0][0]).toBeGreaterThan(retour.pointe[0][0]);
+  });
+  it('ne pose pas sa pointe sur un autre pion collé devant la cible', () => {
+    const f = flecheVers(a, b, 10, 5, false, [{ x: 79, y: 0 }])!;
+    expect(f.pointe[0][0]).toBeCloseTo(92.6);
+  });
+  it('touche la cible au contact, et disparaît si les pions sont superposés', () => {
+    const f = flecheVers(a, { x: 21, y: 0 }, 10, 5, false)!;
+    expect(f.pointe[0][0]).toBeCloseTo(13.6);
+    expect(flecheVers(a, { x: 2, y: 0 }, 10, 5, false)).toBeNull();
   });
 });
