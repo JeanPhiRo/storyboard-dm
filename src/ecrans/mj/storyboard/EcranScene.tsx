@@ -3,7 +3,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, realiserEvenement, 
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, repereVisible, realiserEvenement, 
 } from '../../../services/partie';
 import { bilanDe, ouvrirPreparation } from '../../../services/combat';
 import { resumeBilan } from '../combat/communs';
@@ -53,8 +53,10 @@ export function EcranScene() {
 
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (
           <div key={r.id} className="tuile petit" style={{ borderLeft: '3px solid var(--or)' }}>
-            Repère « {r.libelle} » sur la carte de la région : {estTerminee(partie, scene.id)
+            Repère « {r.libelle} » sur la carte de la région : {repereVisible(partie, r)
               ? <strong style={{ color: 'var(--soin)' }}>visible par les joueurs</strong>
+              : r.desEnCours
+              ? <>caché aux joueurs jusqu’à ce que l’étape soit <strong>en cours</strong>.</>
               : <>caché aux joueurs jusqu’à ce que l’étape soit <strong>terminée</strong> (fin du combat ou bouton « Terminée »).</>}
           </div>
         ))}

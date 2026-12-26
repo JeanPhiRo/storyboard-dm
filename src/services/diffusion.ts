@@ -3,7 +3,7 @@
 import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { estRevelee, estTerminee } from './partie';
+import { estRevelee, repereVisible } from './partie';
 import { armeDe, decorsDe, equipementDe, profilDe } from './combat';
 
 export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
@@ -58,9 +58,9 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     vue.image = av.carteRegion;
     // Numéro fixe = rang du repère dans le pack, pour qu'il ne change pas quand d'autres lieux se révèlent.
     vue.reperes = (av.reperesRegion ?? [])
-      .map(({ id, libelle, x, y, apres }, i) => ({ id, numero: i + 1, libelle, x, y, apres }))
-      .filter((r) => !r.apres || estTerminee(p, r.apres))
-      .map(({ apres: _apres, ...r }) => r);
+      .map((r, i) => ({ r, numero: i + 1 }))
+      .filter(({ r }) => repereVisible(p, r))
+      .map(({ r, numero }) => ({ id: r.id, numero, libelle: r.libelle, x: r.x, y: r.y }));
   }
   if (p.ecran.mode === 'carte') {
     const carte = av.cartes.find((c) => c.id === scene?.carte) ?? av.cartes.find((c) => c.usage === 'zones');

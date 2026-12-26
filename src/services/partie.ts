@@ -1,5 +1,5 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
-import type { Aventure, Effet, StatutPnj, StatutQuete } from '../modele/pack';
+import type { Aventure, Effet, RepereRegion, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type StatutScene, type TypeEntree } from '../modele/partie';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
@@ -118,6 +118,13 @@ export function changerStatutScene(p: Partie, sceneId: string, statut: StatutSce
 export function estTerminee(p: Partie, sceneId: string): boolean {
   const e = p.scenes[sceneId];
   return e?.statut === 'videe' || (e?.statut === 'en-cours' && !!e.terminee);
+}
+
+/** Repère de la carte de la région visible par les joueurs. */
+export function repereVisible(p: Partie, r: Pick<RepereRegion, 'apres' | 'desEnCours'>): boolean {
+  if (!r.apres) return true;
+  if (!r.desEnCours) return estTerminee(p, r.apres);
+  return (p.scenes[r.apres]?.statut ?? 'non-visitee') !== 'non-visitee';
 }
 
 /** Ordre des étapes : l'introduction, puis les scènes du pack. */
