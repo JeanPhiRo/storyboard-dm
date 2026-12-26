@@ -158,7 +158,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
   const cadre = vue ? cadreDeVue(vue, [large, haut]) : auto;
   // Le combattant sélectionné tire à distance : sa portée normale, et les ennemis qu'il vise sans désavantage.
   const tireur = combat.combattants.find((c) => c.id === selection && c.pv > 0);
-  const tir = tireur && tirDe(aventure, tireur);
+  const tir = tireur && tirDe(aventure, partie?.personnages ?? [], tireur);
   const proche = tireur && tir && geneur(combat, tireur, carte);
   const nettes = tireur && tir ? ciblesNettes(combat, tireur, tir, carte) : [];
   const reposer = () => { prise.current = null; setEnMain(false); };
@@ -198,7 +198,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
           onClick={() => maj((av, p) => (affichee ? { ...p, ecran: ecranPour(av, p, 'illustration', combat.scene) }
             : { ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
         {tireur && tir && (
-          <span className={`plateau-tir ${proche ? 'genee' : ''}`} title={`Selon la distance et le contact seulement : les murs et les abris ne sont pas pris en compte. Au-delà de ${tir.normale} m, désavantage ; au-delà de ${tir.longue} m, tir impossible.`}>
+          <span className={`plateau-tir ${proche ? 'genee' : ''}`} title={`Selon la distance et le contact seulement : les murs et les abris ne sont pas pris en compte. Au-delà de ${tir.normale} m, désavantage${tir.longue ? ` ; au-delà de ${tir.longue} m, tir impossible` : ''}.`}>
             <strong>{tir.arme}</strong> {proche ? `désavantage : ${proche.nom} est au contact` : `sans désavantage jusqu’à ${String(tir.normale).replace('.', ',')} m`}
           </span>
         )}
