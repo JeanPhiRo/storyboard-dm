@@ -6,7 +6,7 @@ import { ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commence
 import { vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
-import { graduations, lettres } from '../../src/services/cases';
+import { etendueDes, graduations, lettres } from '../../src/services/cases';
 import type { Combat, Combattant, Partie } from '../../src/modele/partie';
 
 const av = Aventure.parse(demo);
@@ -493,8 +493,15 @@ describe('repères des cases', () => {
     const g = graduations(carte, [100, 50, 200, 100], [800, 400], 10);
     expect(g.colonnes[0]).toEqual({ rang: 4, position: 50 });
     expect(g.lignes[0].rang).toBe(2);
-    expect(g.gauche).toBe(0);
-    expect(graduations(carte, undefined, [1000, 400], 10).gauche).toBe(200);
+    expect(g.bord).toEqual({ gauche: 0, droite: 800, haut: 0, bas: 400 });
+    expect(graduations(carte, undefined, [1000, 400], 10).bord).toEqual({ gauche: 200, droite: 800, haut: 0, bas: 400 });
+  });
+  it('ne gradue que la partie montrée, sans renommer les cases', () => {
+    const etendue = etendueDes([[110, 60], [190, 140]], carte);
+    expect(etendue).toEqual([100, 50, 200, 150]);
+    const g = graduations(carte, undefined, [600, 400], 10, etendue);
+    expect(g.colonnes.map((c) => c.rang)).toEqual([4, 5, 6, 7]);
+    expect(g.bord).toEqual({ gauche: 100, droite: 200, haut: 50, bas: 150 });
   });
   it('espace les repères quand les cases sont trop petites', () => {
     expect(graduations(carte, undefined, [300, 200], 17).colonnes.map((c) => c.rang).slice(0, 3)).toEqual([0, 2, 4]);

@@ -1,5 +1,5 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { ecranPour, estRevelee, revelerScene } from '../../../services/partie';
 import { useTaille } from '../../../composants/useTaille';
@@ -8,6 +8,7 @@ import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
 import { adversaires, ajouterCreature, ajouterPersonnage, decorsDe, libelle, majCombattant, poserDecor } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
+import { graduations } from '../../../services/cases';
 import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
 import type { Point } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
@@ -151,9 +152,11 @@ export function Plateau({ combat, actif, selection, choisir }: {
   // Un pion garde au moins 11 points de rayon à l'écran, pour que son code se lise.
   const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), 11 / echelle);
   const decor = decors.find((d) => d.id === choisi);
+  const { bord } = graduations(carte, cadre, [large, haut], 1);
+  const coins = { '--carte-gauche': `${bord.gauche}px`, '--carte-droite': `${large - bord.droite}px`, '--carte-haut': `${bord.haut}px`, '--carte-bas': `${haut - bord.bas}px` } as CSSProperties;
   const tourner = (de: number) => { if (decor) majCombat((c) => poserDecor(c, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
   return (
-    <section className={`combat-plateau ${enMain ? 'en-main' : ''}`}
+    <section className={`combat-plateau ${enMain ? 'en-main' : ''}`} style={coins}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (e.button !== 2) return;
