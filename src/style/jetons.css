@@ -522,14 +522,15 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-rang.mort { opacity: 0.55; }
 .pnj-rang .fiche-portrait, .pnj-initiales { flex: 0 0 42px; height: 42px; border-radius: 50%; }
 .pnj-initiales { display: grid; place-items: center; background: var(--creux); border: 1px solid var(--bordure-ctrl); font-family: var(--titre); font-size: 15px; }
+/* Même couleur de cadre que la fiche : rouge pour une créature, vert pour les autres */
+.pnj-rang .fiche-portrait, .pnj-rang .pnj-initiales { border: 2px solid #a8483c; }
+.pnj-rang.civil .fiche-portrait, .pnj-rang.civil .pnj-initiales { border-color: #5f8f52; }
 .pnj-rang-texte { min-width: 0; display: flex; flex-direction: column; }
 .pnj-rang-texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pnj-rang-texte strong { font-size: 14px; line-height: 20px; }
 .principal.pnj-fiche { padding: 14px 24px 10px; gap: 12px; }
 .pnj-tete { display: flex; gap: 20px; }
-.pnj-portrait { flex: 0 0 168px; height: 176px; border-radius: var(--r-14); overflow: hidden; background: radial-gradient(circle at 50% 45%, #8d9a6c 0, #56643f 42%, #2a3126 100%); }
-.pnj-portrait img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.pnj-portrait.sans-image { flex-basis: 96px; height: 96px; display: grid; place-items: center; background: var(--creux); border: 1px solid var(--bordure-ctrl); font-family: var(--titre); font-size: 34px; color: var(--encre-douce); }
+.pnj-portrait.sans-image { flex: 0 0 96px; height: 96px; border-radius: var(--r-14); display: grid; place-items: center; background: var(--creux); border: 2px solid #8f3d33; font-family: var(--titre); font-size: 34px; color: var(--encre-douce); }
 .pnj-presentation { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .pnj-nom { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .pnj-nom h1.t { margin: 0; }
@@ -553,6 +554,8 @@ button.entete-etape:hover { background: var(--creux); }
 .principal.bete-fiche { padding: 14px 24px 16px; gap: 12px; }
 .bete-tete { display: flex; gap: 20px; flex-shrink: 0; }
 .bete-image { flex: 0 0 178px; height: 230px; padding: 7px; border-radius: var(--r-14); background: radial-gradient(circle at 50% 45%, #a8483c 0, #6e2a26 60%, #4a1f20 100%); }
+.bete-image.civil { background: radial-gradient(circle at 50% 45%, #5f8f52 0, #355a30 60%, #233d22 100%); }
+.pnj-portrait.sans-image.civil { border-color: #5f8f52; }
 .bete-image img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 .bete-presentation { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .bete-presentation h1.t { margin: 0; }

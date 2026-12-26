@@ -25,12 +25,15 @@ function Vignette({ aventure, pnj }: { aventure: Aventure; pnj: Pnj }) {
   return m?.illustration ? <Portrait packId={aventure.id} m={m} /> : <span className="pnj-initiales">{initiales(pnj.nom)}</span>;
 }
 
+/** Cadre des portraits : rouge pour un PNJ qui a un profil de créature, vert pour les autres. Le statut n'y change rien. */
+const cadre = (pnj: Pnj) => (pnj.profil ? 'creature' : 'civil');
+
 /** Portrait de la fiche, toujours en entier. Sans portrait : l'image de la créature, sinon les initiales. */
 function GrandPortrait({ aventure, pnj }: { aventure: Aventure; pnj: Pnj }) {
   const profil = aventure.monstres.find((m) => m.id === pnj.profil);
   const url = useImage(aventure.id, pnj.portrait ?? pnj.illustration ?? profil?.illustration);
-  if (!url) return <div className="pnj-portrait sans-image">{initiales(pnj.nom)}</div>;
-  return <div className="pnj-portrait"><img src={url} alt={`Portrait de ${pnj.nom}`} /></div>;
+  if (!url) return <div className={`pnj-portrait sans-image ${cadre(pnj)}`}>{initiales(pnj.nom)}</div>;
+  return <div className={`bete-image pnj-portrait ${cadre(pnj)}`}><img src={url} alt={`Portrait de ${pnj.nom}`} /></div>;
 }
 
 export function EcranPnj() {
@@ -64,7 +67,7 @@ export function EcranPnj() {
               const st = partie.pnj[p.id]?.statut ?? p.statutInitial;
               const ou = scenesDe(p).map(lieu).join(', ');
               return (
-                <button key={p.id} className={`pnj-rang ${st === 'mort' ? 'mort' : ''}`} aria-current={p.id === pnj.id} onClick={() => aller('pnj', { pnj: p.id })}>
+                <button key={p.id} className={`pnj-rang ${cadre(p)} ${st === 'mort' ? 'mort' : ''}`} aria-current={p.id === pnj.id} onClick={() => aller('pnj', { pnj: p.id })}>
                   <Vignette aventure={aventure} pnj={p} />
                   <span className="pnj-rang-texte">
                     <strong>{p.nom}</strong>
