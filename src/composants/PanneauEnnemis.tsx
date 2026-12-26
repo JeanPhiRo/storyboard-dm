@@ -17,6 +17,7 @@ export function PanneauEnnemis({ ennemis, images }: { ennemis: EnnemiVu[]; image
                 <span className="ennemi-arme">{e.arme}</span>
                 <span className="ennemi-statut">{STATUT[e.statut]}</span>
               </div>
+              {e.armure && <div className="ennemi-armure">{e.armure}</div>}
               {e.etats.length > 0 && <div className="ennemi-etats">{e.etats.join(', ')}</div>}
             </div>
           </li>
