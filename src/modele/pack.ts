@@ -47,6 +47,8 @@ export const Scene = z.looseObject({
   section: z.string().optional(),
   numero: z.number().optional(),
   titre: z.string(),
+  /** Titre montré aux joueurs quand celui du MJ en dit trop (nom d'un ennemi). */
+  titreJoueurs: z.string().optional(),
   encadres: z.array(z.string()).default([]),
   notes: z.string().default(''),
   creatures: z.array(z.looseObject({
