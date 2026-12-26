@@ -5,6 +5,7 @@ import type { Carte, Point } from '../modele/pack';
 import type { Camp } from '../modele/partie';
 import type { VueJoueurs } from '../services/diffusion';
 import { ReperesCases } from './ReperesCases';
+import type { Etendue } from '../services/cases';
 import { dansZone } from '../services/combat';
 
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; }
@@ -43,8 +44,8 @@ interface Props {
   style?: React.CSSProperties;
   label: string;
   cadre?: [number, number, number, number];
-  /** Lettres et nombres autour de la carte. Le parent garde une marge en haut et à gauche. */
-  reperes?: { taille: [number, number]; grand?: boolean };
+  /** Lettres et nombres autour de la carte. Le parent garde une marge des quatre côtés. */
+  reperes?: { taille: [number, number]; grand?: boolean; etendue?: Etendue };
 }
 
 export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, choisirPion, style, label, cadre, reperes }: Props) {
@@ -82,7 +83,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
 
   return (
     <>
-    {reperes && <ReperesCases carte={carte} cadre={vue} taille={reperes.taille} grand={reperes.grand} />}
+    {reperes && <ReperesCases carte={carte} cadre={vue} taille={reperes.taille} grand={reperes.grand} etendue={reperes.etendue} />}
     <svg
       ref={svg}
       viewBox={vue ? vue.join(' ') : `0 0 ${carte.largeur} ${carte.hauteur}`}

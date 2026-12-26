@@ -250,21 +250,22 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .donner-tour { justify-self: start; height: 23px; padding: 0 9px; border: 1px solid var(--bordure-ctrl); border-radius: 999px; background: none; color: var(--encre-douce); font-size: 12px; }
 .donner-tour:hover, .donner-tour:focus-visible { border-color: var(--or); color: var(--or); }
 .plateau-recentrer, .plateau-joueurs { min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
-/* Marge pour les lettres et les nombres des cases */
-.plateau-carte { position: absolute; inset: 20px 0 0 20px; }
+/* Marge des quatre côtés pour les lettres et les nombres des cases */
+.plateau-carte { position: absolute; inset: 20px; }
 .reperes-cases { position: absolute; inset: 0; pointer-events: none; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--encre-douce); font-variant-numeric: tabular-nums; }
 .reperes-cases.grand { font-size: 17px; line-height: 22px; color: #EEEAE0; }
 .reperes-cases span { position: absolute; transform: translate(-50%, -50%); }
-.plateau-haut { position: absolute; top: 28px; left: 28px; right: 120px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
+/* Les boutons restent dans le coin de la carte, pour ne pas couvrir les repères */
+.plateau-haut { position: absolute; top: calc(28px + var(--carte-haut, 0px)); left: calc(28px + var(--carte-gauche, 0px)); right: calc(140px + var(--carte-droite, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; pointer-events: none; }
 .plateau-haut > * { pointer-events: auto; }
 .plateau-tir { padding: 5px 12px; border: 1px solid #6FC3F7; border-radius: var(--r-12); background: var(--surface); font-size: 13px; line-height: 20px; }
 .plateau-tir strong { color: #6FC3F7; }
 .plateau-tir.genee { border-color: var(--alerte); }
 .plateau-tir.genee strong { color: var(--alerte); }
-.plateau-recentrer { position: absolute; top: 28px; right: 8px; }
+.plateau-recentrer { position: absolute; top: calc(28px + var(--carte-haut, 0px)); right: calc(28px + var(--carte-droite, 0px)); }
 .combat-plateau.en-main, .combat-plateau.en-main * { cursor: grabbing !important; }
 .plateau-joueurs { border-color: var(--or); color: var(--or); }
-.plateau-decor { position: absolute; left: 28px; bottom: 8px; display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--bordure-ctrl); border-radius: var(--r-12); font-size: 14px; }
+.plateau-decor { position: absolute; left: calc(28px + var(--carte-gauche, 0px)); bottom: calc(28px + var(--carte-bas, 0px)); display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--surface); border: 1px solid var(--bordure-ctrl); border-radius: var(--r-12); font-size: 14px; }
 .plateau-decor .btn { min-height: 30px; height: 30px; padding: 0 10px; }
 .combat-etat { color: var(--alerte); font-size: 13px; font-weight: 600; }
 .oeil { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 4px; border: 0; background: none; color: var(--encre-douce); font-size: 13px; }
