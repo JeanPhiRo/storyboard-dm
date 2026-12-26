@@ -18,16 +18,19 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
   const [ajout, setAjout] = useState(false);
   if (!aventure || !partie) return null;
   const pjs = combat.combattants.filter((c) => c.camp === 'pj');
-  const liste = [...pjs, ...combat.combattants.filter((c) => c.camp !== 'pj')];
+  // Tués avant l'arrivée des renforts : rien à préparer pour eux.
+  const morts = combat.combattants.filter((c) => c.compte && c.pv === 0);
+  const liste = [...pjs, ...combat.combattants.filter((c) => c.camp !== 'pj' && !morts.includes(c))];
   return (
     <main className="principal combat">
       <form className="combat-prepa" onSubmit={(e) => { e.preventDefault(); majCombat(commencerCombat); }}>
         <div className="combat-tete">
-          <div><div className="lab">{lieu}</div><h1 className="t">Préparer le combat</h1></div>
+          <div><div className="lab">{lieu}</div><h1 className="t">{combat.renforts ? 'Des renforts arrivent' : 'Préparer le combat'}</h1></div>
           {!combat.reprise && <button type="button" className="btn" onClick={annuler}>Annuler</button>}
           <button type="submit" className="btn or grand">{combat.reprise ? 'Reprendre le combat' : 'Commencer le combat'}</button>
         </div>
-        <p className="doux" style={{ margin: 0 }}>{combat.reprise ? 'Corrige ce qu’il faut : le round, le tour en cours et les cibles sont gardés.' : pjs.length > 0
+        <p className="doux" style={{ margin: 0 }}>{combat.reprise ? 'Corrige ce qu’il faut : le round, le tour en cours et les cibles sont gardés.' : combat.renforts
+          ? 'Ajoute les nouveaux ennemis en bas du tableau, puis demande à chaque joueur son initiative.' : pjs.length > 0
           ? 'Demande à chaque joueur son initiative, ses PV et sa CA. Les créatures sont prêtes, et cachées aux joueurs.'
           : 'Aucun personnage : ajoute-les dans « Joueurs » avant de lancer le combat.'}</p>
         <div className="combat-zone">
@@ -54,6 +57,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
                 </div>
               );
             })}
+            {morts.length > 0 && <div className="combat-vaincus"><span className="lab">Déjà morts</span>{morts.map((c) => <span key={c.id} className="pastille doux">{c.nom}</span>)}</div>}
             <button type="button" className="prepa-ajout" onClick={() => setAjout(true)}>+ Ajouter un combattant</button>
           </section>
           <Plateau combat={combat} />
