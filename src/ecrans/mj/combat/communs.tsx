@@ -1,7 +1,8 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { ecranPour, estRevelee, revelerScene } from '../../../services/partie';
+import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
@@ -95,21 +96,6 @@ export function BoutonMontrerTout({ combat }: { combat: Combat }) {
   );
 }
 
-/** Taille affichée d'un élément, suivie quand la fenêtre ou la disposition change. */
-function useTaille(ref: React.RefObject<HTMLElement | null>, present: boolean): [number, number] {
-  const [taille, setTaille] = useState<[number, number]>([600, 400]);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const mesurer = () => { if (el.clientWidth && el.clientHeight) setTaille([el.clientWidth, el.clientHeight]); };
-    mesurer();
-    const o = new ResizeObserver(mesurer);
-    o.observe(el);
-    return () => o.disconnect();
-  }, [ref, present]);
-  return taille;
-}
-
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
  * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. */
 export function Plateau({ combat, actif, selection, choisir }: {
@@ -120,7 +106,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
   const affichee = partie?.ecran.mode === 'carte' && (partie.ecran.scene ?? partie.sceneCourante) === combat.scene && estRevelee(partie, combat.scene);
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const image = useImage(aventure?.id, carte?.image);
-  const racine = useRef<HTMLElement>(null);
+  const racine = useRef<HTMLDivElement>(null);
   const [large, haut] = useTaille(racine, !!carte);
   const [choisi, setChoisi] = useState<string>();
   const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
@@ -167,7 +153,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
   const decor = decors.find((d) => d.id === choisi);
   const tourner = (de: number) => { if (decor) majCombat((c) => poserDecor(c, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
   return (
-    <section ref={racine} className={`combat-plateau ${enMain ? 'en-main' : ''}`}
+    <section className={`combat-plateau ${enMain ? 'en-main' : ''}`}
       onContextMenu={(e) => e.preventDefault()}
       onPointerDown={(e) => {
         if (e.button !== 2) return;
@@ -183,7 +169,8 @@ export function Plateau({ combat, actif, selection, choisir }: {
       }}
       onPointerUp={reposer} onPointerCancel={reposer}
       title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte.`}>
-      <CarteZones carte={carte} label="Plateau de combat" grille imageCarte={image} rayonPion={rayon} cadre={cadre}
+      <div ref={racine} className="plateau-carte">
+      <CarteZones carte={carte} label="Plateau de combat" grille reperes={{ taille: [large, haut] }} imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
         pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))}
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
@@ -193,6 +180,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
         deplacerDecor={(id, x, y) => { setChoisi(id); majCombat((c) => poserDecor(c, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
         choisirDecor={(id) => setChoisi(id === choisi ? undefined : id)} />
+      </div>
       <div className="plateau-haut">
         <button type="button" className="btn plateau-joueurs" aria-pressed={affichee} title={affichee ? 'Cliquer pour la retirer : les joueurs reverront l’illustration' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
           onClick={() => maj((av, p) => (affichee ? { ...p, ecran: ecranPour(av, p, 'illustration', combat.scene) }
