@@ -1,4 +1,5 @@
-// Pendant un combat, le menu se réduit à des icônes : la place va à la carte.
+// Menu en icônes, le même sur tous les écrans, avec une infobulle immédiate à droite de l'icône.
+import { useState, type SyntheticEvent } from 'react';
 import type { Page } from '../../etat/magasin';
 import { BoutonMusique } from './combat/BoutonMusique';
 
@@ -14,18 +15,31 @@ const T: Record<Page | 'accueil', string> = {
   accueil: 'M4 11l8-7 8 7v9h-6v-6h-4v6H4z',
 };
 
-export function BarreIcones({ pages, page, sceneId, ouvrir, accueil }: { pages: [Page, string][]; page: Page; sceneId: string; ouvrir: (p: Page) => void; accueil: () => void }) {
+export function BarreIcones({ pages, page, sceneCombat, combatEnCours, ouvrir, accueil }: { pages: [Page, string][]; page: Page; sceneCombat?: string; combatEnCours: boolean; ouvrir: (p: Page) => void; accueil: () => void }) {
+  const [bulle, setBulle] = useState<{ texte: string; y: number } | null>(null);
+  // La bulle est en position fixe : la barre défile sur un écran bas et la couperait.
+  const montrer = (e: SyntheticEvent) => {
+    const b = (e.target as Element).closest('.barre-icone');
+    // Un clic donne le focus sans vouloir d'infobulle : seul le focus au clavier en montre une.
+    if (e.type === 'focus' && !b?.matches(':focus-visible')) return;
+    if (!b) return setBulle(null);
+    const r = b.getBoundingClientRect();
+    setBulle({ texte: b.getAttribute('aria-label') ?? '', y: r.top + r.height / 2 });
+  };
+  const cacher = () => setBulle(null);
   const icone = (id: Page | 'accueil', libelle: string, clic: () => void) => (
-    <button key={id} className="barre-icone" aria-label={libelle} title={libelle} aria-current={page === id ? 'page' : undefined} onClick={clic}>
+    <button key={id} className="barre-icone" aria-label={libelle} aria-current={page === id ? 'page' : undefined} onClick={clic}>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={id === 'bestiaire' ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={T[id]} /></svg>
+      {id === 'combat' && combatEnCours && <span className="barre-temoin" />}
     </button>
   );
   return (
-    <nav className="barre-icones" aria-label="Navigation">
-      {pages.map(([id, l]) => icone(id, l, () => ouvrir(id)))}
+    <nav className="barre-icones" aria-label="Navigation" onPointerOver={montrer} onPointerLeave={cacher} onFocus={montrer} onBlur={(e) => { if (!e.currentTarget.matches(':hover')) cacher(); }} onClick={cacher} onScroll={cacher}>
+      {pages.map(([id, l]) => icone(id, id === 'combat' && combatEnCours ? `${l} (en cours)` : l, () => ouvrir(id)))}
       <span className="espace" />
-      <BoutonMusique sceneId={sceneId} />
+      {sceneCombat && <BoutonMusique sceneId={sceneCombat} />}
       {icone('accueil', 'Accueil', accueil)}
+      {bulle && <span className="barre-bulle" role="tooltip" style={{ top: bulle.y }}>{bulle.texte}</span>}
     </nav>
   );
 }

@@ -1,10 +1,11 @@
-// Cadre commun des écrans MJ : en-tête (PX, séance, écran joueurs) et navigation.
+// Cadre commun des écrans MJ : en-tête (partie, étape en cours, PX), menu en icônes et colonne des étapes.
 import { useMagasin, type Page } from '../../etat/magasin';
 import type { ModeEcran } from '../../modele/partie';
 import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours } from '../../services/partie';
 import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
-import { ArbreScenes } from './storyboard/ArbreScenes';
+import { ColonneEtapes } from './storyboard/ColonneEtapes';
+import { nomEtape } from '../../services/etapes';
 import { EcranPnj } from './pnj/EcranPnj';
 import { EcranQuetes } from './quetes/EcranQuetes';
 import { EcranBestiaire } from './bestiaire/EcranBestiaire';
@@ -70,6 +71,7 @@ export function Cadre() {
   useEffect(() => { void chargerMusiques(); }, [chargerMusiques]);
   if (!aventure || !partie) return null;
   const nbJoueurs = nombreJoueurs(partie);
+  const etape = sceneEnCours(partie);
   const seuil = prochainSeuil(partie.px);
   const ouvrir = (id: Page) => {
     // Storyboard ramène à l'étape en cours (sinon à la dernière scène consultée).
@@ -80,25 +82,19 @@ export function Cadre() {
   return (
     <div className={`app ${enCombat ? 'en-combat' : ''}`}>
       {!enCombat && <header className="entete">
-        <button className="marque" onClick={fermerPartie} title="Retour à l’accueil">StoryBoard DM</button>
-        <span className="doux petit">{aventure.titre} · {partie.nom}</span>
-        <span className="espace" />
-        <span className="petit doux">{nbJoueurs} joueur{nbJoueurs > 1 ? 's' : ''}</span>
+        <div className="entete-partie" title={`${aventure.titre} - ${partie.nom}`}>
+          <span className="entete-pack">{aventure.titre}</span>
+          <span className="entete-nom">{'- '}{partie.nom}</span>
+          <span className="entete-joueurs">({nbJoueurs} joueur{nbJoueurs > 1 ? 's' : ''})</span>
+        </div>
+        {etape
+          ? <button className="entete-etape" onClick={() => ouvrir('storyboard')} title="Aller à l’étape en cours"><span className="point en-cours" /><span>{nomEtape(aventure, etape)}</span></button>
+          : <span className="entete-etape doux">Aucune étape en cours</span>}
         <span className="pill-px"><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{partie.px}</span><span className="petit doux">{seuil ? `/ ${seuil}` : ''} · niv. {niveauPourPx(partie.px)}</span></span>
-        {/* Commandes de l'écran joueurs et musique : dans la colonne de droite du storyboard uniquement */}
-        <button className="btn petit" onClick={fermerPartie} title="Revenir à l’accueil (la partie est sauvegardée)">Accueil</button>
       </header>}
       <div className="corps">
-        {enCombat && partie.combat ? <BarreIcones sceneId={partie.combat.scene} pages={PAGES} page={page} ouvrir={ouvrir} accueil={fermerPartie} /> : <nav className="nav" aria-label="Navigation">
-          {PAGES.map(([id, libelle]) => (
-            <button key={id} className="nav-lien" aria-current={page === id ? 'page' : undefined} onClick={() => ouvrir(id)}>
-              {libelle}{id === 'combat' && partie.combat && <span className="pastille" style={{ color: 'var(--danger)' }}>en cours</span>}
-            </button>
-          ))}
-          <div className="separateur" />
-          <ArbreScenes />
-        </nav>}
-        {page === 'storyboard' && <Storyboard />}
+        <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={!!partie.combat} pages={PAGES} page={page} ouvrir={ouvrir} accueil={fermerPartie} />
+        {page === 'storyboard' && <><ColonneEtapes /><Storyboard /></>}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}
         {page === 'bestiaire' && <EcranBestiaire />}

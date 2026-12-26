@@ -24,7 +24,7 @@ export function Introduction() {
           <div style={{ flex: '1 1 240px', minWidth: 0 }}><div className="lab">Avant la première scène</div><h1 className="t">Introduction de l’aventure</h1></div>
           <StatutsEtape sceneId="intro" />
         </div>
-        <NavEtapes />
+        <div className="ligne"><span className="espace" /><NavEtapes /></div>
         <div className="onglets" role="tablist">
           {sections.map((x, i) => (
             <button key={x.id} role="tab" className="puce" aria-selected={i === onglet} aria-pressed={i === onglet} onClick={() => setOnglet(i)}>{x.titre}</button>

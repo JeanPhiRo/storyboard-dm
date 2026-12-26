@@ -52,8 +52,8 @@ export function EcranScene() {
         <div className="ligne fin" style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
           <Miniature sceneId={scene.id} />
           <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-            <div className="lab">{chapitre?.titre}{scene.groupe ? ` · ${scene.groupe}` : ''}</div>
-            <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} · </span>}{scene.titre}</h1>
+            <div className="lab">{scene.groupe ?? chapitre?.titre}</div>
+            <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} - </span>}{scene.titre}</h1>
           </div>
           <StatutsEtape sceneId={scene.id} />
         </div>
@@ -62,8 +62,9 @@ export function EcranScene() {
             <button className="btn" onClick={() => maj((_, p) => revelerScene(p, scene.id, !etat.revelee))}>{etat.revelee ? 'Masquer aux joueurs' : 'Révéler aux joueurs'}</button>
           )}
           {(scene.zone || carte?.image) && <button className="btn" onClick={() => maj((_, p) => ({ ...revelerScene(p, scene.id, true), ecran: { mode: 'carte', scene: scene.id } }))}>Montrer la carte</button>}
+          <span className="espace" />
+          <NavEtapes />
         </div>
-        <NavEtapes />
 
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (
           <div key={r.id} className="tuile petit" style={{ borderLeft: '3px solid var(--or)' }}>

@@ -49,9 +49,6 @@ h3.t { margin: 0; font-size: 17px; line-height: 24px; }
 .entete { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 10px 24px; background: var(--surface); border-bottom: 1px solid var(--bordure); position: sticky; top: 0; z-index: 5; }
 .marque { font-family: var(--titre); font-size: 20px; color: var(--or); background: none; border: 0; padding: 0; }
 .corps { display: flex; flex: 1; min-height: 0; }
-.nav { flex: 0 0 248px; background: var(--surface); border-right: 1px solid var(--bordure); padding: 16px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
-.nav-lien { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 12px; border-radius: var(--r-12); border: 0; background: none; text-align: left; }
-.nav-lien[aria-current='page'] { background: var(--creux); color: var(--or); font-weight: 600; }
 .arbre { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 10px; font-size: 14px; color: var(--encre-douce); border: 0; background: none; text-align: left; width: 100%; }
 .arbre[aria-current='true'] { background: var(--creux); color: var(--encre); font-weight: 600; }
 .arbre:hover { color: var(--encre); }
@@ -59,7 +56,6 @@ h3.t { margin: 0; font-size: 17px; line-height: 24px; }
 .point.videe { background: var(--soin); border-color: var(--soin); }
 .point.en-cours { background: var(--alerte); border-color: var(--alerte); }
 .point.visitee { background: var(--encre-douce); border-color: var(--encre-douce); }
-.separateur { height: 1px; background: var(--bordure); margin: 12px 0; }
 .principal { flex: 1 1 560px; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 20px; overflow-y: auto; }
 .cote { flex: 0 1 380px; min-width: 300px; padding: 24px 24px 24px 0; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
 .ligne { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
@@ -211,15 +207,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .fenetre-version { font-size: 24px; line-height: 32px; }
 .fenetre-version.nouvelle { color: var(--or); }
 
-/* Navigation entre étapes (storyboard) */
-.nav-etapes { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; }
-.nav-etapes .btn, .nav-etapes .etape-centre { flex-direction: column; align-items: flex-start; gap: 2px; padding: 8px 14px; min-height: 52px; text-align: left; font-weight: 600; }
-.nav-etapes .etape-cote.droite { align-items: flex-end; text-align: right; justify-self: end; }
-.nav-etapes .etape-cote { justify-self: start; max-width: 100%; }
-.nav-etapes .etape-centre { align-items: center; text-align: center; justify-self: center; }
-.nav-etapes .etape-centre.actuelle { display: flex; border-radius: var(--r-12); border: 1px solid var(--alerte); background: color-mix(in srgb, var(--alerte) 12%, transparent); }
-.nav-etapes .etape-centre.actuelle .lab, .nav-etapes button.etape-centre .lab { color: var(--alerte); }
-
 /* Miniature de l'illustration de l'étape (en-tête du storyboard) */
 .miniature { position: relative; flex: 0 0 auto; width: 100px; height: 64px; align-self: center; border-radius: var(--r-12); overflow: hidden; border: 1px solid var(--bordure); background: #000; }
 .miniature img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -329,7 +316,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-choix .btn { white-space: nowrap; }
 .combat-choix.courante { border-color: var(--or); }
 .combat-choix.courante .lab { color: var(--or); }
-/* Pendant le combat : menu en icônes, et colonne de gauche étroite pour laisser la place à la carte. */
+/* Menu en icônes et, pendant le combat, colonne de gauche étroite pour laisser la place à la carte. */
 .barre-icones { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; background: var(--surface); border-right: 1px solid var(--bordure); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .barre-icone { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: var(--r-12); background: none; color: var(--encre-douce); }
 .barre-icone:hover { background: var(--creux); color: var(--encre); }
@@ -362,3 +349,51 @@ textarea.champ { min-height: 80px; resize: vertical; }
 @container (max-width: 1080px) { .combat-tete h1.t { font-size: 21px; line-height: 24px; } .combat-liste { flex-basis: 500px; } .combat-liste.prepa { flex-basis: 690px; } .combat-rang { gap: 8px; } }
 @container (max-width: 860px) { .combat-tete { flex-wrap: wrap; } .combat-tete > div:first-child { flex-basis: 100%; } .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste.prepa, .combat-colonne { flex: 0 0 auto; width: 100%; } }
 .survol-mode { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 20; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.6); border-radius: 14px; }
+
+/* En-tête d'une partie : aventure à gauche, étape en cours au centre, PX à droite. Un nom long est coupé, jamais l'étape poussée. */
+.app > .entete:has(.entete-partie) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); height: 55px; padding: 0 24px 0 17px; gap: 16px; }
+.entete-partie { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+.entete-pack { font-family: var(--titre); font-size: 17px; color: var(--or); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 90px; }
+.entete-nom { font-size: 14px; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 60px; }
+.entete-joueurs { color: var(--encre-douce); font-size: 13px; }
+.entete-etape { display: flex; align-items: center; gap: 9px; max-width: 34vw; padding: 5px 14px; border: 0; border-radius: var(--r-12); background: none; font-family: var(--titre); font-size: 19px; line-height: 26px; white-space: nowrap; }
+.entete-etape > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+button.entete-etape:hover { background: var(--creux); }
+.entete .pill-px { justify-self: end; white-space: nowrap; }
+
+/* Menu en icônes et infobulle */
+.app:not(.en-combat) .barre-icones { top: 55px; height: calc(100vh - 55px); }
+.barre-icones { z-index: 6; } /* sinon la colonne des étapes recouvre l’infobulle */
+.barre-icone { position: relative; flex-shrink: 0; }
+.barre-temoin { position: absolute; top: 6px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 1px solid var(--surface); }
+.barre-bulle { position: fixed; left: 64px; transform: translateY(-50%); z-index: 30; max-width: 300px; padding: 6px 12px; background: var(--creux); border: 1px solid var(--bordure-ctrl); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); font-size: 14px; line-height: 20px; color: var(--encre); pointer-events: none; }
+
+/* Colonne des étapes (storyboard) */
+.colonne-etapes { flex: 0 0 240px; position: sticky; top: 55px; height: calc(100vh - 55px); display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--bordure); }
+.colonne-liste { flex: 1; min-height: 0; overflow-y: auto; padding: 8px 8px 8px 6px; }
+.colonne-legende { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; padding: 8px 14px; border-top: 1px solid var(--bordure); color: var(--encre-douce); font-size: 12px; line-height: 16px; }
+.colonne-legende:first-child { border-top: 0; border-bottom: 1px solid var(--bordure); }
+.colonne-legende > span { display: flex; align-items: center; gap: 8px; }
+
+.principal > .ligne.fin > .segment { flex-shrink: 0; }
+.cote .btn.compact { padding: 0 6px; }
+@media (max-width: 1440px) {
+  .colonne-etapes ~ .principal { padding: 20px; }
+  .colonne-etapes ~ .principal h1.t { font-size: 24px; line-height: 30px; }
+  .colonne-etapes ~ .principal > .ligne.fin > .segment button { padding: 0 9px; }
+}
+
+/* Arbre à plier et déplier */
+.arbre-titre { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 32px; padding: 5px 8px 5px 4px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 14px; font-weight: 600; line-height: 20px; }
+.arbre-titre:hover { background: color-mix(in srgb, var(--creux) 60%, transparent); }
+.arbre-titre.contient { background: var(--creux); }
+.arbre-libelle { flex: 1; min-width: 0; }
+.arbre-titre.partie .arbre-libelle { display: flex; flex-direction: column; }
+.arbre-titre.partie .t { font-size: 17px; line-height: 22px; }
+.arbre-fleche { flex: 0 0 14px; color: var(--encre-douce); transition: transform 0.12s; }
+.arbre-titre[aria-expanded='true'] > .arbre-fleche { transform: rotate(90deg); }
+.arbre-titre:hover > .arbre-fleche { color: var(--or); }
+.arbre-contenu { margin-left: 10px; padding-left: 4px; border-left: 1px solid var(--bordure); display: flex; flex-direction: column; gap: 1px; }
+.arbre-contenu .arbre { padding: 5px 6px; gap: 7px; align-items: flex-start; font-size: 13.5px; line-height: 20px; }
+.arbre-contenu .arbre .point { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .arbre-fleche { transition: none; } }

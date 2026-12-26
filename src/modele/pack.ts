@@ -43,6 +43,8 @@ export const Scene = z.looseObject({
   id: z.string(),
   chapitre: z.string(),
   groupe: z.string().optional(),
+  /** Section repliable de la colonne des étapes (sinon : `groupe`). Ne sert à rien d'autre, jamais montrée aux joueurs. */
+  section: z.string().optional(),
   numero: z.number().optional(),
   titre: z.string(),
   encadres: z.array(z.string()).default([]),
