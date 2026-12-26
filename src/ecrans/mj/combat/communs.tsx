@@ -1,13 +1,14 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { carteDejaAffichee, ecranPour, estRevelee, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
+import { carteDejaAffichee, ecranPour, estRevelee, memeCarte, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
 import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
-import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, devoilerCarte, libelle, majCombattant, poserDecor } from '../../../services/combat';
+import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, libelle, majCombattant } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
+import { ouvrirPlateau } from '../../../services/exploration';
 import { usePointeurCarte } from './usePointeurCarte';
 import { graduations } from '../../../services/cases';
 import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
@@ -93,18 +94,25 @@ export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
   );
 }
 
+/** Mène à l'écran du plateau : dévoiler ou recacher des zones, sans rien changer au combat ni à l'écran des joueurs. */
+export function OuvrirPlateau({ scene, or }: { scene: string; or?: boolean }) {
+  const { aventure, maj, aller } = useMagasin();
+  if (!aventure || !memeCarte(aventure, scene, scene)) return null;
+  return <button type="button" className={`btn ${or ? 'or' : ''}`} title="Voir toute la carte, dévoiler ou recacher ses zones. Rien ne s’affiche chez les joueurs."
+    onClick={() => { maj((av, p) => ouvrirPlateau(av, p, scene)); aller('plateau'); }}>Ouvrir le plateau</button>;
+}
+
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
  * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. Barre d'espace : pointeur chez les joueurs. */
 export function Plateau({ combat, actif, selection, choisir, exploration }: {
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
-  /** Hors combat : toute la carte, zones cachées sous un voile, et où ranger un pion déplacé. */
+  /** Écran du plateau : toute la carte, zones numérotées, et où ranger un pion déplacé. */
   exploration?: (id: string, x: number, y: number) => void;
 }) {
   const { aventure, partie, maj } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
   const zones = aventure ? zonesVoisines(aventure, combat.scene) : [];
-  const affichee = !!aventure && !!partie && (zones.length > 0 ? carteDejaAffichee(aventure, partie, combat.scene)
-    : partie.ecran.mode === 'carte' && (partie.ecran.scene ?? partie.sceneCourante) === combat.scene && estRevelee(partie, combat.scene));
+  const affichee = !!aventure && !!partie && carteDejaAffichee(aventure, partie, combat.scene) && (zones.length > 0 || estRevelee(partie, combat.scene));
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const image = useImage(aventure?.id, carte?.image);
   const racine = useRef<HTMLDivElement>(null);
@@ -157,7 +165,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
   const aDevoiler = exploration ? [] : zones.filter((s) => s.id === combat.scene || (!!partie && !zoneDevoilee(partie, s.id) && combat.combattants.some((c) => dansZone([c.x, c.y], s.zone!))));
   const { bord } = graduations(carte, cadre, [large, haut], 1);
   const coins = { '--carte-gauche': `${bord.gauche}px`, '--carte-droite': `${large - bord.droite}px`, '--carte-haut': `${bord.haut}px`, '--carte-bas': `${haut - bord.bas}px` } as CSSProperties;
-  const tourner = (de: number) => { if (decor) majCombat((c) => poserDecor(c, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
+  const tourner = (de: number) => { if (decor) maj((_, p) => deplacerDecor(p, combat.scene, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
   return (
     <section className={`combat-plateau ${enMain ? 'en-main' : ''}`} style={coins}
       onContextMenu={(e) => e.preventDefault()}
@@ -184,7 +192,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
         deplacer={exploration ?? ((id, x, y) => majCombat((c) => majCombattant(c, id, { x, y })))}
         choisirPion={(id) => { setChoisi(undefined); choisir?.(id); }}
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
-        deplacerDecor={(id, x, y) => { setChoisi(id); majCombat((c) => poserDecor(c, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
+        deplacerDecor={(id, x, y) => { setChoisi(id); maj((_, p) => deplacerDecor(p, combat.scene, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
         choisirDecor={(id) => setChoisi(id === choisi ? undefined : id)} />
       </div>
       <div className="plateau-haut">
