@@ -9,6 +9,7 @@ import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir
 import { flecheVers } from '../../src/services/fleche';
 import { etendueDes, graduations, lettres } from '../../src/services/cases';
 import { deplacerPion, explorationDe, ouvrirPlateau, reprendrePositions } from '../../src/services/exploration';
+import { cadreJoueurs } from '../../src/composants/CarteZones';
 import type { Combat, Combattant, Partie } from '../../src/modele/partie';
 
 const av = Aventure.parse(demo);
@@ -799,5 +800,19 @@ describe('flèche vers la cible', () => {
     const f = flecheVers(a, { x: 21, y: 0 }, 10, 5, false)!;
     expect(f.pointe[0][0]).toBeCloseTo(13.6);
     expect(flecheVers(a, { x: 2, y: 0 }, 10, 5, false)).toBeNull();
+  });
+});
+
+describe("cadre de l'écran des joueurs", () => {
+  const zone = (x: number) => ({ id: `z${x}`, points: [[x, 0], [x + 100, 0], [x + 100, 100], [x, 100]] as [number, number][] });
+  const carte = { zones: [zone(0), zone(100)], taillecase: 10 };
+  const vue = (image?: string) => ({ image, carte, pions: [{ x: 50, y: 50 }] }) as unknown as Parameters<typeof cadreJoueurs>[0];
+  it('montre en combat toutes les zones dévoilées, même sans pion visible dedans', () => {
+    const [x, , l] = cadreJoueurs(vue('carte.jpg'), 0.1)!;
+    expect(x).toBeLessThanOrEqual(0);
+    expect(x + l).toBeGreaterThanOrEqual(200);
+  });
+  it('reste autour des pions en combat sur une carte sans illustration', () => {
+    expect(cadreJoueurs(vue(), 1)).toEqual([-10, -10, 120, 120]);
   });
 });
