@@ -418,8 +418,7 @@ button.entete-etape:hover { background: var(--creux); }
 .panneau-corps legend { padding: 0 0 8px; font-family: var(--titre); font-size: 17px; color: var(--or); }
 .panneau-corps label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 18px; color: var(--encre-douce); }
 .panneau-corps .champ { min-height: 40px; padding: 7px 10px; color: var(--encre); font-size: 15px; }
-.panneau-corps textarea.champ { min-height: 62px; field-sizing: content; }
-.panneau-corps textarea.objectifs { min-height: 132px; }
+.panneau-corps textarea.champ { min-height: 132px; field-sizing: content; }
 .texte-libre { white-space: pre-line; overflow-wrap: anywhere; }
 .panneau-corps .chiffre { font-family: var(--chiffres); font-size: 22px; text-align: center; padding: 4px; }
 .panneau-fiche .requis { color: var(--or); }
