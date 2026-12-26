@@ -351,7 +351,7 @@ export function profilDe(av: Aventure, c: Combattant): Monstre | undefined {
 export function apparenceDe(av: Aventure, c: Combattant): Monstre | undefined {
   const profil = profilDe(av, c);
   const pnj = av.pnj.find((x) => x.id === (c.pnj ?? c.ref));
-  return profil && pnj?.illustration ? { ...profil, illustration: pnj.illustration, portrait: pnj.cadrage, imagesArmes: undefined } : profil;
+  return profil && pnj?.illustration ? { ...profil, illustration: pnj.illustration, imageJoueurs: pnj.imageJoueurs, portrait: pnj.cadrage, imagesArmes: undefined } : profil;
 }
 
 /** Attaques d'une créature. Les joueurs gèrent les leurs : l'app n'en sait rien. */

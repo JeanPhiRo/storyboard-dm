@@ -101,6 +101,8 @@ export const Pnj = z.looseObject({
   // Image détourée qui remplace, en combat, celle du profil ; « cadrage » : la partie montrée dans la vignette
   // (du portrait, pour un PNJ sans créature ni image détourée).
   illustration: z.string().optional(),
+  // Écran des joueurs, en combat : image détourée, sans décor. Absent : illustration.
+  imageJoueurs: z.string().optional(),
   cadrage: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   statutInitial: StatutPnj.default('inconnu'),
   infos: z.array(z.looseObject({ id: z.string(), texte: z.string() })).default([]),
@@ -139,7 +141,9 @@ export const Monstre = z.looseObject({
   // Champs ajoutés après la première version : ils restent facultatifs (sans « default »), car un pack
   // déjà installé est relu tel quel, sans repasser par ce schéma.
   detouree: z.boolean().optional(),
-  // Écran des joueurs seulement : image selon l'arme tenue, par nom d'attaque (« Arc court »). Sinon : illustration.
+  // Écran des joueurs, en combat : image détourée, sans décor. Absent : illustration.
+  imageJoueurs: z.string().optional(),
+  // De même, selon l'arme tenue, par nom d'attaque (« Arc court »). Sinon : imageJoueurs.
   imagesArmes: z.record(z.string(), z.string()).optional(),
   portrait: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   tactique: z.array(z.string()).optional(),

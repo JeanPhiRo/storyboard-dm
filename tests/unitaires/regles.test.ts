@@ -346,6 +346,20 @@ describe('image propre à un PNJ', () => {
     expect(apparenceDe(avB, { ...de('y'), pnj: 'pnj-nu' })?.illustration).toBe('loup.webp');
     expect(vueJoueurs(avB, { ...p, combat: c }).ennemis!.find((e) => e.id === 'x')?.image).toBe('bete.webp');
   });
+  it('laisse place, chez les joueurs seulement, à l’image détourée', () => {
+    const m = { ...av.monstres[0], illustration: 'loup.jpg', imageJoueurs: 'loup-detoure.webp', imagesArmes: undefined };
+    const pnj = { ...av.pnj[0], id: 'pnj-bete', illustration: 'bete.jpg', imageJoueurs: 'bete-detouree.webp' };
+    const avB = { ...av, monstres: [m, ...av.monstres.slice(1)], pnj: [...av.pnj, pnj, { ...pnj, id: 'pnj-decor', imageJoueurs: undefined }] };
+    const p = devoilee(avecGroupe());
+    let c = commencerCombat(['x', 'y', 'z'].reduce((q, id) => ajouterCreature(q, m, id), preparerCombat(avB, p, 's2', () => 10)));
+    c = majCombattant(c, 'x', { cache: false, pnj: 'pnj-bete' });
+    c = majCombattant(c, 'y', { cache: false });
+    c = majCombattant(c, 'z', { cache: false, pnj: 'pnj-decor' });
+    const image = (id: string) => vueJoueurs(avB, { ...p, combat: c }).ennemis!.find((e) => e.id === id)?.image;
+    // Un PNJ sans image détourée garde la sienne : jamais celle, détourée, de sa créature.
+    expect([image('x'), image('y'), image('z')]).toEqual(['bete-detouree.webp', 'loup-detoure.webp', 'bete.jpg']);
+    expect(apparenceDe(avB, c.combattants.find((k) => k.id === 'x')!)?.illustration).toBe('bete.jpg');
+  });
 });
 
 describe('carte en image', () => {
