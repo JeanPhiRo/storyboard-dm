@@ -7,7 +7,6 @@ import type { VueJoueurs } from '../services/diffusion';
 import { ReperesCases } from './ReperesCases';
 import { flecheVers } from '../services/fleche';
 import type { Etendue } from '../services/cases';
-import { dansZone } from '../services/combat';
 
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; /** Carte du MJ : zone que les joueurs ne voient pas encore. */ voilee?: boolean; }
 export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean;
@@ -204,16 +203,13 @@ export function cadrer(zones: Point[][], marge: number, ratio?: number): [number
   return [x0, y0, x1 - x0, y1 - y0];
 }
 
-/** Ce que les joueurs voient d'une carte : autour des pions en combat, sinon les zones révélées.
- * Une carte illustrée sans zones se montre en entier. */
+/** Ce que les joueurs voient d'une carte : toutes les zones révélées, en entier, en exploration comme en combat.
+ * Sans illustration, un combat est cadré autour des pions. Une carte illustrée sans zones se montre en entier. */
 export function cadreJoueurs(vue: Pick<VueJoueurs, 'image' | 'carte' | 'pions' | 'explore'>, ratio: number): Props['cadre'] {
   if (!vue.carte || (vue.image && vue.carte.zones.length === 0)) return undefined;
   const pions = vue.pions.map((p) => [p.x, p.y] as Point);
   const zones = vue.carte.zones.map((z) => z.points);
   const pas = vue.carte.taillecase;
-  if (pions.length === 0 || (vue.explore && zones.length > 0)) return cadrer([pions, ...zones], pas, ratio);
-  if (!vue.image) return cadrer([pions], pas * 6, ratio);
-  // Carte illustrée en combat : les salles où il y a des pions, en entier.
-  const occupees = zones.filter((z) => pions.some((p) => dansZone(p, z)));
-  return cadrer([pions, ...(occupees.length > 0 ? occupees : zones)], pas, ratio);
+  if (pions.length > 0 && !vue.image && !(vue.explore && zones.length > 0)) return cadrer([pions], pas * 6, ratio);
+  return cadrer([pions, ...zones], pas, ratio);
 }
