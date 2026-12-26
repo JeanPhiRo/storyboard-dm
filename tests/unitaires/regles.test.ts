@@ -816,3 +816,12 @@ describe("cadre de l'écran des joueurs", () => {
     expect(cadreJoueurs(vue(), 1)).toEqual([-10, -10, 120, 120]);
   });
 });
+
+describe("titre de l'écran des joueurs", () => {
+  it('est le nom de la carte affichée, pas celui du groupe de zones du MJ', () => {
+    const renommee = { ...av, cartes: av.cartes.map((c) => ({ ...c, titre: 'La grotte' })) };
+    const p = avecGroupe();
+    expect(vueJoueurs(renommee, { ...p, ecran: { mode: 'carte', scene: 's1' } }).titre).toBe('La grotte');
+    expect(vueJoueurs(renommee, { ...p, ecran: { mode: 'illustration', scene: 's1' } }).titre).toBe('L’escalier');
+  });
+});
