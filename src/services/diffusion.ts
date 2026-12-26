@@ -66,6 +66,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   if (p.ecran.mode === 'carte') {
     const carte = av.cartes.find((c) => c.id === scene?.carte) ?? av.cartes.find((c) => c.usage === 'zones');
     if (carte) {
+      vue.titre = carte.titre;
       const toutes = av.scenes.filter((s) => s.carte === carte.id && s.zone);
       const zones = toutes
         .filter((s) => zoneDevoilee(p, s.id))
