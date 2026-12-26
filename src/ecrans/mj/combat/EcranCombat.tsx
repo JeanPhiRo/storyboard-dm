@@ -105,10 +105,11 @@ export function EcranCombat() {
   return (
     <main className="principal combat">
       <div className="combat-tete">
+        {/* Avant le texte : cliqué à chaque tour, il ne doit pas bouger avec la longueur du nom. */}
+        <button className="btn or grand" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
         <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
         <button className="btn" title="Ajouter un combattant, revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('fin')}>Terminer le combat</button>
-        <button className="btn or grand" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
       </div>
       <div className="combat-zone">
         <div className={`combat-colonne ${aCarte ? '' : 'sans-carte'}`}>

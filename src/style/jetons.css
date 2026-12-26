@@ -220,7 +220,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 /* Combat : tout tient sur un écran de portable ; si la place manque en hauteur, c'est la liste qui défile. */
 .principal.combat { position: sticky; top: 55px; height: calc(100vh - 55px); padding: 8px 24px 10px; gap: 8px; container-type: inline-size; }
 .combat-tete { display: flex; align-items: center; gap: 10px; }
-.combat-tete > div:first-child { flex: 1; min-width: 0; }
+.combat-tete > div { flex: 1; min-width: 0; }
 .combat-tete h1.t { margin: 0; font-size: 25px; line-height: 28px; }
 .combat-tete .btn { white-space: nowrap; }
 .combat-tete .btn.grand { min-height: 42px; }
