@@ -1,11 +1,12 @@
 // Musiques et images : ce que chaque étape montre et fait entendre, et la bibliothèque des morceaux du MJ.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { useMusiques, useLecteur } from '../../../etat/musiques';
 import { useImage } from '../../../etat/images';
 import { audio } from '../../../services/audio';
 import { sceneEnCours } from '../../../services/partie';
 import { blocsDuChapitre, nomEtape } from '../../../services/etapes';
+import { DOSSIER_PERSO, choisir, etapesAvec, illustrationPack } from '../../../services/ambiances';
 import { Fenetre } from '../../../composants/Fenetre';
 import type { Aventure } from '../../../modele/pack';
 import type { Musique, TypeMusique } from '../../../modele/partie';
@@ -26,33 +27,70 @@ function BoutonEcoute({ m }: { m?: Musique }) {
 function ImageEtape({ packId, chemin, nom, changee, ouvrir }: { packId: string; chemin?: string; nom: string; changee: boolean; ouvrir: () => void }) {
   const url = useImage(packId, chemin);
   return (
-    <button className="etape-image" onClick={ouvrir} aria-label={`Changer l’illustration : ${nom}`} title="Changer l’illustration">
+    <button className="etape-image" onClick={ouvrir} aria-label={`Changer l’illustration : ${nom}`} title={changee ? 'Image choisie par toi. Cliquer pour la changer' : 'Changer l’illustration'}>
       {url ? <img src={url} alt="" /> : <span className="petit doux">Choisir</span>}
-      {changee && <span className="etape-changee" title="Remplace l’image du pack" />}
+      {changee && <span className="etape-changee" />}
     </button>
   );
 }
 
-function ChoixImage({ packId, choisie, chemin, actuelle, choisir }: { packId: string; choisie: boolean; chemin: string; actuelle: boolean; choisir: () => void }) {
+function ChoixImage({ packId, choisie, chemin, nom, badge, choisir }: { packId: string; choisie: boolean; chemin: string; nom: string; badge?: string; choisir: () => void }) {
   const url = useImage(packId, chemin);
   return (
-    <button type="button" className="galerie-image" aria-pressed={choisie} onClick={choisir}>
-      {url && <img src={url} alt="" />}{actuelle && <span className="badge">Image du pack</span>}
+    <button type="button" className="galerie-image" aria-pressed={choisie} aria-label={nom} onClick={choisir}>
+      {url && <img src={url} alt="" />}{badge && <span className="badge">{badge}</span>}
     </button>
   );
 }
 
-function Galerie({ aventure, nom, dePack, actuelle, fermer, choisir }: { aventure: Aventure; nom: string; dePack?: string; actuelle?: string; fermer: () => void; choisir: (c: string) => void }) {
-  const [sel, setSel] = useState(actuelle);
-  const images = [...new Set([aventure.chapitres[0]?.illustration, ...aventure.scenes.map((s) => s.illustration)])].filter((x): x is string => !!x);
+/** Galerie : images du MJ, puis illustrations de l'aventure (jamais les cartes réservées au MJ ni les créatures). */
+function Galerie({ pack, etape, fermer }: { pack: Aventure; etape: string; fermer: () => void }) {
+  const { images, ambiances, changerAmbiances, ajouterImage, supprimerImage, erreur, effacerErreur } = useMagasin();
+  // Le message général est derrière la fenêtre : on le montre aussi ici, et il part avec elle.
+  useEffect(() => effacerErreur, [effacerErreur]);
+  const dePack = illustrationPack(pack, etape);
+  const choisie = ambiances[etape]?.illustration;
+  const [sel, setSel] = useState(choisie && images.includes(choisie) ? choisie : dePack);
+  const [retrait, setRetrait] = useState(false);
+  const miennes = images.filter((x) => x.startsWith(DOSSIER_PERSO));
+  const duPack = [...new Set(['intro', ...pack.scenes.map((s) => s.id)].map((id) => illustrationPack(pack, id)))].filter((x): x is string => !!x && images.includes(x));
+  const ajouter = async (fichiers: File[]) => { effacerErreur(); for (const f of fichiers) { const c = await ajouterImage(f); if (c) setSel(c); } };
+  const usages = sel ? etapesAvec(pack, ambiances, sel) : [];
+  const retirer = () => { setRetrait(false); if (sel) void supprimerImage(sel); setSel(dePack); };
   return (
-    <Fenetre titre="Choisir l’illustration" action="Utiliser cette image" bloquee={!sel} fermer={fermer} valider={() => { if (sel) choisir(sel); fermer(); }}>
-      <p className="doux">{nom}</p>
-      <div className="ligne"><strong className="petit" style={{ flex: 1 }}>Mes images</strong><button type="button" className="btn petit contour-or">Ajouter une image</button></div>
-      <p className="petit doux">Aucune image ajoutée. Une image de ton ordinateur (JPG, PNG, WebP) reste disponible hors ligne.</p>
-      <strong className="petit">Images de l’aventure</strong>
-      <div className="galerie">{images.map((c) => <ChoixImage key={c} packId={aventure.id} chemin={c} actuelle={c === dePack} choisie={sel === c} choisir={() => setSel(c)} />)}</div>
-    </Fenetre>
+    <>
+      <Fenetre titre="Choisir l’illustration" action={sel ? 'Utiliser cette image' : 'Laisser sans image'} fermer={fermer}
+        valider={() => { changerAmbiances((a) => choisir(a, [etape], 'illustration', sel === dePack ? undefined : sel)); fermer(); }}>
+        <p className="doux">{nomEtape(pack, etape)}</p>
+        <div className="ligne">
+          <strong className="petit" style={{ flex: 1 }}>Mes images</strong>
+          {sel && miennes.includes(sel) && <button type="button" className="btn petit danger" onClick={() => (usages.length ? setRetrait(true) : retirer())}>Supprimer l’image choisie</button>}
+          <button type="button" className="btn petit contour-or" onClick={(e) => (e.currentTarget.nextElementSibling as HTMLInputElement).click()}>Ajouter une image</button>
+          <input type="file" accept="image/*" multiple hidden onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ''; void ajouter(f); }} />
+        </div>
+        {erreur && <p className="petit alerte" role="alert">{erreur}</p>}
+        <div className="galerie-defile">
+          {miennes.length > 0
+            ? <div className="galerie">{miennes.map((c, i) => <ChoixImage key={c} packId={pack.id} chemin={c} nom={`Mon image ${i + 1}`} choisie={sel === c} choisir={() => setSel(c)} />)}</div>
+            : <p className="petit doux">Aucune image ajoutée. Une image de ton ordinateur (JPG, PNG, WebP) reste disponible hors ligne.</p>}
+          <strong className="petit">Images de l’aventure</strong>
+          <div className="galerie">{duPack.map((c, i) => <ChoixImage key={c} packId={pack.id} chemin={c} nom={`Image de l’aventure ${i + 1}`} badge={c === dePack ? 'Image d’origine' : undefined} choisie={sel === c} choisir={() => setSel(c)} />)}</div>
+          {!dePack && sel && <button type="button" className="btn petit" onClick={() => setSel(undefined)}>Laisser cette étape sans image</button>}
+        </div>
+      </Fenetre>
+      {retrait && <Fenetre titre="Supprimer cette image ?" action="Supprimer" danger fermer={() => setRetrait(false)} valider={retirer}>
+        <p>Elle est utilisée par : {usages.map((id) => nomEtape(pack, id)).join(', ')}. L’image d’origine y reviendra.</p></Fenetre>}
+    </>
+  );
+}
+
+/** Champ enregistré en le quittant : la liste, triée par titre, ne bouge pas pendant la frappe. */
+function Saisie({ libelle, valeur, vide, enregistrer }: { libelle: string; valeur: string; vide?: string; enregistrer: (v: string) => void }) {
+  return (
+    <label><span className="lab">{libelle}</span>
+      <input className="champ" defaultValue={valeur} placeholder={vide} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+        onBlur={(e) => { if (e.target.value !== valeur) enregistrer(e.target.value); }} />
+    </label>
   );
 }
 
@@ -72,8 +110,8 @@ function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
       </div>
       {ouvert && (
         <div className="morceau-detail">
-          <label><span className="lab">Titre</span><input className="champ" value={m.titre} onChange={(e) => modifier({ ...m, titre: e.target.value })} /></label>
-          <label><span className="lab">Auteur et licence</span><input className="champ" value={m.credit} placeholder="À citer si la licence le demande" onChange={(e) => modifier({ ...m, credit: e.target.value })} /></label>
+          <Saisie libelle="Titre" valeur={m.titre} enregistrer={(v) => { if (v.trim()) void modifier({ ...m, titre: v.trim() }); }} />
+          <Saisie libelle="Auteur et licence" valeur={m.credit} vide="À citer si la licence le demande" enregistrer={(v) => void modifier({ ...m, credit: v })} />
           <div className="ligne">
             <div className="segment" role="group" aria-label="Type">{TYPES.map(([t, l]) => <button key={t} aria-pressed={m.type === t} onClick={() => modifier({ ...m, type: t })}>{l}</button>)}</div>
             <span className="espace" /><button className="btn petit danger" onClick={() => (usages.length ? setRetrait(true) : void supprimer(m.id))}>Retirer</button>
@@ -87,15 +125,14 @@ function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
 }
 
 export function EcranMusique() {
-  const { aventure, partie, maj } = useMagasin();
+  const { aventure, aventures, partie, ambiances: choix, changerAmbiances } = useMagasin();
   const { musiques, ajouter } = useMusiques();
-  const [images, setImages] = useState<Record<string, string>>({});
   const [galerie, setGalerie] = useState<string>();
-  if (!aventure || !partie) return null;
+  // Le pack tel quel, pour retrouver les images d'origine ; `aventure` porte celles choisies.
+  const pack = aventures.find((a) => a.id === aventure?.id);
+  if (!aventure || !partie || !pack) return null;
   const enCours = sceneEnCours(partie);
-  const choix = partie.musiques ?? {};
-  const associer = (ids: string[], t: TypeMusique, m: string) => maj((_, p) => ({ ...p, musiques: { ...p.musiques, ...Object.fromEntries(ids.map((id) => [id, { ...p.musiques?.[id], [t]: m || undefined }])) } }));
-  const dePack = (id: string) => (id === 'intro' ? aventure.chapitres[0]?.illustration : aventure.scenes.find((s) => s.id === id)?.illustration);
+  const associer = (ids: string[], t: TypeMusique, m: string) => changerAmbiances((a) => choisir(a, ids, t, m));
 
   const liste = (id: string, t: TypeMusique) => {
     const m = musiques.find((x) => x.id === choix[id]?.[t]);
@@ -104,7 +141,7 @@ export function EcranMusique() {
         <BoutonEcoute m={m} />
         <select className={`champ ${m ? '' : 'aucune'}`} value={m?.id ?? ''} aria-label={`${t === 'ambiance' ? 'Musique d’ambiance' : 'Musique de combat'} : ${nomEtape(aventure, id)}`} onChange={(e) => associer([id], t, e.target.value)}>
           <option value="">Aucune</option>
-          {musiques.filter((x) => x.type === t).map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}
+          {musiques.filter((x) => x.type === t || x.id === m?.id).map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}
         </select>
       </div>
     );
@@ -113,14 +150,14 @@ export function EcranMusique() {
     const combat = !!aventure.scenes.find((s) => s.id === id)?.creatures.length;
     return (
       <div key={id} className={`etape-rang ${enCours === id ? 'en-cours' : ''}`}>
-        <ImageEtape packId={aventure.id} chemin={images[id] ?? dePack(id)} nom={nomEtape(aventure, id)} changee={!!images[id]} ouvrir={() => setGalerie(id)} />
+        <ImageEtape packId={aventure.id} chemin={illustrationPack(aventure, id)} nom={nomEtape(aventure, id)} changee={illustrationPack(aventure, id) !== illustrationPack(pack, id)} ouvrir={() => setGalerie(id)} />
         <span className="etape-nom"><strong>{nomEtape(aventure, id)}</strong>{enCours === id && <span className="petit">En cours</span>}</span>
         {liste(id, 'ambiance')}
         {combat || choix[id]?.combat ? liste(id, 'combat') : <span className="petit doux etape-sans">Pas de combat</span>}
       </div>
     );
   };
-  const usages = (m: Musique) => ['intro', ...aventure.scenes.map((s) => s.id)].filter((id) => choix[id]?.ambiance === m.id || choix[id]?.combat === m.id).map((id) => nomEtape(aventure, id));
+  const usages = (m: Musique) => etapesAvec(aventure, choix, m.id).map((id) => nomEtape(aventure, id));
   const groupe = (nom: string, ids: string[]) => {
     const vides = ids.filter((id) => !musiques.some((m) => m.id === choix[id]?.ambiance));
     return (
@@ -139,7 +176,10 @@ export function EcranMusique() {
   return (
     <>
       <main className="principal ambiances">
-        <h1 className="t">Musiques et illustrations</h1>
+        <div>
+          <h1 className="t">Musiques et illustrations</h1>
+          <span className="petit doux">Tes choix valent pour toutes tes parties de cette aventure.</span>
+        </div>
         <section className="etapes-tableau">
           <div className="etape-rang entete-liste"><span className="lab">Image</span><span className="lab">Étape</span><span className="lab">Musique d’ambiance</span><span className="lab">Musique de combat</span></div>
           {aventure.chapitres.map((ch, i) => (
@@ -169,8 +209,7 @@ export function EcranMusique() {
           );
         })}
       </aside>
-      {galerie && <Galerie aventure={aventure} nom={nomEtape(aventure, galerie)} dePack={dePack(galerie)} actuelle={images[galerie] ?? dePack(galerie)} fermer={() => setGalerie(undefined)}
-        choisir={(c) => setImages(({ [galerie]: _, ...r }) => (c === dePack(galerie) ? r : { ...r, [galerie]: c }))} />}
+      {galerie && <Galerie pack={pack} etape={galerie} fermer={() => setGalerie(undefined)} />}
     </>
   );
 }

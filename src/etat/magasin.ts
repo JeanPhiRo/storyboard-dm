@@ -2,12 +2,13 @@
 // qui sauvegarde automatiquement (regroupé) et met à jour l'écran des joueurs.
 import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
-import type { Joueur, Partie } from '../modele/partie';
+import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotPacks, depotParties, depotReglages } from '../depots/magasins';
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type Sauvegarde } from '../services/import-export';
 import { nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
+import { DOSSIER_PERSO, choisir, fusionner, illustrer } from '../services/ambiances';
 import { oublierImages } from './images';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
 import type { Pointeur } from '../services/pointeur';
@@ -27,6 +28,14 @@ interface Etat {
   /** Textes du pack réécrits par le MJ pour l'aventure ouverte (valables pour toutes ses parties). */
   textes: Record<string, string>;
   ecrireTexte(cle: string, v: string | undefined): void;
+  /** Musiques et illustrations choisies par étape (valables pour toutes les parties). `aventure` porte déjà les illustrations choisies. */
+  ambiances: Ambiances;
+  changerAmbiances(f: (a: Ambiances) => Ambiances): void;
+  /** Chemins des images disponibles pour l'aventure ouverte, pack et MJ. */
+  images: string[];
+  /** Ajoute une image de l'ordinateur et rend son chemin, ou null si ce n'est pas une image lisible. */
+  ajouterImage(f: File): Promise<string | null>;
+  supprimerImage(chemin: string): Promise<void>;
   /** Le pointeur n'est montré aux joueurs que si le MJ l'a activé (décoché à chaque ouverture). */
   pointeurActif: boolean;
   activerPointeur(actif: boolean): void;
@@ -79,6 +88,41 @@ export const useMagasin = create<Etat>((set, get) => ({
     set({ textes });
     void depotReglages.ecrire(`textes:${av.id}`, textes);
   },
+  ambiances: {},
+  images: [],
+  changerAmbiances(f) {
+    const { aventure, partie, aventures, images } = get();
+    if (!aventure) return;
+    const ambiances = f(get().ambiances);
+    const av = illustrer(aventures.find((a) => a.id === aventure.id) ?? aventure, ambiances, images);
+    set({ ambiances, aventure: av });
+    diffuser(av, partie);
+    void depotReglages.ecrire(`ambiances:${av.id}`, ambiances);
+  },
+  async ajouterImage(f) {
+    const av = get().aventure; if (!av) return null;
+    try {
+      (await createImageBitmap(f)).close();
+    } catch {
+      set({ erreur: `« ${f.name} » n’est pas une image lisible. Choisis un fichier JPG, PNG ou WebP.` });
+      return null;
+    }
+    try {
+      const chemin = `${DOSSIER_PERSO}${crypto.randomUUID()}`;
+      await depotImages.ecrire(`${av.id}/${chemin}`, f);
+      set({ images: [...get().images, chemin] });
+      return chemin;
+    } catch (e) {
+      set({ erreur: `Image non enregistrée : ${(e as Error).message}` });
+      return null;
+    }
+  },
+  async supprimerImage(chemin) {
+    const av = get().aventure; if (!av || !chemin.startsWith(DOSSIER_PERSO)) return;
+    set({ images: get().images.filter((x) => x !== chemin) });
+    get().changerAmbiances((a) => choisir(a, Object.keys(a).filter((id) => a[id].illustration === chemin), 'illustration', undefined));
+    await depotImages.supprimer(`${av.id}/${chemin}`);
+  },
   pointeurActif: false,
   activerPointeur: (actif) => { if (!actif) pointer(null); set({ pointeurActif: actif }); },
   ouvrirApercu: () => set({ apercu: true }),
@@ -125,7 +169,11 @@ export const useMagasin = create<Etat>((set, get) => ({
       oublierImages(aventure.id);
       canal?.images(aventure.id);
       const aventures = [...get().aventures.filter((a) => a.id !== aventure.id), aventure];
-      set({ aventures, aventure: get().aventure?.id === aventure.id ? aventure : get().aventure });
+      set({ aventures });
+      if (get().aventure?.id === aventure.id) {
+        set({ images: await depotImages.chemins(aventure.id) });
+        get().changerAmbiances((a) => a);
+      }
     } catch (e) {
       set({ erreur: (e as Error).message });
     }
@@ -171,8 +219,18 @@ export const useMagasin = create<Etat>((set, get) => ({
       partie = { ...partie, textes: undefined };
       await depotParties.ecrire(partie);
     }
-    set({ partie, aventure: av, textes, page: 'storyboard' });
-    diffuser(av, partie);
+    // Musiques choisies partie par partie (versions précédentes) : elles complètent les choix de l'aventure, sans les remplacer.
+    let ambiances = (await depotReglages.lire<Ambiances>(`ambiances:${av.id}`)) ?? {};
+    if (partie.musiques) {
+      ambiances = fusionner(partie.musiques, ambiances);
+      await depotReglages.ecrire(`ambiances:${av.id}`, ambiances);
+      partie = { ...partie, musiques: undefined };
+      await depotParties.ecrire(partie);
+    }
+    const images = await depotImages.chemins(av.id);
+    const aventure = illustrer(av, ambiances, images);
+    set({ partie, aventure, textes, ambiances, images, page: 'storyboard' });
+    diffuser(aventure, partie);
   },
 
   fermerPartie() {
@@ -205,9 +263,9 @@ export const useMagasin = create<Etat>((set, get) => ({
   },
 
   exporter() {
-    const { partie, joueurs, textes } = get();
+    const { partie, joueurs, textes, ambiances } = get();
     if (!partie) return;
-    telecharger(exporterPartie(partie, joueurs, Date.now(), textes), nomFichierExport(partie.nom));
+    telecharger(exporterPartie(partie, joueurs, Date.now(), textes, ambiances), nomFichierExport(partie.nom));
     void depotReglages.ecrire('dernier-export', Date.now());
   },
 
@@ -216,7 +274,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     if (!partie) return;
     try {
       const textes = { ...(await depotReglages.lire<Record<string, string>>(`textes:${partie.packId}`)), ...partie.textes };
-      telecharger(exporterPartie(partie, get().joueurs, Date.now(), textes), nomFichierExport(partie.nom));
+      telecharger(exporterPartie(partie, get().joueurs, Date.now(), textes, await depotReglages.lire<Ambiances>(`ambiances:${partie.packId}`)), nomFichierExport(partie.nom));
       void depotReglages.ecrire('dernier-export', Date.now());
     } catch (e) {
       set({ erreur: (e as Error).message });
@@ -239,6 +297,10 @@ export const useMagasin = create<Etat>((set, get) => ({
       if (s.textes && Object.keys(s.textes).length) {
         const cle = `textes:${s.partie.packId}`;
         await depotReglages.ecrire(cle, { ...((await depotReglages.lire<Record<string, string>>(cle)) ?? {}), ...s.textes });
+      }
+      if (s.ambiances && Object.keys(s.ambiances).length) {
+        const cle = `ambiances:${s.partie.packId}`;
+        await depotReglages.ecrire(cle, fusionner((await depotReglages.lire<Ambiances>(cle)) ?? {}, s.ambiances));
       }
       for (const j of s.joueurs) await depotJoueurs.ecrire(j);
       await depotParties.ecrire(partie);

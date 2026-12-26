@@ -1,6 +1,7 @@
 // Couche Données : lecture et écriture dans IndexedDB (une base par magasin).
 import { createStore, del, entries, get, keys, set, delMany, setMany } from 'idb-keyval';
 import { Aventure } from '../modele/pack';
+import { DOSSIER_PERSO } from '../services/ambiances';
 import type { Joueur, Musique, Partie } from '../modele/partie';
 
 const packs = createStore('sbdm-packs', 'packs');
@@ -27,8 +28,13 @@ export const depotPacks = {
 export const depotImages = {
   lire: (cle: string) => get<Blob>(cle, images),
   ecrireTout: (liste: [string, Blob][]) => setMany(liste, images),
+  /** Chemins des images d'une aventure, celles du MJ comprises. */
+  chemins: async (packId: string) => (await keys<string>(images)).filter((x) => x.startsWith(`${packId}/`)).map((x) => x.slice(packId.length + 1)),
+  ecrire: (cle: string, image: Blob) => set(cle, image, images),
+  supprimer: (cle: string) => del(cle, images),
+  /** Retire les images du pack ; celles que le MJ a ajoutées restent. */
   supprimerPack: async (packId: string) => {
-    const k = (await keys<string>(images)).filter((x) => x.startsWith(`${packId}/`));
+    const k = (await keys<string>(images)).filter((x) => x.startsWith(`${packId}/`) && !x.startsWith(`${packId}/${DOSSIER_PERSO}`));
     await delMany(k, images);
   },
 };
