@@ -14,6 +14,7 @@ import { FicheCombattant } from './FicheCombattant';
 import { JetAttaque } from './JetAttaque';
 import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
+import { useToucheTour } from './useToucheTour';
 
 const RENFORTS = 'De nouveaux ennemis arrivent : le combat reprend là où il s’est arrêté, les morts restent morts';
 
@@ -80,6 +81,7 @@ export function EcranCombat() {
   const [jet, setJet] = useState<{ cle: string; montant: string; rang: number } | null>(null);
   // Quand le tour change, la sélection revient à celui qui joue.
   const enCours = partie?.combat;
+  useToucheTour(!!enCours && !enCours.preparation && !enCours.termine);
   const tour = `${enCours?.round}-${enCours?.combattants[enCours.actif]?.id}`;
   const [tourVu, setTourVu] = useState(tour);
   if (tourVu !== tour) { setTourVu(tour); setChoisi(null); }
@@ -144,7 +146,7 @@ export function EcranCombat() {
     <main className="principal combat">
       <div className="combat-tete">
         {/* Avant le texte : cliqué à chaque tour, il ne doit pas bouger avec la longueur du nom. */}
-        <button className="btn or grand" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
+        <button className="btn or grand" title="Touche ²" aria-keyshortcuts="²" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
         <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
         <button className="btn" title="Ajouter un combattant, revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('fin')}>Terminer le combat</button>
