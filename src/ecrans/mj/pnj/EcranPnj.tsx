@@ -44,7 +44,8 @@ export function EcranPnj() {
       </div>
       <main className="principal">
         <div className="ligne" style={{ alignItems: 'flex-start', gap: 20, flexWrap: 'nowrap' }}>
-          <ImagePack packId={aventure.id} chemin={pnj.portrait} alt={`Portrait de ${pnj.nom}`} vide="Pas de portrait" style={{ width: 180, aspectRatio: '3 / 4', flex: '0 0 180px' }} />
+          {/* « auto 3 / 4 » : le portrait garde ses proportions (jamais rogné), le cadre vide reste en 3:4. */}
+          <ImagePack packId={aventure.id} chemin={pnj.portrait} alt={`Portrait de ${pnj.nom}`} vide="Pas de portrait" style={{ width: 180, aspectRatio: 'auto 3 / 4', flex: '0 0 180px' }} />
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {pnj.identite && <div className="lab">{pnj.identite}</div>}
             <h1 className="t" style={{ margin: 0 }}>{pnj.nom}</h1>
