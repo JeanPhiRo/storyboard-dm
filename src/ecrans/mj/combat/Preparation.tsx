@@ -1,7 +1,7 @@
 // Avant le premier tour : le MJ demande à chaque joueur son initiative, ses PV et sa CA. Côté créatures, tout est déjà prêt.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { armeDe, attaquesDe, commencerCombat, fixerPvDepart, majCombattant, reporterDansFiche } from '../../../services/combat';
+import { armeDe, attaquesDe, changerArme, commencerCombat, fixerCa, fixerPvDepart, majCombattant, reporterDansFiche } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
 import { BoutonOeil, chiffres, COULEUR, FenetreAjout, majCombat, Plateau } from './communs';
 
@@ -42,11 +42,11 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
                   <Nombre c={c} libelle="Initiative" valeur={c.init} vide={c.camp === 'pj'} premier={i === 0} changer={(init) => majCombat((k) => majCombattant(k, c.id, { init }))} />
                   <span className="combat-nom"><span style={{ color: COULEUR[c.camp] }}>●</span><span>{c.nom}{c.nomPropre && c.nomPropre !== c.nom && <span className="doux" style={{ fontWeight: 400 }}> {c.nomPropre}</span>}</span></span>
                   <span className="combat-pv-depart"><Nombre c={c} libelle="PV" valeur={c.pv} changer={(pv) => majCombat((k) => fixerPvDepart(aventure, partie, k, c.id, pv))} /><span className="doux">/ {c.pvMax}</span></span>
-                  <Nombre c={c} libelle="CA" valeur={c.ca} changer={(ca) => majCombat((k) => majCombattant(k, c.id, { ca }))} />
+                  <Nombre c={c} libelle="CA" valeur={c.ca} changer={(ca) => majCombat((k) => fixerCa(aventure, k, c.id, ca))} />
                   {change
                     ? <button type="button" className="btn compact" title={`Sa fiche dit : ${pj.pvMax} PV, CA ${pj.ca}. ${c.pv} PV et CA ${c.ca} deviendront ses valeurs par défaut.`} onClick={() => maj((_, p) => reporterDansFiche(p, c.id, c.pv))}>Reporter dans sa fiche</button>
                     : attaques.length > 1
-                      ? <select className="champ" aria-label={`Arme de ${c.nom}`} value={armeDe(aventure, c)?.nom} onChange={(e) => { const arme = e.target.value; majCombat((k) => majCombattant(k, c.id, { arme })); }}>
+                      ? <select className="champ" aria-label={`Arme de ${c.nom}`} value={armeDe(aventure, c)?.nom} onChange={(e) => { const arme = e.target.value; majCombat((k) => changerArme(aventure, k, c.id, arme)); }}>
                           {attaques.map((a) => <option key={a.nom} value={a.nom}>{a.nom} {a.toucher}</option>)}
                         </select>
                       : <span>{attaques[0] ? <>{attaques[0].nom} <span className="doux">{attaques[0].toucher}</span></> : <span className="doux">–</span>}</span>}

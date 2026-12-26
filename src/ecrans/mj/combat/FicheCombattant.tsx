@@ -2,7 +2,7 @@
 // Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { armeDe, attaquesDe, basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, profilDe, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
+import { armeDe, attaquesDe, basculerEtat, caAvec, changerArme, ETATS, fixerCa, fixerInitiative, majCombattant, modifierPv, profilDe, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat } from './communs';
@@ -48,7 +48,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
         {role === 'vue' && actif && <button className="btn petit combat-retour" title={`C’est au tour de ${actif.nom} : revenir à sa fiche`} onClick={fermer}>↩ {actif.nom}</button>}
       </div>
       {(role !== 'cible' || details) && attaques.map((a) => (
-        <button key={a.nom} className="combat-arme" aria-pressed={a.nom === choisie?.nom} title={`${a.toucher} pour toucher, ${a.degats} ${a.detail}`} onClick={() => majCombat((k) => majCombattant(k, c.id, { arme: a.nom }))}>
+        <button key={a.nom} className="combat-arme" aria-pressed={a.nom === choisie?.nom} title={`${a.toucher} pour toucher, ${a.degats} ${a.detail}${profil && !c.caCorrigee ? `. CA ${caAvec(profil, a.nom)}` : ''}`} onClick={() => majCombat((k) => changerArme(aventure, k, c.id, a.nom))}>
           <span className="rond" /><span className="fiche-nom">{a.nom}</span>
           <span><span className="n">{a.toucher}</span> <span className="petit doux mot-toucher">toucher</span></span>
           <span><strong>{a.degats}</strong> <span className="petit doux">{a.detail.replace(/\).*$/, ')')}</span></span>
@@ -80,7 +80,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
                 <label className="petit doux">Initiative <input className="champ" inputMode="numeric" defaultValue={c.init}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } }}
                   onBlur={(e) => { const init = parseInt(chiffres(e.target.value) || '0', 10); if (init !== c.init) majCombat((k) => fixerInitiative(k, c.id, init)); }} /></label>
-                <label className="petit doux">CA <input className="champ" inputMode="numeric" value={c.ca} onChange={(e) => { const ca = parseInt(chiffres(e.target.value) || '0', 10); majCombat((k) => majCombattant(k, c.id, { ca })); }} /></label>
+                <label className="petit doux">CA <input className="champ" inputMode="numeric" value={c.ca} onChange={(e) => { const ca = parseInt(chiffres(e.target.value) || '0', 10); majCombat((k) => fixerCa(aventure, k, c.id, ca)); }} /></label>
                 {role === 'cible' && <label className="petit doux">Sa cible <ChoixCible c={c} combat={partie.combat} /></label>}
                 {pj && (pj.pvMax !== c.pvMax || pj.ca !== c.ca) && (
                   <button type="button" className="btn" title="Deviennent ses valeurs par défaut" onClick={() => maj((_, p) => reporterDansFiche(p, c.id, c.pvMax))}>Reporter dans sa fiche : {c.pvMax} PV, CA {c.ca}</button>

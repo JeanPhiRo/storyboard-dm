@@ -64,6 +64,8 @@ export interface Combattant {
   pv: number;
   pvMax: number;
   ca: number;
+  /** CA fixée par le MJ : un changement d'arme ne la recalcule plus. */
+  caCorrigee?: boolean;
   etats: string[];
   cache: boolean;
   cible?: string;

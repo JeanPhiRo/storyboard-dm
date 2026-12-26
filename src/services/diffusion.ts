@@ -4,20 +4,12 @@ import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, estTerminee } from './partie';
-import { armeDe, decorsDe, profilDe } from './combat';
+import { armeDe, decorsDe, equipementDe, profilDe } from './combat';
 
 export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
 
 /** Ennemi révélé, tel que les joueurs le voient : jamais son nom ni ses points de vie. */
-export interface EnnemiVu { id: string; code: string; image?: string; arme?: string; armure?: string; etats: string[]; statut: StatutVu }
-
-/** « cuir, bouclier » (note de CA du pack) donne « Armure de cuir, bouclier ». Une armure naturelle n'est pas un équipement. */
-export function armureVue(caNote: string | undefined): string | undefined {
-  const pieces = (caNote ?? '').split(',').map((x) => x.trim()).filter((x) => x && !/naturelle/i.test(x))
-    .map((x) => (/^(cuir|peau|écailles|plaques)/i.test(x) ? `armure ${/^[ée]/i.test(x) ? 'd’' : 'de '}${x}` : x));
-  const texte = pieces.join(', ');
-  return texte ? texte[0].toUpperCase() + texte.slice(1) : undefined;
-}
+export interface EnnemiVu { id: string; code: string; image?: string; arme?: string; equipement: string[]; etats: string[]; statut: StatutVu }
 
 /** Blessé dès un quart des PV perdus, chancelant dès trois quarts, mort à 0. */
 export function statutVu({ pv, pvMax }: Pick<Combattant, 'pv' | 'pvMax'>): StatutVu {
@@ -85,7 +77,10 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
         vue.pions = p.combat.combattants.filter((c) => !c.cache || c.camp === 'pj').map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
         vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache)
-          .map((c) => ({ id: c.id, code: c.court, image: profilDe(av, c)?.illustration, arme: armeDe(av, c)?.nom, armure: armureVue(profilDe(av, c)?.caNote), etats: c.etats, statut: statutVu(c) }))
+          .map((c) => {
+            const m = profilDe(av, c), arme = armeDe(av, c)?.nom;
+            return { id: c.id, code: c.court, image: m?.imagesArmes?.[arme ?? ''] ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };
+          })
           .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }
     }
