@@ -1,8 +1,7 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, annulerPreparation, armeDe, bilanDe, libelle, ouvrirPreparation, ouvrirRenforts, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
-import { memeCarte } from '../../../services/partie';
+import { adversaires, annulerPreparation, armeDe, bilanDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -100,7 +99,7 @@ export function EcranCombat() {
     if (ambiance) jouerMusique(ambiance); else void audio.pause();
   };
   if (combat.preparation) {
-    return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj(annulerPreparation); if (!combat.renforts) aller(memeCarte(aventure, combat.scene, partie.plateau?.scene) ? 'plateau' : 'storyboard'); }} />;
+    return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj(annulerPreparation); if (!combat.renforts) aller(placesDuGroupe(aventure, partie, combat.scene) ? 'plateau' : 'storyboard'); }} />;
   }
 
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
@@ -111,7 +110,7 @@ export function EcranCombat() {
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
           <OuvrirPlateau scene={combat.scene} />
-          <button className="btn" title="Les pions des joueurs restent sur la carte" onClick={() => maj((_, p) => viderPlateau(p))}>Retirer les ennemis</button>
+          <button className="btn" title="Les pions des joueurs restent sur la carte" onClick={() => maj(viderPlateau)}>Retirer les ennemis</button>
           <button className="btn" title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, combat.scene))}>Renforts</button>
           <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un autre combat</button>
         </div>

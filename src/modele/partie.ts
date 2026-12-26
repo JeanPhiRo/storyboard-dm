@@ -145,8 +145,8 @@ export interface Partie {
   // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
   musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;
-  /** Où sont les pions du groupe hors combat, sur la carte de cette scène. */
-  plateau?: { scene: string; pions: Record<string, { x: number; y: number }> };
+  /** Dernière place de chaque pion du groupe, par carte (identifiant « c-<personnage> »). Absent des anciennes parties. */
+  positions?: Record<string, Record<string, { x: number; y: number }>>;
   /** Combats terminés, par scène : ils ne se rejouent pas, mais des renforts peuvent arriver. */
   bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.

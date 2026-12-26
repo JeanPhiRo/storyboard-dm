@@ -21,7 +21,7 @@ export function EcranPlateau() {
         <div><div className="lab">{scene.groupe ?? 'Plateau'}</div><h1 className="t">{enJeu
           ? <>{actif ? <>Round <span className="n">{combat.round}</span> · au tour de {libelle(actif)}</> : 'Combat en préparation'}</>
           : scene.numero !== undefined ? <>Zone {scene.numero} <span className="petit doux">{scene.titre}</span></> : scene.titre}</h1></div>
-        {!enJeu && plateau.combattants.some((c) => c.camp !== 'pj') && <button className="btn" title="Les pions des joueurs restent sur la carte" onClick={() => maj((_, p) => viderPlateau(p))}>Retirer les ennemis</button>}
+        {!enJeu && plateau.combattants.some((c) => c.camp !== 'pj') && <button className="btn" title="Les pions des joueurs restent sur la carte" onClick={() => maj(viderPlateau)}>Retirer les ennemis</button>}
         <button className="btn" onClick={() => aller('storyboard')}>Revenir au storyboard</button>
         {combat && <button className="btn or" onClick={() => aller('combat')}>Revenir au combat</button>}
         {!combat && scene.creatures.length > 0 && !bilanDe(partie, scene.id) && <button className="btn or" onClick={() => { maj((av, p) => ouvrirPreparation(av, p, scene.id)); aller('combat'); }}>Préparer le combat</button>}

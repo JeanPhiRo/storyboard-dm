@@ -8,7 +8,7 @@ import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueC
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
 import { flecheVers } from '../../src/services/fleche';
 import { etendueDes, graduations, lettres } from '../../src/services/cases';
-import { deplacerPion, explorationDe, ouvrirPlateau } from '../../src/services/exploration';
+import { deplacerPion, explorationDe, ouvrirPlateau, reprendrePositions } from '../../src/services/exploration';
 import type { Combat, Combattant, Partie } from '../../src/modele/partie';
 
 const av = Aventure.parse(demo);
@@ -426,7 +426,7 @@ describe('après le combat', () => {
     const { p } = fini();
     expect(bilanDe(p, 's2')).toMatchObject({ tues: 1, monstres: 3 });
     expect(bilanDe(p, 's2')!.px).toBe(p.pxGroupe);
-    const vide = viderPlateau(p);
+    const vide = viderPlateau(av, p);
     expect(ouvrirPreparation(av, vide, 's2')).toBe(vide);
     // Combat terminé avant les bilans : reconnu à ses PX.
     expect(bilanDe({ ...vide, bilans: undefined, pxGroupeDonnes: undefined, pxDonnes: { 'combat:s2': 30 } }, 's2')).toEqual({ parPj: 30, px: 60 });
@@ -434,7 +434,7 @@ describe('après le combat', () => {
   });
   it('les retire au combat suivant, ou quand le MJ vide le plateau', () => {
     const { p } = fini();
-    expect(viderPlateau(p).combat).toBeNull();
+    expect(viderPlateau(av, p).combat).toBeNull();
     const autre = { ...av, scenes: [...av.scenes, { ...av.scenes.find((s) => s.id === 's2')!, id: 's9' }] };
     expect(ouvrirPreparation(autre, p, 's9').combat).toMatchObject({ scene: 's9', preparation: true });
     expect(ouvrirPreparation(autre, p, 's9').combat?.termine).toBeUndefined();
@@ -461,7 +461,7 @@ describe('PX par monstres et événements', () => {
     c = modifierPv(modifierPv(c, m1, -99), 'c-a', -4);
     // m2 a fui, le MJ le compte quand même.
     let r = terminerCombat(av, { ...p, combat: c }, T, { ids: [m1, m2], parPj: 25, groupe: 50 });
-    r = ouvrirRenforts(av, viderPlateau(r), 's2');
+    r = ouvrirRenforts(av, viderPlateau(av, r), 's2');
     expect(r.combat).toMatchObject({ preparation: true, renforts: true, round: 1 });
     expect(r.combat!.termine).toBeUndefined();
     expect(modifierPv(r.combat!, m1, 5).combattants.find((x) => x.id === m1)!.pv).toBe(0);
@@ -645,7 +645,7 @@ describe('exploration du plateau', () => {
     p = terminerCombat(av, { ...p, combat: majCombattant(commencerCombat(p.combat!), 'c-a', { x: 130, y: 70 }) }, T);
     p = deplacerPion(av, ouvrirPlateau(av, p, 's1'), 's1', 'c-b', 50, 50);
     expect(place(explorationDe(av, p, 's1'), 'c-a')).toEqual([130, 70]);
-    p = viderPlateau(p);
+    p = viderPlateau(av, p);
     expect(explorationDe(av, p, 's1').combattants.map((x) => [x.id, x.x, x.y])).toEqual([['c-a', 130, 70], ['c-b', 50, 50]]);
     // Renforts, puis annulation : le groupe reste là où il est arrivé entre-temps.
     p = ouvrirRenforts(av, deplacerPion(av, p, 's1', 'c-a', 30, 30), 's2');
@@ -663,6 +663,42 @@ describe('exploration du plateau', () => {
     expect(place(bouge.combat, 'c-a')).toEqual([50, 50]);
     expect(vueJoueurs(av, carte(bouge)).pions.every((x) => x.camp === 'pj')).toBe(true); // ennemis toujours cachés
   });
+  it('montre toujours tout le groupe, à sa dernière place sur chaque carte', () => {
+    const deux = { ...av, cartes: [...av.cartes, { ...av.cartes[0], id: 'bois' }], scenes: [...av.scenes, { ...av.scenes[1], id: 'b', carte: 'bois', zone: undefined }] };
+    const ids = (p: Partie, s: string) => explorationDe(deux, p, s).combattants.filter((x) => x.camp === 'pj').map((x) => x.id).sort();
+    const nouveau = (p: Partie, id: string): Partie => ({ ...p, personnages: [...p.personnages, { ...p.personnages[0], id }] });
+    let p = deplacerPion(deux, depart(), 's1', 'c-a', 30, 30);
+    // Combat sur l'autre carte, puis retour : chaque carte a gardé ses places.
+    p = ouvrirPreparation(deux, p, 'b');
+    p = terminerCombat(deux, { ...p, combat: majCombattant(commencerCombat(p.combat!), 'c-a', { x: 170, y: 90 }) }, T);
+    p = ouvrirPlateau(deux, p, 's1');
+    expect(place(explorationDe(deux, p, 's1'), 'c-a')).toEqual([30, 30]);
+    p = ouvrirPlateau(deux, p, 'b');
+    expect(place(explorationDe(deux, p, 'b'), 'c-a')).toEqual([170, 90]);
+    // Personnage créé après un combat terminé, resté sur la carte.
+    p = terminerCombat(deux, { ...p, combat: commencerCombat(preparerCombat(deux, p, 's2')) }, T);
+    p = basculerPresence(nouveau(p, 'n'), 'n');
+    expect(ids(p, 's2')).toEqual(['c-a', 'c-b']);
+    p = ouvrirPlateau(deux, p, 's2');
+    expect(ids(p, 's2')).toEqual(['c-a', 'c-b', 'c-n']);
+    const c = explorationDe(deux, p, 's2').combattants;
+    expect(new Set(c.map((x) => `${x.x},${x.y}`)).size).toBe(c.length);
+    // Les présents notés ont tous été retirés de la partie : les personnages restants sont là quand même.
+    const seul: Partie = { ...avecGroupe(), personnages: [{ ...avecGroupe().personnages[0], id: 'z' }] };
+    expect(ids(ouvrirPlateau(deux, seul, 's1'), 's1')).toEqual(['c-z']);
+    // Combat en cours lancé sans aucun personnage : le tour ne change pas.
+    const vide = commencerCombat(preparerCombat(deux, { ...avecGroupe(), personnages: [] }, 's2'));
+    const ouvert = ouvrirPlateau(deux, { ...avecGroupe(), combat: vide }, 's2');
+    expect(ids(ouvert, 's2')).toEqual(['c-a', 'c-b']);
+    expect(ouvert.combat!.combattants[ouvert.combat!.actif].id).toBe(vide.combattants[vide.actif].id);
+  });
+  it('reprend les places d’une ancienne partie', () => {
+    const c = majCombattant(commencerCombat(preparerCombat(av, avecGroupe(), 's2')), 'c-a', { x: 130, y: 70 });
+    const base = { ...avecGroupe(), bilans: { s2: { px: 0, parPj: 0, plateau: { ...c, termine: true } } } };
+    expect(place(explorationDe(av, reprendrePositions(av, base), 's1'), 'c-a')).toEqual([130, 70]);
+    const p37 = { ...base, plateau: { scene: 's1', pions: { 'c-a': { x: 50, y: 50 } } } } as Partie;
+    expect(place(explorationDe(av, reprendrePositions(av, p37), 's1'), 'c-a')).toEqual([50, 50]);
+  });
   it('sert aussi une carte sans zones, avec ses objets déplacés', () => {
     const decor = { id: 'd', nom: 'Charrette', image: 'c.webp', position: [50, 50] as [number, number], largeur: 20, hauteur: 10, angle: 0 };
     const sans = { ...av, scenes: av.scenes.map((s) => ({ ...s, zone: undefined, decors: [decor] })) };
@@ -676,8 +712,8 @@ describe('exploration du plateau', () => {
   });
   it('place un personnage arrivé en cours de route à côté des autres', () => {
     let p = depart();
-    p = { ...p, plateau: { scene: 's1', pions: { 'c-a': { x: 50, y: 50 } } } };
-    expect(place(explorationDe(av, p, 's1'), 'c-b')).toEqual([70, 50]);
+    p = { ...p, positions: { cave: { 'c-a': { x: 50, y: 50 } } } };
+    expect(place(explorationDe(av, p, 's1'), 'c-b')).toEqual([30, 50]);
   });
   it('donne une case à chacun au premier placement, même avec plus de personnages que de places prévues', () => {
     // 8.5 × 52.7 et 447.95 : la même case, à un arrondi près.
