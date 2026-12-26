@@ -32,15 +32,17 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
   const n = parseInt(montant, 10) || 0;
   const appliquer = (delta: number) => { majCombat((k) => modifierPv(k, c.id, delta)); setMontant(''); };
   const titre = { joue: 'À son tour', cible: 'Sa cible', vue: 'Pas à son tour' }[role];
+  // Un ennemi se repère à son code, celui de la liste et de la carte ; son nom passe en petit.
+  const ennemi = c.camp === 'monstre';
   const sousTitre = pj ? [libelleIdentite(pj), `niveau ${pj.niveau}`].filter(Boolean).join(' · ')
-    : [c.nomPropre && c.nomPropre !== c.nom ? c.nom : '', ...(profil ? [profil.nom, `vitesse ${profil.vitesse}`] : [pnj?.titre])].filter(Boolean).join(' · ');
+    : [c.nomPropre && c.nomPropre !== c.nom ? (ennemi ? c.nomPropre : c.nom) : '', ...(profil ? [profil.nom, `vitesse ${profil.vitesse}`] : [pnj?.titre])].filter(Boolean).join(' · ');
   return (
-    <article className={`combat-fiche ${role}`} aria-label={`${titre} : ${c.nom}`}>
+    <article className={`combat-fiche ${role} ${c.camp}`} aria-label={`${titre} : ${c.nom}`}>
       <div className="combat-fiche-tete">
         {profil?.illustration ? <Portrait packId={aventure.id} m={profil} /> : <div className={`combat-initiales ${c.camp}`}>{c.court}</div>}
         <div className="combat-fiche-nom">
           <div className="lab">{titre}</div>
-          <h2 className="t">{c.nomPropre ?? c.nom} <span className="petit doux">{sousTitre}</span></h2>
+          <h2 className="t">{ennemi ? <span className="combat-code">{c.nom}</span> : c.nomPropre ?? c.nom} <span className="petit doux">{sousTitre}</span></h2>
         </div>
         <Mini l="CA">{c.ca}</Mini>
         <Mini l="PV">{c.pv}<span className="doux"> / {c.pvMax}</span></Mini>
