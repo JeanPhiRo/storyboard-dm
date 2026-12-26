@@ -1,6 +1,6 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
 import type { Aventure, Effet, RepereRegion, Scene, StatutPnj, StatutQuete } from '../modele/pack';
-import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type StatutScene, type TypeEntree } from '../modele/partie';
+import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
 
@@ -65,9 +65,14 @@ export function journaliser(p: Partie, type: TypeEntree, texte: string, maintena
 
 /** Personnages qui se partagent les PX : les présents de la séance, tous si elle n'en note aucun. */
 function tailleGroupe(p: Partie): number {
+  return Math.max(1, groupePresent(p).length);
+}
+
+/** Personnages en jeu : les présents de la séance, tous si elle n'en note aucun (ou plus aucun, après un retrait). */
+export function groupePresent(p: Partie): Personnage[] {
   const { presents } = seanceCourante(p);
-  const n = p.personnages.filter((x) => presents.includes(x.id)).length;
-  return Math.max(1, n || p.personnages.length);
+  const la = p.personnages.filter((x) => presents.includes(x.id));
+  return la.length > 0 ? la : p.personnages;
 }
 
 /** Total des PX du groupe. Une ancienne partie ne l'a pas noté : on l'estime avec ses personnages actuels. */

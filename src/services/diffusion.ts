@@ -83,9 +83,9 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       // Une créature dans une zone encore cachée n'est jamais envoyée, même si le MJ l'a rendue visible.
       const dansLeNoir = (c: Combattant) => toutes.some((s) => dansZone([c.x, c.y], s.zone as Point[])) && !zones.some((z) => dansZone([c.x, c.y], z.points));
       const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 });
-      if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation : surCarte(p.plateau?.scene))) {
+      if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation : !!p.positions?.[carte.id])) {
         // Exploration, ou combat qui se prépare : le groupe seul.
-        const { combattants } = combatIci && p.combat ? p.combat : explorationDe(av, p, p.plateau?.scene ?? '');
+        const { combattants } = combatIci && p.combat ? p.combat : explorationDe(av, p, (surCarte(sceneId) ? sceneId : av.scenes.find((s) => s.carte === carte.id)?.id) ?? '');
         vue.pions = combattants.filter((c) => c.camp === 'pj').map((c) => ({ ...pion(c), ko: false }));
         vue.explore = true;
       }
