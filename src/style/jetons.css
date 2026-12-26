@@ -350,9 +350,9 @@ textarea.champ { min-height: 80px; resize: vertical; }
 @container (max-width: 860px) { .combat-tete { flex-wrap: wrap; } .combat-tete > div:first-child { flex-basis: 100%; } .combat-zone { flex: 0 0 auto; flex-direction: column; } .combat-plateau { flex: 0 0 300px; } .combat-liste.prepa, .combat-colonne { flex: 0 0 auto; width: 100%; } }
 .survol-mode { position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 20; pointer-events: none; box-shadow: 0 10px 30px rgba(0,0,0,.6); border-radius: 14px; }
 
-/* En-tête d'une partie : aventure à gauche, étape en cours au centre, PX à droite. Un nom long est coupé, jamais l'étape poussée. */
-.app > .entete:has(.entete-partie) { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); height: 55px; padding: 0 24px 0 17px; gap: 16px; }
-.entete-partie { display: flex; align-items: baseline; gap: 6px; min-width: 0; white-space: nowrap; }
+/* En-tête d'une partie : aventure à gauche, étape en cours au centre, PX à droite. Un nom trop long est coupé avant l'étape. */
+.app > .entete:has(.entete-partie) { display: grid; grid-template-columns: auto minmax(auto, 1fr) auto minmax(auto, 1fr); height: 55px; padding: 0 24px 0 7px; gap: 12px; }
+.entete-partie { display: flex; align-items: baseline; gap: 6px; max-width: 42vw; white-space: nowrap; }
 .entete-pack { font-family: var(--titre); font-size: 17px; color: var(--or); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 90px; }
 .entete-nom { font-size: 14px; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 60px; }
 .entete-joueurs { color: var(--encre-douce); font-size: 13px; }
