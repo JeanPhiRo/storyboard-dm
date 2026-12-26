@@ -18,10 +18,12 @@ import { BarreIcones } from './BarreIcones';
 import { useEffect, useState } from 'react';
 import { GrandApercu, VueApercu } from './storyboard/ApercuJoueurs';
 
-const PAGES: [Page, string][] = [
-  ['storyboard', 'Storyboard'], ['pnj', 'PNJ'], ['quetes', 'Quêtes et événements'], ['bestiaire', 'Bestiaire'],
-  ['combat', 'Combat'], ['journal', 'Journal'], ['joueurs', 'Joueurs'], ['musique', 'Musique'],
+// Menu : en haut ce qui sert pendant la séance, en bas la préparation (au-dessus d'« Accueil »).
+const PAGES_HAUT: [Page, string][] = [
+  ['storyboard', 'Storyboard'], ['combat', 'Combat'], ['pnj', 'PNJ'], ['bestiaire', 'Bestiaire'],
+  ['quetes', 'Quêtes et événements'], ['journal', 'Journal'],
 ];
+const PAGES_BAS: [Page, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musique']];
 
 const MODES: [ModeEcran, string][] = [['noir', 'Noir'], ['illustration', 'Illustration'], ['region', 'Région'], ['carte', 'Carte']];
 
@@ -106,7 +108,7 @@ export function Cadre() {
       </header>}
       <div className="corps">
         {/* Pendant un combat, l'en-tête et son bouton sont masqués : le menu reste toujours là. */}
-        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={!!partie.combat} pages={PAGES} page={page} ouvrir={ouvrir} accueil={fermerPartie} />}
+        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={!!partie.combat} haut={PAGES_HAUT} bas={PAGES_BAS} page={page} ouvrir={ouvrir} accueil={fermerPartie} />}
         {page === 'storyboard' && <>{!menuFerme && <ColonneEtapes />}<Storyboard /></>}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}

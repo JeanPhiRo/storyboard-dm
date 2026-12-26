@@ -15,7 +15,7 @@ const T: Record<Page | 'accueil', string> = {
   accueil: 'M4 11l8-7 8 7v9h-6v-6h-4v6H4z',
 };
 
-export function BarreIcones({ pages, page, sceneCombat, combatEnCours, ouvrir, accueil }: { pages: [Page, string][]; page: Page; sceneCombat?: string; combatEnCours: boolean; ouvrir: (p: Page) => void; accueil: () => void }) {
+export function BarreIcones({ haut, bas, page, sceneCombat, combatEnCours, ouvrir, accueil }: { haut: [Page, string][]; bas: [Page, string][]; page: Page; sceneCombat?: string; combatEnCours: boolean; ouvrir: (p: Page) => void; accueil: () => void }) {
   const [bulle, setBulle] = useState<{ texte: string; y: number } | null>(null);
   // La bulle est en position fixe : la barre défile sur un écran bas et la couperait.
   const montrer = (e: SyntheticEvent) => {
@@ -35,8 +35,9 @@ export function BarreIcones({ pages, page, sceneCombat, combatEnCours, ouvrir, a
   );
   return (
     <nav className="barre-icones" aria-label="Navigation" onPointerOver={montrer} onPointerLeave={cacher} onFocus={montrer} onBlur={(e) => { if (!e.currentTarget.matches(':hover')) cacher(); }} onClick={cacher} onScroll={cacher}>
-      {pages.map(([id, l]) => icone(id, id === 'combat' && combatEnCours ? `${l} (en cours)` : l, () => ouvrir(id)))}
+      {haut.map(([id, l]) => icone(id, id === 'combat' && combatEnCours ? `${l} (en cours)` : l, () => ouvrir(id)))}
       <span className="espace" />
+      {bas.map(([id, l]) => icone(id, l, () => ouvrir(id)))}
       {sceneCombat && <BoutonMusique sceneId={sceneCombat} />}
       {icone('accueil', 'Accueil', accueil)}
       {bulle && <span className="barre-bulle" role="tooltip" style={{ top: bulle.y }}>{bulle.texte}</span>}
