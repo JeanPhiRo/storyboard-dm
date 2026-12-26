@@ -1,4 +1,5 @@
-// Fiche d'un combattant sous la liste : à gauche celui qui est sélectionné (au départ, celui qui joue), à droite sa cible.
+// Fiche d'un combattant sous la liste : d'abord celui qui est sélectionné (au départ, celui qui joue), puis sa cible.
+// Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { armeDe, attaquesDe, basculerEtat, ETATS, fixerInitiative, majCombattant, modifierPv, profilDe, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
@@ -18,6 +19,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
 }) {
   const { aventure, partie, maj } = useMagasin();
   const [montant, setMontant] = useState(degats);
+  const [details, setDetails] = useState(false);
   const [menu, setMenu] = useState<'etat' | 'plus' | null>(null);
   if (!aventure || !partie?.combat) return null;
   const pj = c.camp === 'pj' ? partie.personnages.find((x) => x.id === c.ref) : undefined;
@@ -44,14 +46,15 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
         {pj && <Mini l="Perc.">{pj.perception}</Mini>}
         {role === 'vue' && actif && <button className="btn petit combat-retour" title={`C’est au tour de ${actif.nom} : revenir à sa fiche`} onClick={fermer}>↩ {actif.nom}</button>}
       </div>
-      {attaques.map((a) => (
-        <button key={a.nom} className="combat-arme" aria-pressed={a.nom === choisie?.nom} onClick={() => majCombat((k) => majCombattant(k, c.id, { arme: a.nom }))}>
+      {(role !== 'cible' || details) && attaques.map((a) => (
+        <button key={a.nom} className="combat-arme" aria-pressed={a.nom === choisie?.nom} title={`${a.toucher} pour toucher, ${a.degats} ${a.detail}`} onClick={() => majCombat((k) => majCombattant(k, c.id, { arme: a.nom }))}>
           <span className="rond" /><span className="fiche-nom">{a.nom}</span>
-          <span><span className="n">{a.toucher}</span> <span className="petit doux">toucher</span></span>
-          <span><strong>{a.degats}</strong> <span className="petit doux">{a.detail}</span></span>
+          <span><span className="n">{a.toucher}</span> <span className="petit doux mot-toucher">toucher</span></span>
+          <span><strong>{a.degats}</strong> <span className="petit doux">{a.detail.replace(/\).*$/, ')')}</span></span>
           <span className="petit doux">{a.portee}</span>
         </button>
       ))}
+      {details && <div className="combat-details">
       {profil?.actions.filter((a) => !a.attaque).map((a) => <div key={a.nom} className="petit"><strong>{a.nom}</strong> {a.texte}</div>)}
       {profil?.traits.map((t) => (
         <div key={t.nom} className="petit"><strong>{t.nom}</strong> {t.etiquette && <span className="pastille fiche-etiquette">{t.etiquette}</span>}{t.texte}</div>
@@ -59,14 +62,15 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
       {profil && <div className="combat-carac" title={profil.details || undefined}>{profil.carac.map((v, i) => <span key={CARAC[i]}>{CARAC[i]} <strong>{signe(mod(v))}</strong></span>)}{perception && <span>Perception <strong>{perception}</strong></span>}</div>}
       {pj?.objectif && <div className="petit"><span className="lab">Objectif secondaire</span><br />{pj.objectif}</div>}
       {pj?.notes && <div className="petit"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
+      </div>}
       <form className="combat-actions" onSubmit={(e) => { e.preventDefault(); if (n > 0) appliquer(-n); }}>
         <input className="champ" inputMode="numeric" aria-label={`Points de vie à retirer ou à rendre à ${c.nom}`} value={montant} onFocus={(e) => e.target.select()} onChange={(e) => setMontant(chiffres(e.target.value))} />
         <button type="submit" className="btn danger" disabled={n === 0}>Dégâts</button>
         <button type="button" className="btn soin" disabled={n === 0} onClick={() => appliquer(n)}>Soin</button>
         <span className="espace" />
+        {(profil || pj?.objectif || pj?.notes) && <button type="button" className="btn" aria-expanded={details} onClick={() => setDetails(!details)}>Détails</button>}
         <button type="button" className="btn" aria-expanded={menu === 'etat'} onClick={() => setMenu(menu === 'etat' ? null : 'etat')}>{c.etats.length > 0 ? `État (${c.etats.length})` : '+ État'}</button>
-        <button type="button" className="btn" onClick={() => majCombat((k) => majCombattant(k, c.id, { cache: !c.cache }))}>{c.cache ? 'Montrer' : 'Cacher'}</button>
-        <button type="button" className="btn" aria-label="Autres réglages" title="Initiative, CA, cible, retirer du combat" aria-expanded={menu === 'plus'} onClick={() => setMenu(menu === 'plus' ? null : 'plus')}>⋯</button>
+                <button type="button" className="btn" aria-label="Autres réglages" title="Initiative, CA, cible, retirer du combat" aria-expanded={menu === 'plus'} onClick={() => setMenu(menu === 'plus' ? null : 'plus')}>⋯</button>
         {menu && (
           <div className="combat-menu">
             {menu === 'etat'

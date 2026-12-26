@@ -1,4 +1,4 @@
-// Suivi de combat : liste par initiative et plateau côte à côte, puis la fiche du combattant sélectionné face à celle de sa cible.
+// Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { adversaires, armeDe, effetCache, libelle, preparerCombat, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
@@ -43,7 +43,7 @@ function ChoixDuCombat() {
   );
 }
 
-/** Bandeau entre les deux fiches (`actif` = celui de gauche) : qui attaque qui, et pour une créature le résultat à faire au dé. */
+/** Bandeau entre les deux fiches (`actif` = celui du haut) : qui attaque qui, et pour une créature le résultat à faire au dé. */
 function Duel({ actif, cible, combat }: { actif: Combattant; cible?: Combattant; combat: Combat }) {
   const aventure = useMagasin((s) => s.aventure);
   if (!aventure) return null;
@@ -53,11 +53,11 @@ function Duel({ actif, cible, combat }: { actif: Combattant; cible?: Combattant;
   const effet = adverse && effetCache(actif, cible);
   return (
     <div className="combat-duel">
-      <strong>{actif.nom}</strong><span className="doux">{!cible ? 'n’a pas de cible' : adverse ? 'attaque' : 'aide'}</span>
+      <span className="doux">{!cible ? 'Sans cible' : adverse ? 'Attaque' : 'Aide'}</span>
       <ChoixCible c={actif} combat={combat} />
-      {seuil !== undefined && <><span className="doux">touche avec</span><span className="n">{seuil}</span>{seuil < 20 && <span>ou plus</span>}<span className="doux">au d20 ({arme?.toucher} contre CA {cible?.ca})</span></>}
+      {seuil !== undefined && <><span className="n">{seuil}</span><span className="doux">{seuil < 20 ? 'ou plus ' : ''}au d20</span></>}
       {adverse && seuil === undefined && <><span className="doux">CA à atteindre</span><span className="n">{cible.ca}</span></>}
-      {effet && <span className="pastille">{effet}</span>}
+      {effet && <span className="pastille" title={effet}>{effet.split(' : ')[0]}</span>}
     </div>
   );
 }
@@ -66,7 +66,6 @@ export function EcranCombat() {
   const { aventure, partie, maj, aller } = useMagasin();
   const [fenetre, setFenetre] = useState<'fin' | 'ajout' | null>(null);
   const [choisi, setChoisi] = useState<string | null>(null);
-  const [carteAgrandie, setCarteAgrandie] = useState(false);
   // Quand le tour change, la sélection revient à celui qui joue.
   const enCours = partie?.combat;
   const tour = `${enCours?.round}-${enCours?.combattants[enCours.actif]?.id}`;
@@ -89,16 +88,14 @@ export function EcranCombat() {
     return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj((_, p) => ({ ...p, combat: null })); aller('storyboard'); }} />;
   }
 
-  // Sans carte dans cette scène, il n'y a rien à agrandir.
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
-  const grand = aCarte && carteAgrandie;
   const actif = combat.combattants[combat.actif];
   // Sélectionner montre une fiche et son adversaire : ni le tour ni les cibles ne changent.
-  const gauche = combat.combattants.find((c) => c.id === choisi) ?? actif;
-  const cible = combat.combattants.find((c) => c.id === gauche?.cible);
+  const vu = combat.combattants.find((c) => c.id === choisi) ?? actif;
+  const cible = combat.combattants.find((c) => c.id === vu?.cible);
   // Dégâts moyens proposés seulement quand une créature attaque : les joueurs lancent leurs propres dés.
-  const arme = gauche && armeDe(aventure, gauche);
-  const degats = gauche && cible && gauche.camp !== 'pj' && adversaires(gauche, cible) ? /^\d+$/.exec(arme?.degats.trim() ?? '')?.[0] ?? '' : '';
+  const arme = vu && armeDe(aventure, vu);
+  const degats = vu && cible && vu.camp !== 'pj' && adversaires(vu, cible) ? /^\d+$/.exec(arme?.degats.trim() ?? '')?.[0] ?? '' : '';
 
   return (
     <main className="principal combat">
@@ -112,17 +109,18 @@ export function EcranCombat() {
         <button className="btn or grand" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
       </div>
       <div className="combat-zone">
-        <ListeCombat combat={combat} large={!aCarte} mini={grand} choisi={gauche?.id} voir={setChoisi} />
-        <Plateau combat={combat} actif={actif?.id} selection={gauche?.id} choisir={setChoisi} grand={grand} agrandir={() => setCarteAgrandie(!grand)} />
+        <div className={`combat-colonne ${aCarte ? '' : 'sans-carte'}`}>
+          <ListeCombat combat={combat} large={!aCarte} choisi={vu?.id} voir={setChoisi} />
+          {actif && vu && (
+            <section className="combat-face">
+              <FicheCombattant key={`fiche-${tour}-${vu.id}`} c={vu} role={vu.id === actif.id ? 'joue' : 'vue'} degats="" actif={actif} fermer={() => setChoisi(null)} />
+              <Duel actif={vu} cible={cible} combat={combat} />
+              {cible && <FicheCombattant key={`cible-${tour}-${vu.id}-${cible.id}-${degats}`} c={cible} role="cible" degats={degats} />}
+            </section>
+          )}
+        </div>
+        <Plateau combat={combat} actif={actif?.id} selection={vu?.id} choisir={setChoisi} />
       </div>
-      {actif && gauche && !grand && (
-        <section className="combat-face">
-          <Duel actif={gauche} cible={cible} combat={combat} />
-          <FicheCombattant key={`gauche-${tour}-${gauche.id}`} c={gauche} role={gauche.id === actif.id ? 'joue' : 'vue'} degats="" actif={actif} fermer={() => setChoisi(null)} />
-          {cible ? <FicheCombattant key={`cible-${tour}-${gauche.id}-${cible.id}-${degats}`} c={cible} role="cible" degats={degats} />
-            : <div className="combat-fiche cible vide">Choisis « Définir une cible » pour voir ici l’adversaire de {gauche.nom}.</div>}
-        </section>
-      )}
       {fenetre === 'ajout' && <FenetreAjout fermer={() => setFenetre(null)} />}
       {fenetre === 'fin' && <FenetreFinCombat fermer={() => setFenetre(null)} valider={(choix) => {
         setFenetre(null);
