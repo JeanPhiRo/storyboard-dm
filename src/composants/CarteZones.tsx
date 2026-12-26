@@ -5,6 +5,7 @@ import type { Carte, Point } from '../modele/pack';
 import type { Camp } from '../modele/partie';
 import type { VueJoueurs } from '../services/diffusion';
 import { ReperesCases } from './ReperesCases';
+import { flecheVers } from '../services/fleche';
 import type { Etendue } from '../services/cases';
 import { dansZone } from '../services/combat';
 
@@ -62,6 +63,12 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
   const r = rayonPion ?? pas * 0.42;
   // Les traits suivent la taille des pions, quel que soit le repère de la carte.
   const trait = r / 10.5;
+  // Une flèche par cible, de la couleur du camp qui attaque.
+  const fleches = liens.flatMap(([a, b]) => {
+    const de = pions.find((p) => p.id === a), vers = pions.find((p) => p.id === b);
+    const f = de && vers && flecheVers(de, vers, r, (vers.actif || vers.choisi || vers.visable ? 8 : 3) * trait, liens.some(([c, d]) => c === b && d === a), pions.filter((p) => p !== de && p !== vers));
+    return f ? [{ ...f, id: `${a}-${b}`, couleur: COULEUR[de.camp] }] : [];
+  });
   const visibles = zones.filter((z) => z.etat !== 'cachee');
   const clipId = `clip-${label.replace(/\W/g, '')}`;
 
@@ -156,11 +163,13 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         </g>
       ))}
       {portee && <circle cx={portee.x} cy={portee.y} r={portee.r} fill={portee.genee ? '#F0B35A' : TIR} fillOpacity="0.07" stroke={portee.genee ? '#F0B35A' : TIR} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeDasharray={portee.genee ? '9 7' : undefined} pointerEvents="none" />}
-      {liens.map(([a, b]) => {
-        const pa = pions.find((p) => p.id === a); const pb = pions.find((p) => p.id === b);
-        if (!pa || !pb) return null;
-        return <line key={`${a}-${b}`} x1={pa.x} y1={pa.y} x2={pb.x} y2={pb.y} stroke="#EEEAE0" strokeOpacity="0.55" strokeWidth={1.5 * trait} strokeDasharray={`${5 * trait} ${4 * trait}`} pointerEvents="none" />;
-      })}
+      {/* Traits sous les pions, pour laisser lire leurs codes ; pointes au-dessus, car au contact elles n'ont pas la place entre deux pions. */}
+      {fleches.map(({ id, debut, fin, couleur }) => (
+        <g key={id} strokeLinecap="round" pointerEvents="none">
+          <line x1={debut[0]} y1={debut[1]} x2={fin[0]} y2={fin[1]} stroke="#15161C" strokeOpacity="0.7" strokeWidth={4 * trait} />
+          <line x1={debut[0]} y1={debut[1]} x2={fin[0]} y2={fin[1]} stroke={couleur} strokeWidth={2 * trait} />
+        </g>
+      ))}
       {pions.map((p) => (
         <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.8 : p.ko ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}
@@ -173,6 +182,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>
       ))}
+      {fleches.map(({ id, pointe, couleur }) => <polygon key={id} className="fleche-cible" points={pointe.join(' ')} fill={couleur} stroke="#15161C" strokeWidth={1.2 * trait} strokeLinejoin="round" pointerEvents="none" />)}
     </svg>
     </>
   );
