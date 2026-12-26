@@ -20,7 +20,8 @@ const lieu = (s: Scene) => (s.numero !== undefined ? `Zone ${s.numero}` : s.titr
 /** Vignette de la liste : le visage du PNJ, sinon celui de sa créature, sinon ses initiales. */
 function Vignette({ aventure, pnj }: { aventure: Aventure; pnj: Pnj }) {
   const profil = aventure.monstres.find((m) => m.id === pnj.profil);
-  const m = profil && pnj.illustration ? { ...profil, illustration: pnj.illustration, portrait: pnj.cadrage } : profil;
+  const m = pnj.illustration ? { illustration: pnj.illustration, portrait: pnj.cadrage }
+    : profil ?? (pnj.portrait ? { illustration: pnj.portrait, portrait: pnj.cadrage } : undefined);
   return m?.illustration ? <Portrait packId={aventure.id} m={m} /> : <span className="pnj-initiales">{initiales(pnj.nom)}</span>;
 }
 

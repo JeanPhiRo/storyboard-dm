@@ -98,7 +98,8 @@ export const Pnj = z.looseObject({
   description: z.string().default(''),
   personnalite: z.array(z.string()).default([]),
   portrait: z.string().optional(),
-  // Image détourée qui remplace, en combat, celle du profil ; « cadrage » : la partie montrée dans la vignette.
+  // Image détourée qui remplace, en combat, celle du profil ; « cadrage » : la partie montrée dans la vignette
+  // (du portrait, pour un PNJ sans créature ni image détourée).
   illustration: z.string().optional(),
   cadrage: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   statutInitial: StatutPnj.default('inconnu'),
