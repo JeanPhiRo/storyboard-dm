@@ -282,6 +282,10 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-fiche { min-width: 0; padding: 8px 16px 10px; display: flex; flex-direction: column; gap: 6px; border-top: 3px solid var(--or); }
 .combat-fiche.cible { border-top-color: var(--danger); }
 .combat-fiche.vue { border-top-color: var(--bordure-ctrl); }
+/* Un ennemi est toujours bordé de rouge ; la cible d'un ennemi prend la couleur de son propre camp */
+.combat-fiche.monstre { border-top-color: var(--danger); }
+.combat-fiche.cible.pj { border-top-color: var(--soin); }
+.combat-code { font-family: var(--texte); font-size: 28px; font-weight: 700; color: var(--danger); margin-right: 4px; }
 .combat-retour { white-space: nowrap; }
 .combat-fiche.vue .combat-fiche-nom .lab { color: var(--encre-douce); }
 .choix-cible { width: auto; max-width: 220px; min-height: 28px; height: 28px; padding: 0 8px; font-weight: 600; border-color: var(--danger); background: var(--surface); }
@@ -291,6 +295,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-fiche-nom { flex: 1; min-width: 0; }
 .combat-fiche-nom .lab { color: var(--or); }
 .combat-fiche.cible .combat-fiche-nom .lab { color: var(--danger); }
+.combat-fiche.cible.pj .combat-fiche-nom .lab { color: var(--soin); }
 .combat-fiche h2.t { font-size: 22px; line-height: 25px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .combat-fiche h2 .petit { font-family: var(--texte); }
 .combat-fiche .fiche-portrait, .combat-initiales { flex: 0 0 44px; height: 44px; border-radius: var(--r-12); }
