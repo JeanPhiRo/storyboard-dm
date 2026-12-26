@@ -45,13 +45,13 @@ function ChoixDuCombat() {
 
 /** Bandeau entre les deux fiches (`actif` = celui du haut) : qui attaque qui, et pour une créature le résultat à faire au dé. */
 function Duel({ actif, cible, combat }: { actif: Combattant; cible?: Combattant; combat: Combat }) {
-  const aventure = useMagasin((s) => s.aventure);
-  if (!aventure) return null;
+  const { aventure, partie } = useMagasin();
+  if (!aventure || !partie) return null;
   const adverse = !!cible && adversaires(actif, cible);
   const arme = armeDe(aventure, actif);
   const seuil = adverse && arme ? seuilPourToucher(arme.toucher, cible.ca) : undefined;
   const carte = aventure.cartes.find((k) => k.id === aventure.scenes.find((s) => s.id === combat.scene)?.carte);
-  const effet = adverse && effetSurJet(aventure, combat, actif, cible, carte);
+  const effet = adverse && effetSurJet(aventure, partie.personnages, combat, actif, cible, carte);
   return (
     <div className="combat-duel">
       <span className="doux">{!cible ? 'Sans cible' : adverse ? 'Attaque' : 'Aide'}</span>

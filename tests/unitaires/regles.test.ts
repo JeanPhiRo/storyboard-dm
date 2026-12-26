@@ -411,26 +411,36 @@ describe('tir à distance', () => {
   const combat = (...l: Combattant[]) => ({ scene: 's', round: 1, actif: 0, combattants: l } as unknown as Combat);
 
   it("ne concerne que l'arme à distance choisie", () => {
-    expect(tirDe(avTir, T1)).toEqual({ arme: 'Arc court', normale: 24, longue: 96 });
-    expect(tirDe(avTir, { ...T1, arme: 'Épée' })).toBeUndefined();
+    expect(tirDe(avTir, [], T1)).toEqual({ arme: 'Arc court', normale: 24, longue: 96 });
+    expect(tirDe(avTir, [], { ...T1, arme: 'Épée' })).toBeUndefined();
   });
   it('retient les ennemis debout dans la portée normale, 24 m étant 16 cases', () => {
-    const c = combat(T1, pion('pres', 'pj', 16), pion('loin', 'pj', 17), pion('ko', 'pj', 5, { pv: 0 }), pion('allie', 'monstre', 5));
-    expect(ciblesNettes(c, T1, tirDe(avTir, T1)!, carte)).toEqual(['pres']);
-    expect(effetSurJet(avTir, c, T1, c.combattants[1], carte)).toBeUndefined();
-    expect(effetSurJet(avTir, c, T1, c.combattants[2], carte)).toContain('Désavantage');
-    expect(effetSurJet(avTir, c, T1, pion('x', 'pj', 65), carte)).toContain('Hors de portée');
+    const c = combat(T1, pion('pres', 'pj', 16), pion('loin', 'pj', 17), pion('ko', 'pj', 5, { pv: 0 }), pion('allie', 'monstre', 5), pion('cache', 'pj', 5, { cache: true }));
+    expect(ciblesNettes(c, T1, tirDe(avTir, [], T1)!, carte)).toEqual(['pres']);
+    expect(effetSurJet(avTir, [], c, T1, c.combattants[1], carte)).toBeUndefined();
+    expect(effetSurJet(avTir, [], c, T1, c.combattants[2], carte)).toContain('Désavantage');
+    expect(effetSurJet(avTir, [], c, T1, pion('x', 'pj', 65), carte)).toContain('Hors de portée');
   });
   it('un ennemi au contact gêne tous les tirs, sauf caché ou incapable d’agir', () => {
     const proche = pion('proche', 'pj', 1, { y: 25 });
     const c = combat(T1, proche, pion('pres', 'pj', 10));
-    expect(ciblesNettes(c, T1, tirDe(avTir, T1)!, carte)).toEqual([]);
-    expect(effetSurJet(avTir, c, T1, c.combattants[2], carte)).toContain('contact');
+    expect(ciblesNettes(c, T1, tirDe(avTir, [], T1)!, carte)).toEqual([]);
+    expect(effetSurJet(avTir, [], c, T1, c.combattants[2], carte)).toContain('contact');
     expect(geneur(combat(T1, { ...proche, etats: ['Paralysé'] }), T1, carte)).toBeUndefined();
     expect(geneur(c, { ...T1, cache: true }, carte)).toBeUndefined();
   });
+  it('un personnage tire à la portée de sa fiche, et se bat au corps à corps contre un voisin', () => {
+    const fiches = [{ ...avecGroupe().personnages[0], porteeTir: 9 }, avecGroupe().personnages[1]];
+    const aria = pion('Aria', 'pj', 0, { ref: 'a' });
+    const c = combat(aria, pion('voisin', 'monstre', 1), pion('loin', 'monstre', 7));
+    expect(tirDe(avTir, fiches, aria)).toEqual({ arme: 'Tir', normale: 9 });
+    expect(tirDe(avTir, fiches, { ...aria, ref: 'b' })).toBeUndefined();
+    expect(effetSurJet(avTir, fiches, c, aria, c.combattants[1], carte)).toBeUndefined();
+    expect(effetSurJet(avTir, fiches, c, aria, c.combattants[2], carte)).toContain('contact');
+    expect(effetSurJet(avTir, fiches, combat(aria, c.combattants[2]), aria, c.combattants[2], carte)).toContain('au-delà de 9 m');
+  });
   it('avantage du tireur caché et désavantage de la distance s’annulent', () => {
     const c = combat({ ...T1, cache: true }, pion('loin', 'pj', 20));
-    expect(effetSurJet(avTir, c, c.combattants[0], c.combattants[1], carte)).toContain('Jet normal');
+    expect(effetSurJet(avTir, [], c, c.combattants[0], c.combattants[1], carte)).toContain('Jet normal');
   });
 });

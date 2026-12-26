@@ -24,6 +24,8 @@ export interface Personnage {
   pvMax: number;
   ca: number;
   perception: number;
+  /** Portée sans désavantage de son arme à distance, en mètres. Vide : il ne tire pas. */
+  porteeTir?: number;
   niveau: number;
   objectif: string;
   notes: string;

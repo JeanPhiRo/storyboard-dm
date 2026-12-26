@@ -45,6 +45,9 @@ export function EcranJoueursMJ() {
               <label key={k}>{{ pvMax: 'PV max', ca: 'CA', perception: 'Perception passive', niveau: 'Niveau' }[k]}
                 <input className="champ" inputMode="numeric" value={edition[k]} onChange={(e) => setEdition({ ...edition, [k]: parseInt(e.target.value.replace(/\D/g, '') || '0', 10) })} /></label>
             ))}
+            <label title="Portée sans désavantage de son arme à distance. En combat, la carte montre ce cercle quand il est sélectionné.">Portée de tir (m)
+              <input key={edition.id} className="champ" type="number" min="0" step="any" defaultValue={edition.porteeTir ?? ''} placeholder="Vide s’il ne tire pas"
+                onChange={(e) => setEdition({ ...edition, porteeTir: e.target.valueAsNumber > 0 ? e.target.valueAsNumber : undefined })} /></label>
           </div>
           <label>Objectif secondaire<input className="champ" value={edition.objectif} onChange={(e) => setEdition({ ...edition, objectif: e.target.value })} /></label>
           <label>Notes MJ<textarea className="champ" value={edition.notes} onChange={(e) => setEdition({ ...edition, notes: e.target.value })} /></label>
@@ -65,8 +68,8 @@ export function EcranJoueursMJ() {
                 <div style={{ flex: 1 }}><div className="t" style={{ fontSize: 22, lineHeight: '28px' }}>{pj.nom}</div><span className="petit doux">{pj.classe} · joué par {j?.nom ?? '?'}</span></div>
                 <button className="puce" aria-pressed={la} onClick={() => maj((_, p) => basculerPresence(p, pj.id))}>{la ? 'Présent' : 'Absent'}</button>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0,1fr))', gap: 8 }}>
-                {[['PV max', pj.pvMax], ['CA', pj.ca], ['Perc. passive', pj.perception], ['Niveau', pj.niveau]].map(([l, v]) => (
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${pj.porteeTir ? 5 : 4}, minmax(0,1fr))`, gap: 8 }}>
+                {[['PV max', pj.pvMax], ['CA', pj.ca], ['Perc. passive', pj.perception], ['Niveau', pj.niveau], ...(pj.porteeTir ? [['Tir (m)', String(pj.porteeTir).replace('.', ',')]] : [])].map(([l, v]) => (
                   <div key={l} className="tuile" style={{ textAlign: 'center' }}><div className="lab">{l}</div><div className="n" style={{ fontSize: 22, lineHeight: '28px' }}>{v}</div></div>
                 ))}
               </div>
