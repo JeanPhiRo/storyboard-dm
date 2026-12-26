@@ -472,3 +472,35 @@ button.entete-etape:hover { background: var(--creux); }
 .ennemis-vus .mort { opacity: 0.5; }
 .ennemis-vus .mort img { filter: grayscale(1); }
 .ennemis-vus .mort .ennemi-code { text-decoration: line-through; }
+
+/* Dés des créatures : jet pour toucher puis dégâts, entre les deux fiches. Hauteur fixe, pour que rien ne saute. */
+.combat-jet { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 12px; background: var(--creux); }
+.combat-jet .btn { min-height: 34px; height: 34px; padding: 0 12px; white-space: nowrap; }
+.combat-jet .segment button { min-height: 32px; padding: 0 10px; }
+.des { display: flex; gap: 4px; perspective: 400px; }
+.jet-texte { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 16px; line-height: 20px; }
+.jet-texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jet-texte .or { color: #FFD04A; }
+.jet-texte .rouge { color: #FF5A4F; }
+.de { width: 48px; height: 48px; flex: none; overflow: visible; }
+.des.serres .de { width: 30px; height: 30px; }
+.de polygon { fill: #474B60; stroke: #B9B6C6; stroke-width: 3; stroke-linejoin: round; }
+.de path { fill: none; stroke: #B9B6C6; stroke-width: 1.5; stroke-linejoin: round; opacity: 0.45; }
+.de text { font-family: var(--texte); font-size: 40px; font-weight: 600; fill: #FFFFFF; text-anchor: middle; dominant-baseline: central; }
+.de.d20 text { font-size: 34px; paint-order: stroke; stroke: #474B60; stroke-width: 7px; }
+.de.ecarte { opacity: 0.4; transform: scale(0.8); }
+.de.or polygon { fill: #6B4E10; stroke: #FFD04A; }
+.de.or path { stroke: #FFD04A; }
+.de.or text { fill: #FFD04A; stroke: #6B4E10; }
+.de.rouge polygon { fill: #5A1A1A; stroke: #FF5A4F; }
+.de.rouge path { stroke: #FF5A4F; }
+.de.rouge text { fill: #FF5A4F; stroke: #5A1A1A; }
+.de.roule { animation: de-roule 0.9s cubic-bezier(0.2, 0.6, 0.3, 1); }
+.de.roule:nth-child(even) { animation-name: de-roule-inverse; }
+.de.pose:not(.ecarte) { animation: de-pose 0.28s ease-out; }
+.de.or { filter: drop-shadow(0 0 9px rgba(255, 208, 74, 0.8)); }
+.de.rouge { filter: drop-shadow(0 0 9px rgba(255, 90, 79, 0.7)); }
+@keyframes de-roule { from { transform: translate(90px, -26px) rotate3d(1, 1, 0.4, 900deg); } 55% { transform: translate(14px, 4px) rotate3d(1, 0.6, 1, 300deg); } 72% { transform: translate(6px, -9px) rotate3d(0.4, 0.4, 1, 110deg); } to { transform: none; } }
+@keyframes de-roule-inverse { from { transform: translate(120px, 20px) rotate3d(1, -1, 0.5, -1000deg); } 50% { transform: translate(18px, -8px) rotate3d(0.6, 1, 1, -320deg); } 75% { transform: translate(5px, 5px) rotate3d(0.3, 0.5, 1, -90deg); } to { transform: none; } }
+@keyframes de-pose { 40% { transform: scale(1.22); } }
+@media (prefers-reduced-motion: reduce) { .de { animation: none !important; } }

@@ -13,8 +13,10 @@ function Mini({ l, children }: { l: string; children: React.ReactNode }) {
 }
 
 /** `degats` : montant proposé (dégâts moyens de la créature qui l'attaque), à corriger ou à valider. */
-export function FicheCombattant({ c, role, degats, actif, fermer }: {
+export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
   c: Combattant; role: 'joue' | 'cible' | 'vue'; degats: string;
+  /** Dégâts tout juste lancés : le champ est prêt à corriger, Entrée les applique. */
+  saisir?: boolean;
   /** Sélectionné hors de son tour : celui qui joue, et de quoi revenir à lui. */
   actif?: Combattant; fermer?: () => void;
 }) {
@@ -67,7 +69,7 @@ export function FicheCombattant({ c, role, degats, actif, fermer }: {
       {pj?.notes && <div className="petit texte-libre"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
       </div>}
       <form className="combat-actions" onSubmit={(e) => { e.preventDefault(); if (n > 0) appliquer(-n); }}>
-        <input className="champ" inputMode="numeric" aria-label={`Points de vie à retirer ou à rendre à ${c.nom}`} value={montant} onFocus={(e) => e.target.select()} onChange={(e) => setMontant(chiffres(e.target.value))} />
+        <input className="champ" autoFocus={saisir} inputMode="numeric" aria-label={`Points de vie à retirer ou à rendre à ${c.nom}`} value={montant} onFocus={(e) => e.target.select()} onChange={(e) => setMontant(chiffres(e.target.value))} />
         <button type="submit" className="btn danger" disabled={n === 0}>Dégâts</button>
         <button type="button" className="btn soin" disabled={n === 0} onClick={() => appliquer(n)}>Soin</button>
         <span className="espace" />
