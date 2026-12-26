@@ -356,9 +356,13 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .entete-pack { font-family: var(--titre); font-size: 17px; color: var(--or); overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 90px; }
 .entete-nom { font-size: 14px; overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; min-width: 60px; }
 .entete-joueurs { color: var(--encre-douce); font-size: 13px; }
-.entete-etape { display: flex; align-items: center; gap: 9px; max-width: 34vw; padding: 5px 14px; border: 0; border-radius: var(--r-12); background: none; font-family: var(--titre); font-size: 19px; line-height: 26px; white-space: nowrap; }
+.entete-centre { display: flex; align-items: center; gap: 6px; }
+/* Largeur fixe : les boutons à droite ne bougent pas quand le nom de l’étape change. */
+.entete-etape { display: flex; align-items: center; justify-content: flex-end; gap: 9px; width: clamp(200px, 24vw, 420px); padding: 5px 14px; border: 0; border-radius: var(--r-12); background: none; font-family: var(--titre); font-size: 19px; line-height: 26px; white-space: nowrap; }
 .entete-etape > span:last-child { overflow: hidden; text-overflow: ellipsis; }
 button.entete-etape:hover { background: var(--creux); }
+.entete-nav { display: flex; gap: 6px; }
+.entete-nav .btn { white-space: nowrap; }
 .entete .pill-px { justify-self: end; white-space: nowrap; }
 
 /* Menu en icônes et infobulle */

@@ -1,4 +1,4 @@
-// Navigation entre étapes : précédente, suivante, ou retour à l'étape en cours. Changer d'étape applique son illustration
+// Dans l'en-tête : étape précédente ou suivante, à partir de celle en cours, puis retour au storyboard. Changer d'étape applique son illustration
 // sur l'écran des joueurs et, si de la musique joue et que l'étape en prévoit une, change de morceau.
 import { useMagasin } from '../../../etat/magasin';
 import { jouerMusique } from '../../../etat/musiques';
@@ -7,22 +7,26 @@ import { allerEtape, ordreEtapes, sceneEnCours } from '../../../services/partie'
 import { nomEtape } from '../../../services/etapes';
 
 export function NavEtapes() {
-  const { aventure, partie, maj } = useMagasin();
+  const { aventure, partie, maj, aller: ouvrir } = useMagasin();
   if (!aventure || !partie) return null;
   // Sans étape en cours (ex. combat terminé : l'étape est « Terminée »), on part de l'étape affichée.
   const enCours = sceneEnCours(partie) ?? partie.sceneCourante;
   const aller = (id: string) => {
     maj((av, p) => allerEtape(av, p, id));
+    ouvrir('storyboard');
     const morceau = partie.musiques?.[id]?.ambiance;
     if (morceau && audio.etat().enLecture) jouerMusique(morceau);
   };
   const ordre = ordreEtapes(aventure);
   const i = ordre.indexOf(enCours);
-  if (partie.sceneCourante !== enCours) return <button className="btn" title={`${nomEtape(aventure, enCours)} (illustration et musique)`} onClick={() => aller(enCours)}>Revenir à l’étape en cours</button>;
+  // Les deux boutons restent toujours en place (grisés au bout) : on peut cliquer plusieurs fois sans viser.
+  const bouton = (libelle: string, id: string | undefined, classe = '') => (
+    <button className={`btn petit ${classe}`} disabled={!id} title={id && nomEtape(aventure, id)} onClick={() => id && aller(id)}>{libelle}</button>
+  );
   return (
-    <>
-      {i > 0 && <button className="btn" title={nomEtape(aventure, ordre[i - 1])} onClick={() => aller(ordre[i - 1])}>‹ Précédente</button>}
-      {i < ordre.length - 1 && <button className="btn contour-or" title={nomEtape(aventure, ordre[i + 1])} onClick={() => aller(ordre[i + 1])}>Suivante ›</button>}
-    </>
+    <div className="entete-nav" role="group" aria-label="Changer d’étape">
+      {bouton('‹ Précédente', ordre[i - 1])}
+      {bouton('Suivante ›', ordre[i + 1], 'contour-or')}
+    </div>
   );
 }

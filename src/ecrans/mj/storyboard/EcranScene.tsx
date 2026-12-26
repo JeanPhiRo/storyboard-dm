@@ -9,7 +9,6 @@ import { preparerCombat } from '../../../services/combat';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
-import { NavEtapes } from './NavEtapes';
 import { Miniature } from './Miniature';
 import { StatutsEtape } from './StatutsEtape';
 
@@ -51,10 +50,6 @@ export function EcranScene() {
             <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} - </span>}{scene.titre}</h1>
           </div>
           <StatutsEtape sceneId={scene.id} />
-        </div>
-        <div className="ligne">
-          <span className="espace" />
-          <NavEtapes />
         </div>
 
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (

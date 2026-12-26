@@ -4,6 +4,7 @@ import type { ModeEcran } from '../../modele/partie';
 import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours } from '../../services/partie';
 import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
+import { NavEtapes } from './storyboard/NavEtapes';
 import { ColonneEtapes } from './storyboard/ColonneEtapes';
 import { nomEtape } from '../../services/etapes';
 import { EcranPnj } from './pnj/EcranPnj';
@@ -101,9 +102,12 @@ export function Cadre() {
           <span className="entete-nom">{'- '}{partie.nom}</span>
           <span className="entete-joueurs">({nbJoueurs} joueur{nbJoueurs > 1 ? 's' : ''})</span>
         </div>
+        <div className="entete-centre">
         {etape
           ? <button className="entete-etape" onClick={() => ouvrir('storyboard')} title="Aller à l’étape en cours"><span className="point en-cours" /><span>{nomEtape(aventure, etape)}</span></button>
           : <span className="entete-etape doux">Aucune étape en cours</span>}
+        <NavEtapes />
+        </div>
         <span className="pill-px"><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{partie.px}</span><span className="petit doux">{seuil ? `/ ${seuil}` : ''} · niv. {niveauPourPx(partie.px)}</span></span>
       </header>}
       <div className="corps">
