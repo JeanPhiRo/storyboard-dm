@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point } from '../modele/pack';
 import type { Combat, Combattant, Partie, Personnage, PoseDecor } from '../modele/partie';
-import { ajouterPx, basculerPresence, changerStatutPnj, journaliser, noterPxDonnes, seanceCourante } from './partie';
+import { ajouterPx, basculerPresence, changerStatutPnj, journaliser, ecranPour, noterPxDonnes, passerEnCours, revelerScene, seanceCourante } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
 
@@ -223,6 +223,13 @@ export function reporterDansFiche(p: Partie, id: string, pvMax: number): Partie 
     personnages: p.personnages.map((pj) => (pj.id === x.ref ? { ...pj, pvMax, ca: x.ca } : pj)),
     combat: majCombattant(p.combat, id, { pvMax, pv: Math.min(x.pv, pvMax) }),
   };
+}
+
+/** Ouvre la préparation du combat d'une scène. Le plateau n'est jamais montré d'office aux joueurs : le MJ l'affiche lui-même.
+ * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sinon les pions y apparaîtraient au premier tour. */
+export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Partie {
+  const r = passerEnCours(av, revelerScene(p, sceneId, true), sceneId);
+  return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran: r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran };
 }
 
 /** Fin de la préparation : tri par initiative et premier tour. */

@@ -1,9 +1,8 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, armeDe, libelle, preparerCombat, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
+import { adversaires, armeDe, libelle, ouvrirPreparation, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
-import { passerEnCours, revelerScene } from '../../../services/partie';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
@@ -17,12 +16,7 @@ import { Preparation } from './Preparation';
 function ChoixDuCombat() {
   const { aventure, partie, maj } = useMagasin();
   if (!aventure || !partie) return null;
-  const preparer = (s: Scene) => {
-    maj((av, p) => {
-      const p2 = passerEnCours(av, revelerScene(p, s.id, true), s.id);
-      return { ...p2, sceneCourante: s.id, combat: preparerCombat(av, p2, s.id), ecran: s.carte ? { mode: 'carte', scene: s.id } : p2.ecran };
-    });
-  };
+  const preparer = (s: Scene) => maj((av, p) => ouvrirPreparation(av, p, s.id));
   return (
     <main className="principal">
       <h1 className="t">Combat</h1>
