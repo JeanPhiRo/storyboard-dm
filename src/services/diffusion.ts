@@ -5,7 +5,7 @@ import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, repereVisible, zoneDevoilee } from './partie';
 import { explorationDe } from './exploration';
-import { armeDe, dansZone, decorsDe, equipementDe, profilDe } from './combat';
+import { apparenceDe, armeDe, dansZone, decorsDe, equipementDe } from './combat';
 
 export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
 
@@ -96,7 +96,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         if (p.combat.termine) { if (aZones || sceneId !== p.combat.scene) vue.explore = true; }
         else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache && !dansLeNoir(c))
           .map((c) => {
-            const m = profilDe(av, c), arme = armeDe(av, c)?.nom;
+            const m = apparenceDe(av, c), arme = armeDe(av, c)?.nom;
             return { id: c.id, code: c.court, image: m?.imagesArmes?.[arme ?? ''] ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };
           })
           .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));

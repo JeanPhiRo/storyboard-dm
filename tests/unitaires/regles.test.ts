@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { allerEtape, annulerEvenement, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { annulerPreparation, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { annulerPreparation, apparenceDe, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -300,6 +300,22 @@ describe('écran des joueurs', () => {
     expect(x().ca).toBe(17);
     c = changerArme(avA, fixerCa(avA, c, 'x', 15), 'x', 'Arc court');
     expect(x().ca).toBe(13);
+  });
+});
+
+describe('image propre à un PNJ', () => {
+  it('remplace celle du profil pour le combattant qui l’incarne, chez le MJ et chez les joueurs', () => {
+    const m = { ...av.monstres[0], illustration: 'loup.webp', imagesArmes: { [av.monstres[0].actions[0]?.nom ?? 'Morsure']: 'loup-arme.webp' } };
+    const pnj = { ...av.pnj[0], id: 'pnj-bete', illustration: 'bete.webp', cadrage: { x: 0.7, y: 0.4, taille: 0.3 } };
+    const avB = { ...av, monstres: [m, ...av.monstres.slice(1)], pnj: [...av.pnj, pnj, { ...av.pnj[0], id: 'pnj-nu', illustration: undefined }] };
+    const p = devoilee(avecGroupe());
+    let c = ajouterCreature(preparerCombat(avB, p, 's2', () => 10), m, 'x');
+    c = commencerCombat(majCombattant(ajouterCreature(c, m, 'y'), 'x', { cache: false, pnj: 'pnj-bete' }));
+    const de = (id: string) => c.combattants.find((k) => k.id === id)!;
+    expect(apparenceDe(avB, de('x'))).toMatchObject({ illustration: 'bete.webp', portrait: pnj.cadrage, pv: m.pv });
+    expect(apparenceDe(avB, de('y'))?.illustration).toBe('loup.webp');
+    expect(apparenceDe(avB, { ...de('y'), pnj: 'pnj-nu' })?.illustration).toBe('loup.webp');
+    expect(vueJoueurs(avB, { ...p, combat: c }).ennemis!.find((e) => e.id === 'x')?.image).toBe('bete.webp');
   });
 });
 

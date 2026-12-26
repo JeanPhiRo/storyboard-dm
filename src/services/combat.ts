@@ -344,6 +344,13 @@ export function profilDe(av: Aventure, c: Combattant): Monstre | undefined {
   return c.camp === 'pj' ? undefined : av.monstres.find((m) => m.id === ref);
 }
 
+/** Profil d'un combattant, avec l'image propre au PNJ qu'il incarne, s'il en a une. */
+export function apparenceDe(av: Aventure, c: Combattant): Monstre | undefined {
+  const profil = profilDe(av, c);
+  const pnj = av.pnj.find((x) => x.id === (c.pnj ?? c.ref));
+  return profil && pnj?.illustration ? { ...profil, illustration: pnj.illustration, portrait: pnj.cadrage, imagesArmes: undefined } : profil;
+}
+
 /** Attaques d'une créature. Les joueurs gèrent les leurs : l'app n'en sait rien. */
 export function attaquesDe(av: Aventure, c: Combattant): AttaqueCombat[] {
   return (profilDe(av, c)?.actions ?? []).flatMap((a) => (a.attaque ? [{ nom: a.nom, toucher: a.attaque.toucher, degats: a.attaque.degats, detail: a.attaque.detail, genre: a.attaque.genre ?? '', portee: a.attaque.portee }] : []));
