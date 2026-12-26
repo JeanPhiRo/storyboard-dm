@@ -7,7 +7,7 @@ import { allerEtape, memeCarte, ordreEtapes, sceneEnCours } from '../../../servi
 import { nomEtape } from '../../../services/etapes';
 
 export function NavEtapes() {
-  const { aventure, partie, page, maj, aller: ouvrir } = useMagasin();
+  const { aventure, partie, page, ambiances, maj, aller: ouvrir } = useMagasin();
   if (!aventure || !partie) return null;
   // Sans étape en cours (ex. combat terminé : l'étape est « Terminée »), on part de l'étape affichée.
   const enCours = sceneEnCours(partie) ?? partie.sceneCourante;
@@ -15,7 +15,7 @@ export function NavEtapes() {
     maj((av, p) => allerEtape(av, p, id));
     // Sur le plateau, on y reste tant que l'étape est sur la même carte.
     if (page !== 'plateau' || !memeCarte(aventure, id, partie.sceneCourante)) ouvrir('storyboard');
-    const morceau = partie.musiques?.[id]?.ambiance;
+    const morceau = ambiances[id]?.ambiance;
     if (morceau && audio.etat().enLecture) jouerMusique(morceau);
   };
   const ordre = ordreEtapes(aventure);

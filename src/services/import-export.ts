@@ -1,7 +1,7 @@
 // Import d'un pack d'aventure (.zip) et sauvegarde d'une partie (.sbdm).
 import JSZip from 'jszip';
 import { Aventure } from '../modele/pack';
-import type { Joueur, Partie } from '../modele/partie';
+import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { FORMAT_PARTIE } from '../modele/partie';
 
 export interface PackLu {
@@ -39,10 +39,12 @@ export interface Sauvegarde {
   joueurs: Joueur[];
   /** Textes de l'aventure réécrits par le MJ (communs à toutes ses parties). */
   textes?: Record<string, string>;
+  /** Musiques et illustrations choisies par étape. Les fichiers eux-mêmes ne sont pas dans la sauvegarde. */
+  ambiances?: Ambiances;
 }
 
-export function exporterPartie(partie: Partie, joueurs: Joueur[], maintenant = Date.now(), textes: Record<string, string> = {}): Blob {
-  const s: Sauvegarde = { type: 'storyboard-dm-sauvegarde', format: FORMAT_PARTIE, exporteLe: maintenant, partie, joueurs, textes };
+export function exporterPartie(partie: Partie, joueurs: Joueur[], maintenant = Date.now(), textes: Record<string, string> = {}, ambiances: Ambiances = {}): Blob {
+  const s: Sauvegarde = { type: 'storyboard-dm-sauvegarde', format: FORMAT_PARTIE, exporteLe: maintenant, partie, joueurs, textes, ambiances };
   return new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' });
 }
 

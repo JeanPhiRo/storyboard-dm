@@ -14,12 +14,13 @@ import { Miniature } from './Miniature';
 import { StatutsEtape } from './StatutsEtape';
 
 import { CommandesLecteur } from '../musique/Lecteur';
+import { choisir } from '../../../services/ambiances';
 import { jouerMusique, useMusiques } from '../../../etat/musiques';
 import type { TypeMusique } from '../../../modele/partie';
 
 
 export function EcranScene() {
-  const { aventure, partie, maj, aller } = useMagasin();
+  const { aventure, partie, maj, aller, ambiances, changerAmbiances } = useMagasin();
   const musiques = useMusiques((s) => s.musiques);
   const textes = useMagasin((s) => s.textes);
   const ecrireTexte = useMagasin((s) => s.ecrireTexte);
@@ -35,9 +36,9 @@ export function EcranScene() {
   // Pendant l'arrivée de renforts, le combat a repris : son bilan attend la fin.
   const enCombat = partie.combat?.scene === scene.id && !partie.combat.termine;
   const bilan = enCombat ? undefined : bilanDe(partie, scene.id);
-  const choixMusique = partie.musiques?.[scene.id] ?? {};
+  const choixMusique = ambiances[scene.id] ?? {};
   const associer = (t: TypeMusique, id: string) =>
-    maj((_, p) => ({ ...p, musiques: { ...p.musiques, [scene.id]: { ...p.musiques?.[scene.id], [t]: id || undefined } } }));
+    changerAmbiances((a) => choisir(a, [scene.id], t, id));
 
   return (
     <>
@@ -112,13 +113,13 @@ export function EcranScene() {
         <section className="carte" style={{ padding: '14px 16px' }}>
           <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20 }}>Musique</h2><CommandesLecteur /></div>
           {musiques.length === 0
-            ? <span className="doux petit">Ajoute d’abord des morceaux dans l’écran Musique (menu de gauche).</span>
+            ? <span className="doux petit">Ajoute d’abord des morceaux dans l’écran Musiques et illustrations (menu de gauche).</span>
             : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
               <div key={t} className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
                 <span className="lab" style={{ width: 70 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
                 <select className="champ liste-musique" value={choixMusique[t] ?? ''} onChange={(e) => associer(t, e.target.value)} aria-label={`Musique ${t}`}>
                   <option value="">Aucune</option>
-                  {musiques.filter((m) => m.type === t).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
+                  {musiques.filter((m) => m.type === t || m.id === choixMusique[t]).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
                 </select>
                 <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])} aria-label={`Jouer la musique ${t}`}>▶</button>
               </div>

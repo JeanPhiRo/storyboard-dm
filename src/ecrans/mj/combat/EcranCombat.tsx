@@ -93,7 +93,7 @@ export function EcranCombat() {
   const lieu = scene ? `${scene.groupe ? `${scene.groupe} · ` : ''}${scene.numero !== undefined ? `zone ${scene.numero}` : scene.titre}` : '';
   // La musique de combat ne survit pas au combat. Si elle ne joue pas, on ne touche pas au son.
   const reprendreAmbiance = () => {
-    const { ambiance, combat: morceau } = partie.musiques?.[combat.scene] ?? {};
+    const { ambiance, combat: morceau } = useMagasin.getState().ambiances[combat.scene] ?? {};
     const { id, enLecture } = audio.etat();
     if (!morceau || id !== morceau || !enLecture) return;
     if (ambiance) jouerMusique(ambiance); else void audio.pause();

@@ -144,7 +144,7 @@ export interface Partie {
   notes: Record<string, string>;
   // Ancien emplacement des textes réécrits (première version) : repris dans les textes de l'aventure à l'ouverture.
   textes?: Record<string, string>;
-  // Musiques choisies par scène (identifiants de la bibliothèque musicale du MJ). Absent dans les anciennes parties.
+  // Ancien emplacement des musiques choisies : reprises dans les choix de l'aventure (Ambiances) à l'ouverture.
   musiques?: Record<string, { ambiance?: string; combat?: string }>;
   combat: Combat | null;
   /** Dernière place de chaque pion du groupe, par carte (identifiant « c-<personnage> »). Absent des anciennes parties. */
@@ -159,6 +159,10 @@ export interface Partie {
 }
 
 export type TypeMusique = 'ambiance' | 'combat';
+
+/** Choix du MJ pour une étape : morceaux de sa bibliothèque et chemin d'une image du pack ou ajoutée. */
+export interface ChoixEtape { ambiance?: string; combat?: string; illustration?: string }
+export type Ambiances = Record<string, ChoixEtape>;
 
 export interface Musique {
   id: string;

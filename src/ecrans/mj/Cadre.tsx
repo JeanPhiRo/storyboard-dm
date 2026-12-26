@@ -25,7 +25,7 @@ const PAGES_HAUT: [Exclude<Page, 'plateau'>, string][] = [
   ['storyboard', 'Storyboard'], ['combat', 'Combat'], ['pnj', 'PNJ'], ['bestiaire', 'Bestiaire'],
   ['quetes', 'Quêtes et événements'], ['journal', 'Journal'],
 ];
-const PAGES_BAS: [Exclude<Page, 'plateau'>, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musique']];
+const PAGES_BAS: [Exclude<Page, 'plateau'>, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musiques et illustrations']];
 
 const MODES: [ModeEcran, string][] = [['noir', 'Noir'], ['illustration', 'Illustration'], ['region', 'Région'], ['carte', 'Carte']];
 
