@@ -2,7 +2,7 @@
 // Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { armeDe, attaquesDe, basculerEtat, caAvec, changerArme, ETATS, fixerCa, fixerInitiative, majCombattant, modifierPv, profilDe, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
+import { apparenceDe, armeDe, attaquesDe, basculerEtat, caAvec, changerArme, ETATS, fixerCa, fixerInitiative, majCombattant, modifierPv, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat } from './communs';
@@ -27,7 +27,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
   if (!aventure || !partie?.combat) return null;
   const pj = c.camp === 'pj' ? partie.personnages.find((x) => x.id === c.ref) : undefined;
   const pnj = aventure.pnj.find((x) => x.id === (c.pnj ?? c.ref));
-  const profil = profilDe(aventure, c);
+  const profil = apparenceDe(aventure, c);
   const attaques = attaquesDe(aventure, c);
   const choisie = armeDe(aventure, c);
   const perception = /Perception passive (\d+)/.exec(profil?.details ?? '')?.[1];
