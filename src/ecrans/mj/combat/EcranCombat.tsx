@@ -7,7 +7,7 @@ import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
-import { BoutonMontrerTout, ChoixCible, FenetreAjout, majCombat, Plateau } from './communs';
+import { ChoixCible, majCombat, Plateau } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
 import { ListeCombat } from './ListeCombat';
@@ -59,7 +59,7 @@ function Duel({ actif, cible, combat }: { actif: Combattant; cible?: Combattant;
 
 export function EcranCombat() {
   const { aventure, partie, maj, aller } = useMagasin();
-  const [fenetre, setFenetre] = useState<'fin' | 'ajout' | null>(null);
+  const [fenetre, setFenetre] = useState<'fin' | null>(null);
   const [choisi, setChoisi] = useState<string | null>(null);
   // Quand le tour change, la sélection revient à celui qui joue.
   const enCours = partie?.combat;
@@ -96,9 +96,7 @@ export function EcranCombat() {
     <main className="principal combat">
       <div className="combat-tete">
         <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
-        <BoutonMontrerTout combat={combat} />
-        <button className="btn" title="Revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
-        <button className="btn" onClick={() => setFenetre('ajout')}>+ Ajouter</button>
+        <button className="btn" title="Ajouter un combattant, revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('fin')}>Terminer le combat</button>
         <button className="btn or grand" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
       </div>
@@ -115,7 +113,6 @@ export function EcranCombat() {
         </div>
         <Plateau combat={combat} actif={actif?.id} selection={vu?.id} choisir={setChoisi} />
       </div>
-      {fenetre === 'ajout' && <FenetreAjout fermer={() => setFenetre(null)} />}
       {fenetre === 'fin' && <FenetreFinCombat fermer={() => setFenetre(null)} valider={(choix) => {
         setFenetre(null);
         reprendreAmbiance();
