@@ -19,7 +19,7 @@ export function FenetreFinCombat({ fermer, valider }: { fermer: () => void; vali
   const groupe = force === null && !prop.jalons ? total : parPj * n;
   const basculer = (id: string) => { const c = new Set(coches); if (c.has(id)) c.delete(id); else c.add(id); setCoches(c); setForce(null); };
   return (
-    <Fenetre titre="Terminer le combat" action={parPj > 0 ? `Terminer et donner ${parPj} PX` : 'Terminer sans PX'} fermer={fermer}
+    <Fenetre titre="Terminer le combat" action={parPj > 0 ? `Terminer et donner ${groupe} PX` : 'Terminer sans PX'} fermer={fermer}
       valider={() => valider({ ids: [...coches], parPj, groupe })}>
       <div className="lab">Monstres comptés</div>
       <div className="fin-combat-liste">
