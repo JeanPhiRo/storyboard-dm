@@ -9,8 +9,8 @@ import { apparenceDe, armeDe, dansZone, decorsDe, equipementDe } from './combat'
 
 export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
 
-/** Ennemi révélé, tel que les joueurs le voient : jamais son nom ni ses points de vie. */
-export interface EnnemiVu { id: string; code: string; image?: string; arme?: string; equipement: string[]; etats: string[]; statut: StatutVu }
+/** Ennemi révélé, tel que les joueurs le voient : jamais ses points de vie. `nom` : seulement un PNJ que les joueurs ont reconnu. */
+export interface EnnemiVu { id: string; code: string; nom?: string; image?: string; arme?: string; equipement: string[]; etats: string[]; statut: StatutVu }
 
 /** Blessé dès un quart des PV perdus, chancelant dès trois quarts, mort à 0. */
 export function statutVu({ pv, pvMax }: Pick<Combattant, 'pv' | 'pvMax'>): StatutVu {
@@ -97,7 +97,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache && !dansLeNoir(c))
           .map((c) => {
             const m = apparenceDe(av, c), arme = armeDe(av, c)?.nom;
-            return { id: c.id, code: c.court, image: m?.imagesArmes?.[arme ?? ''] ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };
+            return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };
           })
           .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }
