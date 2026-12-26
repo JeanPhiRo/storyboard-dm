@@ -124,7 +124,7 @@ export function EcranScene() {
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
               <h2 className="t" style={{ flex: 1 }}>Créatures</h2>
-              {partie.combat
+              {partie.combat && !partie.combat.termine
                 ? <button className="btn petit or" onClick={() => aller('combat')}>Reprendre le combat</button>
                 : <button className="btn petit or" onClick={lancerCombat}>Préparer le combat</button>}
             </div>

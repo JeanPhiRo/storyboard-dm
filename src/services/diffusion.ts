@@ -34,6 +34,8 @@ export interface VueJoueurs {
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
   pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean }[];
+  /** Pions d'un combat terminé, alors que le groupe est passé à une autre salle : la carte montre tout ce qui est exploré. */
+  explore?: boolean;
   /** Rangés par code, les morts à la fin : l'ordre d'initiative n'est pas dévoilé. */
   ennemis?: EnnemiVu[];
 }
@@ -76,7 +78,8 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       if (p.combat && !(p.combat.preparation && !p.combat.reprise) && av.scenes.find((s) => s.id === p.combat?.scene)?.carte === carte.id) {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
         vue.pions = p.combat.combattants.filter((c) => !c.cache || c.camp === 'pj').map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 }));
-        vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache)
+        if (p.combat.termine) { if (sceneId !== p.combat.scene) vue.explore = true; }
+        else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache)
           .map((c) => {
             const m = profilDe(av, c), arme = armeDe(av, c)?.nom;
             return { id: c.id, code: c.court, image: m?.imagesArmes?.[arme ?? ''] ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };

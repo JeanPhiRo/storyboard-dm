@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { annulerEvenement, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
+import { viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -72,8 +72,9 @@ describe('combat', () => {
     let c = preparerCombat(av, p, 's2', () => 10);
     c.combattants.filter((x) => x.camp === 'monstre').forEach((x) => { c = modifierPv(c, x.id, -99); });
     const fin = terminerCombat(av, { ...p, combat: c }, T);
-    expect(fin.combat).toBeNull();
     expect(fin.px).toBe(37); // 75 PX / 2
+    expect(fin.pxGroupe).toBe(75);
+    expect(terminerCombat(av, fin, T)).toBe(fin); // déjà terminé : rien n'est compté deux fois
   });
 });
 
@@ -391,7 +392,45 @@ describe('Suivante depuis l’introduction', () => {
   });
 });
 
+describe('après le combat', () => {
+  const fini = () => {
+    const p = avecGroupe();
+    let c = commencerCombat(preparerCombat(av, p, 's2', () => 10));
+    c = { ...c, combattants: c.combattants.map((x) => ({ ...x, cache: false, cible: c.combattants[0].id })) };
+    c = modifierPv(c, c.combattants.find((x) => x.camp === 'monstre')!.id, -99);
+    return { c, p: { ...terminerCombat(av, { ...p, combat: c }, T), ecran: { mode: 'carte' as const, scene: 's2' } } };
+  };
+  it('laisse les pions en place, morts compris, chez le MJ et chez les joueurs', () => {
+    const { c, p } = fini();
+    expect(p.combat?.termine).toBe(true);
+    expect(p.combat!.combattants.map((x) => [x.id, x.x, x.y, x.pv])).toEqual(c.combattants.map((x) => [x.id, x.x, x.y, x.pv]));
+    expect(p.combat!.combattants.some((x) => x.cible)).toBe(false);
+    const v = vueJoueurs(av, p);
+    expect(v.pions).toHaveLength(c.combattants.length);
+    expect(v.pions.some((x) => x.ko)).toBe(true);
+    expect(v.ennemis ?? []).toHaveLength(0);
+  });
+  it('les retire au combat suivant, ou quand le MJ vide le plateau', () => {
+    const { p } = fini();
+    expect(viderPlateau(p).combat).toBeNull();
+    expect(ouvrirPreparation(av, p, 's2').combat).toMatchObject({ preparation: true });
+    expect(ouvrirPreparation(av, p, 's2').combat?.termine).toBeUndefined();
+  });
+});
+
 describe('PX par monstres et événements', () => {
+  it('garde un total de groupe juste quand le nombre de personnages change', () => {
+    const evt = { ...av, evenements: [{ id: 'e', libelle: 'Collet évité', detail: '', effets: [{ type: 'px' as const, montant: 10 }] }] };
+    let p = realiserEvenement(evt, avecGroupe(), 'e', T);
+    expect([p.px, totalPx(p)]).toEqual([10, 20]);
+    p = { ...p, personnages: [...p.personnages, { ...p.personnages[0], id: 'nouveau' }] };
+    expect(totalPx(p)).toBe(20);
+    p = annulerEvenement(evt, p, 'e', T);
+    expect([p.px, totalPx(p)]).toEqual([0, 0]);
+    // Ancienne partie : estimation, puis retenue.
+    const ancienne = retenirPxGroupe({ ...avecGroupe(), px: 50, pxGroupe: undefined });
+    expect(totalPx({ ...ancienne, personnages: [] })).toBe(100);
+  });
   it('un combat relancé ne redonne pas les PX déjà attribués', async () => {
     const { propositionPx } = await import('../../src/services/combat');
     const p = avecGroupe();
@@ -405,7 +444,6 @@ describe('PX par monstres et événements', () => {
     expect(fin.px).toBe(37);
   });
   it('un événement donne ses PX une fois et les retire quand on le décoche', async () => {
-    const { realiserEvenement, annulerEvenement } = await import('../../src/services/partie');
     const avE = { ...av, evenements: [{ id: 'e', libelle: 'Collet évité', detail: '', effets: [{ type: 'px' as const, montant: 10 }] }] };
     let p = realiserEvenement(avE, avecGroupe(), 'e', T);
     expect(p.px).toBe(10);

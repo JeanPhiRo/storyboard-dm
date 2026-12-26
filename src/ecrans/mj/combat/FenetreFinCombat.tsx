@@ -5,7 +5,7 @@ import { propositionPx } from '../../../services/combat';
 
 /** Fin de combat : l'app propose les PX des monstres vaincus, partagés entre les personnages ; le MJ corrige
  * les monstres comptés (un fuyard ou un prisonnier peut compter), le nombre de personnages ou le montant. */
-export function FenetreFinCombat({ fermer, valider }: { fermer: () => void; valider: (choix: { comptes: number; parPj: number }) => void }) {
+export function FenetreFinCombat({ fermer, valider }: { fermer: () => void; valider: (choix: { comptes: number; parPj: number; groupe: number }) => void }) {
   const { aventure, partie } = useMagasin();
   const prop = propositionPx(aventure!, partie!);
   const [coches, setCoches] = useState(() => new Set(prop.monstres.filter((m) => m.vaincu).map((m) => m.id)));
@@ -16,10 +16,12 @@ export function FenetreFinCombat({ fermer, valider }: { fermer: () => void; vali
   // Combat relancé sur la même scène : on ne propose que la différence avec les PX déjà donnés.
   const calcule = prop.jalons ? 0 : Math.max(0, Math.floor(total / n) - prop.deja);
   const parPj = force !== null ? parseInt(force, 10) || 0 : calcule;
+  // Total du groupe : la somme exacte des monstres, sans l'arrondi du partage, sauf montant corrigé à la main.
+  const groupe = force === null && prop.deja === 0 && !prop.jalons ? total : parPj * n;
   const basculer = (id: string) => { const c = new Set(coches); if (c.has(id)) c.delete(id); else c.add(id); setCoches(c); setForce(null); };
   return (
     <Fenetre titre="Terminer le combat" action={parPj > 0 ? `Terminer et donner ${parPj} PX` : 'Terminer sans PX'} fermer={fermer}
-      valider={() => valider({ comptes: coches.size, parPj })}>
+      valider={() => valider({ comptes: coches.size, parPj, groupe })}>
       <div className="lab">Monstres comptés</div>
       <div className="fin-combat-liste">
         {prop.monstres.map((m) => (

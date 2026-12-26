@@ -228,7 +228,7 @@ export function reporterDansFiche(p: Partie, id: string, pvMax: number): Partie 
 /** Ouvre la préparation du combat d'une scène. Le plateau n'est jamais montré d'office aux joueurs : le MJ l'affiche lui-même.
  * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sinon les pions y apparaîtraient au premier tour. */
 export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Partie {
-  const r = passerEnCours(av, revelerScene(p, sceneId, true), sceneId);
+  const r = passerEnCours(av, revelerScene(viderPlateau(p), sceneId, true), sceneId);
   return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran: r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran };
 }
 
@@ -385,19 +385,27 @@ export function propositionPx(av: Aventure, p: Partie) {
   };
 }
 
-// Termine le combat : une ligne au journal et les PX par personnage choisis par le MJ (par défaut : vaincus partagés).
-export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(), choix?: { comptes: number; parPj: number }): Partie {
+// Termine le combat : une ligne au journal et les PX choisis par le MJ (par défaut : vaincus partagés). Les pions restent en place, morts compris.
+export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(), choix?: { comptes: number; parPj: number; groupe?: number }): Partie {
   const c = p.combat;
-  if (!c) return p;
+  if (!c || c.termine) return p;
   const scene = av.scenes.find((s) => s.id === c.scene);
   const prop = propositionPx(av, p);
   const total = pxDuCombat(av, c);
   const comptes = choix?.comptes ?? vaincus(c).length;
   const parPj = choix ? Math.max(0, Math.round(choix.parPj)) : prop.jalons ? 0 : Math.floor(total / prop.nbPj);
+  const groupe = choix ? choix.groupe ?? parPj * prop.nbPj : total;
+  const { preparation: _p, reprise: _r, ...reste } = c;
+  const fini: Combat = { ...reste, termine: true, combattants: c.combattants.map((x) => ({ ...x, cible: undefined })) };
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
-  let r: Partie = { ...p, combat: null, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
-  if (c.decors) r = { ...r, decors: { ...r.decors, [c.scene]: c.decors } };
+  let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
   r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
-  if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant), `combat:${c.scene}`, parPj);
+  if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant, groupe), `combat:${c.scene}`, parPj, r);
   return r;
+}
+
+/** Retire les pions d'un combat terminé. Les objets de la carte gardent leur place. */
+export function viderPlateau(p: Partie): Partie {
+  const c = p.combat;
+  return c?.termine ? { ...p, combat: null, decors: c.decors ? { ...p.decors, [c.scene]: c.decors } : p.decors } : p;
 }

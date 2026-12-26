@@ -43,6 +43,7 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
     evenements: {},
     journal: [],
     px: 0,
+    pxGroupe: 0,
     bourse: { po: 0, pa: 0, pc: 0 },
     inventaire: [],
     notes: {},
@@ -61,23 +62,44 @@ export function journaliser(p: Partie, type: TypeEntree, texte: string, maintena
   return { ...p, journal: [...p.journal, e] };
 }
 
-export function ajouterPx(p: Partie, montant: number, motif: string, maintenant = Date.now()): Partie {
+/** Personnages qui se partagent les PX : les présents de la séance, tous si elle n'en note aucun. */
+function tailleGroupe(p: Partie): number {
+  const { presents } = seanceCourante(p);
+  const n = p.personnages.filter((x) => presents.includes(x.id)).length;
+  return Math.max(1, n || p.personnages.length);
+}
+
+/** Total des PX du groupe. Une ancienne partie ne l'a pas noté : on l'estime avec ses personnages actuels. */
+export function totalPx(p: Partie): number {
+  return p.pxGroupe ?? p.px * p.personnages.length;
+}
+
+/** Ancienne partie : l'estimation est retenue une fois, pour ne plus varier avec le nombre de personnages. */
+export function retenirPxGroupe(p: Partie): Partie {
+  return p.pxGroupe === undefined ? { ...p, pxGroupe: totalPx(p) } : p;
+}
+
+/** `montant` par personnage ; `groupe` : total correspondant, par défaut la part de chaque personnage présent. */
+export function ajouterPx(p: Partie, montant: number, motif: string, maintenant = Date.now(), groupe = montant * tailleGroupe(p)): Partie {
   const avant = niveauPourPx(p.px);
-  let r = journaliser({ ...p, px: p.px + montant }, 'px', `+${montant} PX par personnage : ${motif}`, maintenant);
+  let r = journaliser({ ...p, px: p.px + montant, pxGroupe: totalPx(p) + groupe }, 'px', `+${montant} PX par personnage : ${motif}`, maintenant);
   const apres = niveauPourPx(r.px);
   if (apres > avant) r = journaliser(r, 'note', `Le groupe atteint le niveau ${apres}.`, maintenant);
   return r;
 }
 
-export function retirerPx(p: Partie, montant: number, motif: string, maintenant = Date.now()): Partie {
-  return journaliser({ ...p, px: Math.max(0, p.px - montant) }, 'px', `−${montant} PX par personnage : ${motif}`, maintenant);
+export function retirerPx(p: Partie, montant: number, motif: string, maintenant = Date.now(), groupe = montant * tailleGroupe(p)): Partie {
+  return journaliser({ ...p, px: Math.max(0, p.px - montant), pxGroupe: Math.max(0, totalPx(p) - groupe) }, 'px', `−${montant} PX par personnage : ${motif}`, maintenant);
 }
 
-/** Note les PX donnés pour une origine (événement ou combat), en plus de ceux déjà donnés. */
-export function noterPxDonnes(p: Partie, origine: string, montant: number): Partie {
-  const pxDonnes = { ...p.pxDonnes };
-  if (montant > 0) pxDonnes[origine] = (pxDonnes[origine] ?? 0) + montant; else delete pxDonnes[origine];
-  return { ...p, pxDonnes };
+/** Note les PX donnés pour une origine (événement ou combat), en plus de ceux déjà donnés. `avant` : la partie avant ce gain. */
+export function noterPxDonnes(p: Partie, origine: string, montant: number, avant = p): Partie {
+  const pxDonnes = { ...p.pxDonnes }, pxGroupeDonnes = { ...p.pxGroupeDonnes };
+  if (montant > 0) {
+    pxDonnes[origine] = (pxDonnes[origine] ?? 0) + montant;
+    pxGroupeDonnes[origine] = (pxGroupeDonnes[origine] ?? 0) + totalPx(p) - totalPx(avant);
+  } else { delete pxDonnes[origine]; delete pxGroupeDonnes[origine]; }
+  return { ...p, pxDonnes, pxGroupeDonnes };
 }
 
 export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene, garderTerminee = false): Partie {
@@ -211,7 +233,7 @@ export function realiserEvenement(av: Aventure, p: Partie, evtId: string, mainte
   for (const ef of evt.effets) r = appliquerEffet(av, r, ef, maintenant);
   const px = evt.effets.reduce((t, ef) => t + (ef.type === 'px' ? ef.montant : 0), 0);
   // Les PX d'un événement ne sont donnés qu'une fois, même s'il est décoché puis recoché sans les retirer.
-  if (px > 0 && !r.pxDonnes?.[`evt:${evtId}`]) r = noterPxDonnes(ajouterPx(r, px, evt.libelle, maintenant), `evt:${evtId}`, px);
+  if (px > 0 && !r.pxDonnes?.[`evt:${evtId}`]) r = noterPxDonnes(ajouterPx(r, px, evt.libelle, maintenant), `evt:${evtId}`, px, r);
   return r;
 }
 
@@ -223,7 +245,7 @@ export function annulerEvenement(av: Aventure, p: Partie, evtId: string, mainten
   const evt = av.evenements.find((e) => e.id === evtId);
   let r = journaliser({ ...p, evenements }, 'note', `Annulé : ${evt?.libelle ?? evtId}`, maintenant);
   const donnes = r.pxDonnes?.[`evt:${evtId}`];
-  if (donnes) r = noterPxDonnes(retirerPx(r, donnes, evt?.libelle ?? evtId, maintenant), `evt:${evtId}`, 0);
+  if (donnes) r = noterPxDonnes(retirerPx(r, donnes, evt?.libelle ?? evtId, maintenant, r.pxGroupeDonnes?.[`evt:${evtId}`]), `evt:${evtId}`, 0);
   return r;
 }
 
