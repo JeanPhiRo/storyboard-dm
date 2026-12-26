@@ -83,7 +83,7 @@ export function noterPxDonnes(p: Partie, origine: string, montant: number): Part
 export function changerStatutScene(p: Partie, sceneId: string, statut: StatutScene, garderTerminee = false): Partie {
   const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
   const terminee = garderTerminee && statut === 'en-cours' && (actuel.statut === 'videe' || actuel.terminee) ? true : undefined;
-  const scenes = { ...p.scenes, [sceneId]: { revelee: actuel.revelee, statut, ...(terminee ? { terminee } : {}) } };
+  const scenes = { ...p.scenes, [sceneId]: { revelee: statut !== 'non-visitee', statut, ...(terminee ? { terminee } : {}) } };
   if (statut === 'en-cours') {
     for (const [id, e] of Object.entries(scenes)) {
       if (id !== sceneId && e.statut === 'en-cours') scenes[id] = { revelee: e.revelee, statut: e.terminee ? 'videe' : 'visitee' };
@@ -143,6 +143,13 @@ export function uneSeuleEnCours(p: Partie): Partie {
   if (enCours.length <= 1) return p;
   const garder = enCours.includes(p.sceneCourante) ? p.sceneCourante : enCours[0];
   return changerStatutScene(p, garder, 'en-cours');
+}
+
+/** Les joueurs voient sur leur carte les étapes où ils sont entrés (tout statut sauf « non visitée »),
+ * et celle d'un combat que le MJ leur affiche. */
+export function estRevelee(p: Partie, sceneId: string): boolean {
+  const e = p.scenes[sceneId];
+  return !!e && (e.revelee || e.statut !== 'non-visitee');
 }
 
 export function revelerScene(p: Partie, sceneId: string, revelee: boolean): Partie {

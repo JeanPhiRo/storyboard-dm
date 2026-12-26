@@ -444,3 +444,20 @@ describe('tir à distance', () => {
     expect(effetSurJet(avTir, [], c, c.combattants[0], c.combattants[1], carte)).toContain('Jet normal');
   });
 });
+
+describe('Carte des joueurs : une étape se révèle quand le groupe y entre', () => {
+  it('révèle l’étape en cours et la garde ensuite, « Non visitée » la cache', async () => {
+    const { allerEtape, changerStatutScene, estRevelee } = await import('../../src/services/partie');
+    const [a, b2] = av.scenes;
+    let p = creerPartie(av, 'x', T);
+    expect(estRevelee(p, a.id)).toBe(false);
+    p = allerEtape(av, p, a.id);
+    expect(estRevelee(p, a.id)).toBe(true);
+    expect(estRevelee(p, b2.id)).toBe(false);
+    p = allerEtape(av, p, b2.id);
+    expect(estRevelee(p, a.id)).toBe(true);
+    expect(estRevelee(changerStatutScene(p, b2.id, 'non-visitee'), b2.id)).toBe(false);
+    // Partie commencée avant cette règle : l'étape en cours n'avait pas été révélée à la main.
+    expect(estRevelee({ ...p, scenes: { ...p.scenes, [a.id]: { statut: 'en-cours', revelee: false } } }, a.id)).toBe(true);
+  });
+});

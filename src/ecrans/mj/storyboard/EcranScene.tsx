@@ -1,9 +1,7 @@
 // Écran MJ d'une scène ou d'une salle : encadrés, notes, créatures, dialogues, événements, trésor, carte.
 import { useMagasin } from '../../../etat/magasin';
-import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
-import { CarteZones } from '../../../composants/CarteZones';
 import {
   ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, estTerminee, passerEnCours, realiserEvenement, revelerScene,
 } from '../../../services/partie';
@@ -26,10 +24,7 @@ export function EcranScene() {
   const textes = useMagasin((s) => s.textes);
   const ecrireTexte = useMagasin((s) => s.ecrireTexte);
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
-  const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
-  const fond = useImage(aventure?.id, carte?.imageMJ ?? carte?.image);
   if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
-  const etat = partie.scenes[scene.id] ?? { statut: 'non-visitee', revelee: false };
   const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
   const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
   const totalPx = scene.creatures.reduce((s, c) => s + c.nombre * (aventure.monstres.find((m) => m.id === c.monstre)?.px ?? 0), 0);
@@ -58,10 +53,6 @@ export function EcranScene() {
           <StatutsEtape sceneId={scene.id} />
         </div>
         <div className="ligne">
-          {(scene.zone || carte?.image) && (
-            <button className="btn" onClick={() => maj((_, p) => revelerScene(p, scene.id, !etat.revelee))}>{etat.revelee ? 'Masquer aux joueurs' : 'Révéler aux joueurs'}</button>
-          )}
-          {(scene.zone || carte?.image) && <button className="btn" onClick={() => maj((_, p) => ({ ...revelerScene(p, scene.id, true), ecran: { mode: 'carte', scene: scene.id } }))}>Montrer la carte</button>}
           <span className="espace" />
           <NavEtapes />
         </div>

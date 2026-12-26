@@ -1,7 +1,7 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { ecranPour, revelerScene } from '../../../services/partie';
+import { ecranPour, estRevelee, revelerScene } from '../../../services/partie';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
@@ -117,7 +117,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
 }) {
   const { aventure, partie, maj } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
-  const affichee = partie?.ecran.mode === 'carte' && (partie.ecran.scene ?? partie.sceneCourante) === combat.scene && !!partie.scenes[combat.scene]?.revelee;
+  const affichee = partie?.ecran.mode === 'carte' && (partie.ecran.scene ?? partie.sceneCourante) === combat.scene && estRevelee(partie, combat.scene);
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const image = useImage(aventure?.id, carte?.image);
   const racine = useRef<HTMLElement>(null);
