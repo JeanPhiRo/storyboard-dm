@@ -3,9 +3,10 @@ import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, repereVisible, realiserEvenement, 
+  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, repereVisible, realiserEvenement, zonesVoisines,
 } from '../../../services/partie';
 import { bilanDe, ouvrirPreparation } from '../../../services/combat';
+import { ouvrirPlateau } from '../../../services/exploration';
 import { resumeBilan } from '../combat/communs';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
@@ -108,6 +109,8 @@ export function EcranScene() {
 
       <aside className="cote">
         <ApercuJoueurs />
+        {zonesVoisines(aventure, scene.id).length > 0 && !(partie.combat && !partie.combat.termine)
+          && <button className="btn or" onClick={() => { maj((av, p) => ouvrirPlateau(av, p, scene.id)); aller('plateau'); }}>Placer les joueurs sur le plateau</button>}
         <section className="carte" style={{ padding: '14px 16px' }}>
           <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20 }}>Musique</h2><CommandesLecteur /></div>
           {musiques.length === 0

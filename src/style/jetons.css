@@ -509,3 +509,16 @@ button.entete-etape:hover { background: var(--creux); }
 @keyframes de-roule-inverse { from { transform: translate(120px, 20px) rotate3d(1, -1, 0.5, -1000deg); } 50% { transform: translate(18px, -8px) rotate3d(0.6, 1, 1, -320deg); } 75% { transform: translate(5px, 5px) rotate3d(0.3, 0.5, 1, -90deg); } to { transform: none; } }
 @keyframes de-pose { 40% { transform: scale(1.22); } }
 @media (prefers-reduced-motion: reduce) { .de { animation: none !important; } }
+
+/* Exploration : zones de la carte, visibles ou cachées aux joueurs */
+.plateau-zones { flex: 0 0 340px; align-self: flex-start; max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
+.plateau-zones > .lab { padding: 10px 14px; }
+.plateau-zone { display: flex; align-items: center; gap: 12px; padding: 8px 12px 8px 11px; border-top: 1px solid var(--bordure); border-left: 3px solid transparent; }
+.plateau-zone > .n { width: 18px; font-size: 20px; color: var(--or); text-align: center; }
+.plateau-zone.ici { border-left-color: var(--or); background: var(--action); }
+.plateau-zone-nom { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.plateau-zone-nom strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.plateau-zone-nom > .petit { display: flex; align-items: center; gap: 6px; color: var(--soin); white-space: nowrap; }
+.plateau-zone.cachee .plateau-zone-nom > .petit { color: var(--arcane); }
+.plateau-devoiler { min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
+.plateau-devoiler.cachee { border-color: var(--arcane); color: var(--arcane); }

@@ -1,12 +1,12 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { ecranPour, estRevelee, revelerScene } from '../../../services/partie';
+import { carteDejaAffichee, ecranPour, estRevelee, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
 import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
-import { adversaires, ajouterCreature, ajouterPersonnage, decorsDe, libelle, majCombattant, poserDecor } from '../../../services/combat';
+import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, devoilerCarte, libelle, majCombattant, poserDecor } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
 import { usePointeurCarte } from './usePointeurCarte';
 import { graduations } from '../../../services/cases';
@@ -95,12 +95,16 @@ export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
  * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. Barre d'espace : pointeur chez les joueurs. */
-export function Plateau({ combat, actif, selection, choisir }: {
+export function Plateau({ combat, actif, selection, choisir, exploration }: {
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
+  /** Hors combat : toute la carte, zones cachées sous un voile, et où ranger un pion déplacé. */
+  exploration?: (id: string, x: number, y: number) => void;
 }) {
   const { aventure, partie, maj } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
-  const affichee = partie?.ecran.mode === 'carte' && (partie.ecran.scene ?? partie.sceneCourante) === combat.scene && estRevelee(partie, combat.scene);
+  const zones = aventure ? zonesVoisines(aventure, combat.scene) : [];
+  const affichee = !!aventure && !!partie && (zones.length > 0 ? carteDejaAffichee(aventure, partie, combat.scene)
+    : partie.ecran.mode === 'carte' && (partie.ecran.scene ?? partie.sceneCourante) === combat.scene && estRevelee(partie, combat.scene));
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
   const image = useImage(aventure?.id, carte?.image);
   const racine = useRef<HTMLDivElement>(null);
@@ -114,7 +118,7 @@ export function Plateau({ combat, actif, selection, choisir }: {
   const [enMain, setEnMain] = useState(false);
   const points = [...combat.combattants.map((c) => [c.x, c.y] as Point), ...decors.map((d) => [d.x, d.y] as Point)];
   // Une carte illustrée se voit en entier ; si elle a plusieurs salles, on montre celle du combat.
-  const auto = !carte ? undefined : !image ? cadrer([points], carte.taillecase * 4, large / haut)
+  const auto = !carte || exploration ? undefined : !image ? cadrer([points], carte.taillecase * 4, large / haut)
     : scene?.zone ? cadrer([scene.zone, points], carte.taillecase, large / haut) : undefined;
   const depart = carte && vueDuCadre(auto, carte, [large, haut]);
   // La molette doit être écoutée directement pour empêcher le défilement de la page.
@@ -149,6 +153,8 @@ export function Plateau({ combat, actif, selection, choisir }: {
   // Un pion garde au moins 11 points de rayon à l'écran, pour que son code se lise.
   const rayon = Math.max(carte.taillecase * (image ? 0.48 : 0.42), 11 / echelle);
   const decor = decors.find((d) => d.id === choisi);
+  // En combat : la zone du combat, à dévoiler ou recacher, et les autres zones encore cachées où il y a des pions.
+  const aDevoiler = exploration ? [] : zones.filter((s) => s.id === combat.scene || (!!partie && !zoneDevoilee(partie, s.id) && combat.combattants.some((c) => dansZone([c.x, c.y], s.zone!))));
   const { bord } = graduations(carte, cadre, [large, haut], 1);
   const coins = { '--carte-gauche': `${bord.gauche}px`, '--carte-droite': `${large - bord.droite}px`, '--carte-haut': `${bord.haut}px`, '--carte-bas': `${haut - bord.bas}px` } as CSSProperties;
   const tourner = (de: number) => { if (decor) majCombat((c) => poserDecor(c, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
@@ -171,11 +177,11 @@ export function Plateau({ combat, actif, selection, choisir }: {
       title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte. Barre d’espace : montrer ton pointeur aux joueurs.`}>
       <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
       <CarteZones carte={carte} label="Plateau de combat" grille reperes={{ taille: [large, haut] }} imageCarte={image} rayonPion={rayon} cadre={cadre}
-        zones={aventure.scenes.filter((s) => s.carte === carte.id && s.zone).map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const }))}
+        zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const, numero: s.numero, voilee: !!partie && !zoneDevoilee(partie, s.id) }))} numeros={!!exploration}
         pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))}
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
-        deplacer={(id, x, y) => majCombat((c) => majCombattant(c, id, { x, y }))}
+        deplacer={exploration ?? ((id, x, y) => majCombat((c) => majCombattant(c, id, { x, y })))}
         choisirPion={(id) => { setChoisi(undefined); choisir?.(id); }}
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
         deplacerDecor={(id, x, y) => { setChoisi(id); majCombat((c) => poserDecor(c, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
@@ -184,7 +190,12 @@ export function Plateau({ combat, actif, selection, choisir }: {
       <div className="plateau-haut">
         <button type="button" className="btn plateau-joueurs" aria-pressed={affichee} title={affichee ? 'Cliquer pour la retirer : les joueurs reverront l’illustration' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
           onClick={() => maj((av, p) => (affichee ? { ...p, ecran: ecranPour(av, p, 'illustration', combat.scene) }
-            : { ...revelerScene(p, combat.scene, true), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
+            : { ...devoilerCarte(av, p, combat.scene), ecran: { mode: 'carte', scene: combat.scene } }))}>{affichee ? '✓ Affichée aux joueurs' : 'Afficher aux joueurs'}</button>
+        {aDevoiler.map((s) => {
+          const vueJoueurs = !!partie && zoneDevoilee(partie, s.id);
+          return <button key={s.id} type="button" className={`btn plateau-devoiler ${vueJoueurs ? '' : 'cachee'}`} title={vueJoueurs ? 'Les joueurs voient cette zone sur leur carte' : 'Zone noire sur la carte des joueurs'}
+            onClick={() => maj((_, p) => revelerScene(p, s.id, !vueJoueurs))}>{vueJoueurs ? 'Recacher' : 'Dévoiler'} la zone {s.numero}</button>;
+        })}
         {pointeur.actif && <span className="plateau-pointeur" role="status">{pointeur.montre ? 'Les joueurs voient ton pointeur' : 'Pointeur prêt : affiche d’abord la carte aux joueurs'}</span>}
         {tireur && tir && (
           <span className={`plateau-tir ${proche ? 'genee' : ''}`} title={`Selon la distance et le contact seulement : les murs et les abris ne sont pas pris en compte. Au-delà de ${tir.normale} m, désavantage${tir.longue ? ` ; au-delà de ${tir.longue} m, tir impossible` : ''}.`}>
