@@ -108,6 +108,8 @@ export const Attaque = z.looseObject({
   detail: z.string().default(''),
   genre: z.string().default(''),
   portee: z.string().default(''),
+  // Arme à deux mains : elle exclut le bouclier. Absent : déduit du nom de l'attaque.
+  deuxMains: z.boolean().optional(),
 });
 
 export const Monstre = z.looseObject({
@@ -131,6 +133,8 @@ export const Monstre = z.looseObject({
   // Champs ajoutés après la première version : ils restent facultatifs (sans « default »), car un pack
   // déjà installé est relu tel quel, sans repasser par ce schéma.
   detouree: z.boolean().optional(),
+  // Écran des joueurs seulement : image selon l'arme tenue, par nom d'attaque (« Arc court »). Sinon : illustration.
+  imagesArmes: z.record(z.string(), z.string()).optional(),
   portrait: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   tactique: z.array(z.string()).optional(),
   competences: z.array(z.looseObject({ nom: z.string(), valeur: z.string() })).optional(),

@@ -119,7 +119,7 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
       const incarne = k === 0 ? av.pnj.find((x) => x.id === cr.pnj) : undefined;
       liste.push({
         id: `c-${m.id}-${n}`, ...identite(p, liste, m.nom[0].toUpperCase(), incarne?.nom ?? cr.noms?.[k], incarne?.id), camp: 'monstre', ref: m.id,
-        init, pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: true, arme: cr.armes?.[k],
+        init, pv: m.pv, pvMax: m.pv, ca: caAvec(m, cr.armes?.[k]), etats: [], cache: true, arme: cr.armes?.[k],
         ...placer(cr.positions?.[k] ?? [cx + (n - (total + 1) / 2) * pas, cy - pas * (1 + (n % 2))], !!cr.positions?.[k]),
       });
     }
@@ -131,7 +131,7 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
     const allie = ['allie', 'captif', 'rencontre'].includes(p.pnj[pnj.id]?.statut ?? '') || !prof;
     liste.push({
       id: `c-${pnj.id}`, ...identite(p, liste, prof ? prof.nom[0].toUpperCase() : 'P', pnj.nom, pnj.id), camp: allie && !prof ? 'pnj' : 'monstre', ref: pnj.id,
-      init: prof ? d20() + Math.floor((prof.carac[1] - 10) / 2) : 0, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof?.ca ?? 10,
+      init: prof ? d20() + Math.floor((prof.carac[1] - 10) / 2) : 0, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof ? caAvec(prof) : 10,
       etats: [], cache: true, ...placer(scene.positionsPnj?.[id] ?? [cx + pas * (3 + k * 2), cy - pas * 3], !!scene.positionsPnj?.[id]),
     });
   });
@@ -289,7 +289,7 @@ export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1
   const repere = memes[0] ?? c.combattants[0];
   const x: Combattant = {
     id, nom: code, court: code, nomPropre, camp: 'monstre', ref: m.id,
-    init: memes[0]?.init ?? d20() + Math.floor((m.carac[1] - 10) / 2), pv: m.pv, pvMax: m.pv, ca: m.ca, etats: [], cache: true,
+    init: memes[0]?.init ?? d20() + Math.floor((m.carac[1] - 10) / 2), pv: m.pv, pvMax: m.pv, ca: caAvec(m), etats: [], cache: true,
     x: (repere?.x ?? 100) + 20, y: (repere?.y ?? 100) - 40,
   };
   return remplacerListe(c, trier([...c.combattants, x]));
@@ -311,6 +311,43 @@ export function attaquesDe(av: Aventure, c: Combattant): AttaqueCombat[] {
 export function armeDe(av: Aventure, c: Combattant): AttaqueCombat | undefined {
   const l = attaquesDe(av, c);
   return l.find((a) => a.nom === c.arme) ?? l[0];
+}
+
+const BOUCLIER = /bouclier/i;
+const DEUX_MAINS = /\barc\b|arbalète(?! de poing)|deux mains|hallebarde|coutille|\bpique\b|maillet/i;
+
+/** L'arme tenue (à défaut, la première de la fiche) laisse-t-elle une main pour le bouclier ? */
+function mainLibre(m: Monstre, arme?: string): boolean {
+  const attaques = m.actions.filter((a) => a.attaque);
+  const a = attaques.find((x) => x.nom === arme) ?? attaques[0];
+  return !a || !(a.attaque?.deuxMains ?? DEUX_MAINS.test(a.nom));
+}
+
+/** CA de la fiche, moins 2 quand une arme à deux mains empêche de porter le bouclier. */
+export function caAvec(m: Monstre, arme?: string): number {
+  return BOUCLIER.test(m.caNote) && !mainLibre(m, arme) ? m.ca - 2 : m.ca;
+}
+
+/** Ce qu'une créature porte, un élément par entrée. « cuir, bouclier » donne « Armure de cuir » et « Bouclier ».
+ * Une armure naturelle n'est pas un équipement ; le bouclier est absent avec une arme à deux mains. */
+export function equipementDe(m: Monstre, arme?: string): string[] {
+  return m.caNote.split(',').map((x) => x.trim()).filter((x) => x && !/naturelle/i.test(x) && (!BOUCLIER.test(x) || mainLibre(m, arme)))
+    .map((x) => (/^(cuir|peau|écailles|plaques)/i.test(x) ? `armure ${/^[ée]/i.test(x) ? 'd’' : 'de '}${x}` : x))
+    .map((x) => x[0].toUpperCase() + x.slice(1));
+}
+
+/** Change d'arme : la CA suit le bouclier, sauf si le MJ l'a corrigée. */
+export function changerArme(av: Aventure, c: Combat, id: string, arme: string): Combat {
+  const x = c.combattants.find((k) => k.id === id);
+  const m = x && profilDe(av, x);
+  return majCombattant(c, id, { arme, ...(m && !x.caCorrigee ? { ca: caAvec(m, arme) } : {}) });
+}
+
+/** CA saisie par le MJ. Remettre la valeur calculée rend la main à l'app. */
+export function fixerCa(av: Aventure, c: Combat, id: string, ca: number): Combat {
+  const x = c.combattants.find((k) => k.id === id);
+  const m = x && profilDe(av, x);
+  return majCombattant(c, id, { ca, ...(m ? { caCorrigee: ca !== caAvec(m, x.arme) } : {}) });
 }
 
 /** Résultat à faire au d20 pour toucher : un 1 rate toujours, un 20 touche toujours. */

@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
-import { armureVue, statutVu, vueJoueurs } from '../../src/services/diffusion';
+import { caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
 import { flecheVers } from '../../src/services/fleche';
@@ -252,8 +252,6 @@ describe('écran des joueurs', () => {
   });
   it('décrit aux joueurs les ennemis révélés, sans leurs PV ni l’ordre d’initiative', () => {
     expect([12, 10, 9, 4, 3, 1, 0].map((pv) => statutVu({ pv, pvMax: 12 }))).toEqual(['indemne', 'indemne', 'blesse', 'blesse', 'chancelant', 'chancelant', 'mort']);
-    expect(['cuir, bouclier', 'peau', 'écailles', 'chemise de mailles, bouclier', 'bouclier', 'naturelle', '', undefined].map(armureVue))
-      .toEqual(['Armure de cuir, bouclier', 'Armure de peau', 'Armure d’écailles', 'Chemise de mailles, bouclier', 'Bouclier', undefined, undefined, undefined]);
     const p: Partie = { ...avecGroupe(), ecran: { mode: 'carte', scene: 's2' } };
     let c = preparerCombat(av, p, 's2', () => 10);
     c = commencerCombat(ajouterCreature(ajouterCreature(c, av.monstres[0], 'x'), av.monstres[0], 'y'));
@@ -268,6 +266,32 @@ describe('écran des joueurs', () => {
     expect(vus.some((e) => c.combattants.find((k) => k.id === e.id)!.camp !== 'monstre')).toBe(false);
     expect(vus.at(-1)).toMatchObject({ id: premier.id, statut: 'mort', etats: ['À terre'], arme: armeDe(av, c.combattants.find((k) => k.id === premier.id)!)?.nom });
     expect(JSON.stringify(vus)).not.toMatch(/"(pv|pvMax|ca|init|nomPropre)"/);
+  });
+  it('retire le bouclier et ses 2 points de CA avec une arme à deux mains', () => {
+    const attaque = { toucher: '+4', degats: '5', detail: '', genre: '', portee: '' };
+    const m = { ...av.monstres[0], ca: 15, caNote: 'cuir, bouclier', illustration: 'epee.webp', imagesArmes: { 'Arc court': 'arc.webp' },
+      actions: ['Cimeterre', 'Arc court', 'Arbalète de poing', 'Morgenstern', 'Javeline lancée'].map((nom) => ({ nom, texte: '', attaque })) };
+    expect(m.actions.map((a) => caAvec(m, a.nom))).toEqual([15, 13, 15, 15, 15]);
+    expect(caAvec({ ...m, caNote: 'cuir' }, 'Arc court')).toBe(15);
+    expect(caAvec({ ...m, actions: [{ nom: 'Hache', texte: '', attaque: { ...attaque, deuxMains: true } }] })).toBe(13);
+    expect(equipementDe(m, 'Cimeterre')).toEqual(['Armure de cuir', 'Bouclier']);
+    expect(equipementDe(m, 'Arc court')).toEqual(['Armure de cuir']);
+    expect(['naturelle', '', 'écailles'].map((caNote) => equipementDe({ ...m, caNote }))).toEqual([[], [], ['Armure d’écailles']]);
+
+    const avA = { ...av, monstres: [m, ...av.monstres.slice(1)] };
+    const p: Partie = { ...avecGroupe(), ecran: { mode: 'carte', scene: 's2' } };
+    let c = commencerCombat(majCombattant(ajouterCreature(preparerCombat(avA, p, 's2', () => 10), m, 'x'), 'x', { cache: false }));
+    const x = () => c.combattants.find((k) => k.id === 'x')!;
+    const vu = () => vueJoueurs(avA, { ...p, combat: c }).ennemis!.find((e) => e.id === 'x');
+    expect([x().ca, vu()?.image]).toEqual([15, 'epee.webp']);
+    c = changerArme(avA, c, 'x', 'Arc court');
+    expect(x().ca).toBe(13);
+    expect(vu()).toMatchObject({ image: 'arc.webp', arme: 'Arc court', equipement: ['Armure de cuir'] });
+    // Une CA corrigée par le MJ reste ; remettre la valeur calculée relance le calcul.
+    c = changerArme(avA, fixerCa(avA, c, 'x', 17), 'x', 'Cimeterre');
+    expect(x().ca).toBe(17);
+    c = changerArme(avA, fixerCa(avA, c, 'x', 15), 'x', 'Arc court');
+    expect(x().ca).toBe(13);
   });
 });
 

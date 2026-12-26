@@ -445,17 +445,21 @@ button.entete-etape:hover { background: var(--creux); }
 .ennemis-vus { position: absolute; top: 24px; right: 32px; bottom: 56px; width: clamp(320px, 24vw, 460px); display: flex; flex-direction: column; gap: 8px; }
 .ennemis-vus > .lab { color: #D4B26A; }
 .ennemis-vus ul { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.ennemis-vus li { flex: 0 1 clamp(100px, 7.4vw, 142px); min-height: 0; container-type: size; display: grid; grid-template-columns: 27% minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 12px; padding: 1px 14px 1px 6px; background: #1E2029; border: 1px solid #3A3B48; border-left: 4px solid #6E6A80; border-radius: 12px; }
+.ennemis-vus li { flex: 0 1 clamp(100px, 7.4vw, 142px); min-height: 0; container-type: size; padding: 1px 12px 1px 6px; background: #1E2029; border: 1px solid #3A3B48; border-left: 4px solid #6E6A80; border-radius: 12px; }
+/* Image à gauche, code en haut à droite, santé en bas à droite. Le texte suit la hauteur de la carte. */
+.ennemi-carte { position: relative; height: 100%; display: grid; grid-template-columns: min(27%, 92cqh) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 12px; }
 .ennemi-image { height: 100%; min-height: 0; }
 .ennemi-image img { display: block; width: 100%; height: 100%; object-fit: contain; }
-.ennemi-code { font-size: min(clamp(20px, 1.6vw, 30px), 33cqh); line-height: 1.1; color: #F2867E; }
-.ennemi-ligne { display: flex; align-items: center; gap: 12px; }
-.ennemi-arme { flex: 1; min-width: 0; }
-/* Trois lignes au plus (arme, armure, états) : leur taille suit la hauteur de la carte. */
-.ennemi-texte { font-size: min(clamp(14px, 1.05vw, 20px), 26cqh); line-height: 1.2; }
-.ennemi-armure { color: #A8A49A; }
-.ennemi-etats { color: #C3B1F2; font-weight: 600; }
-.ennemi-statut { font-size: clamp(13px, 1vw, 19px); font-weight: 700; color: #A8A49A; }
+.ennemi-texte { font-size: min(clamp(14px, 1.05vw, 20px), 26cqh); line-height: 1.2; color: #FFFFFF; }
+.ennemi-etats { padding-right: 7em; color: #C3B1F2; font-weight: 600; }
+.ennemi-code { position: absolute; top: 3cqh; right: 0; font-size: min(clamp(20px, 1.6vw, 30px), 34cqh); line-height: 1.1; color: #F2867E; }
+.ennemi-statut { position: absolute; right: 0; bottom: 5cqh; font-size: clamp(13px, 1vw, 19px); line-height: 1.2; font-weight: 700; color: #A8A49A; }
+/* Carte basse (beaucoup d'ennemis) : avec un état, l'équipement passe sur une seule ligne pour que tout tienne. */
+@container (min-aspect-ratio: 45/10) {
+  .avec-etats .ennemi-equipement { display: flex; white-space: nowrap; }
+  .avec-etats .ennemi-equipement > div + div::before { content: ' · '; white-space: pre; }
+  .ennemi-etats { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
 .ennemis-vus .blesse { border-left-color: #F0B35A; }
 .ennemis-vus .blesse .ennemi-statut { color: #F0B35A; }
 .ennemis-vus .chancelant { border-left-color: #F2867E; }
