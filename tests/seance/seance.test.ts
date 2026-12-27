@@ -1,0 +1,147 @@
+// Une séance complète dans un vrai navigateur, sur la version construite et avec le pack de démonstration :
+// import, personnages, écran des joueurs, combat, événement, hors ligne, export, puis restauration sur un poste vierge.
+// Toute erreur de la console, blocage par la règle de sécurité compris, fait échouer le test.
+import { readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import JSZip from 'jszip';
+import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+import { preview, type PreviewServer } from 'vite';
+import { afterAll, beforeAll, expect, it } from 'vitest';
+
+let serveur: PreviewServer;
+let navigateur: Browser;
+let adresse: string;
+const erreurs: string[] = [];
+
+beforeAll(async () => {
+  serveur = await preview({ preview: { port: 0, host: '127.0.0.1' } });
+  adresse = serveur.resolvedUrls!.local[0];
+  navigateur = await chromium.launch();
+});
+afterAll(async () => { await navigateur?.close(); await serveur?.close(); });
+
+async function pack() {
+  const zip = new JSZip();
+  zip.file('aventure.json', readFileSync('exemples/pack-demo/aventure.json'));
+  return { name: 'pack-demo.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) };
+}
+
+/** Un quart de seconde de silence, en WAV. */
+function musique() {
+  const donnees = 4000;
+  const b = Buffer.alloc(44 + donnees);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + donnees, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(donnees, 40);
+  return { name: 'Cave humide.wav', mimeType: 'audio/wav', buffer: b };
+}
+
+/** Un seul pixel, en PNG. */
+const image = { name: 'escalier.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') };
+
+/** Un poste neuf : aucun pack, aucune partie. */
+async function poste(): Promise<{ contexte: BrowserContext; page: Page }> {
+  const contexte = await navigateur.newContext({ viewport: { width: 1440, height: 800 } });
+  contexte.setDefaultTimeout(10_000);
+  contexte.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
+  contexte.on('weberror', (e) => erreurs.push(e.error().message));
+  const page = await contexte.newPage();
+  await page.goto(adresse);
+  await page.getByLabel('Fichier du pack').setInputFiles(await pack());
+  await page.getByRole('button', { name: 'Nouvelle partie' }).waitFor();
+  return { contexte, page };
+}
+
+const menu = (page: Page, nom: string) => page.locator('.barre-icones').getByRole('button', { name: nom, exact: true }).click();
+
+it('mène une séance du pack à la restauration', async () => {
+  const { contexte, page } = await poste();
+  await page.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await page.getByLabel('Nom de l’aventure').fill('Séance d’essai');
+  await page.getByRole('button', { name: 'Créer et ouvrir' }).click();
+
+  // Le groupe
+  await menu(page, 'Joueurs');
+  for (const [nom, joueur] of [['Aria', 'Léa'], ['Bram', 'Tom']]) {
+    await page.getByRole('button', { name: 'Ajouter un personnage' }).click();
+    const fiche = page.getByRole('form', { name: 'Nouveau personnage' });
+    await fiche.getByLabel('Personnage').fill(nom);
+    await fiche.getByLabel('Joué par').fill(joueur);
+    await fiche.getByLabel('PV max').fill('10');
+    await fiche.getByLabel('CA', { exact: false }).last().fill('14');
+    await fiche.getByRole('button', { name: 'Ajouter au groupe' }).click();
+    await page.getByRole('button', { name: nom, exact: true }).waitFor();
+  }
+
+  // Une musique du MJ, qui doit jouer malgré la règle de sécurité
+  await menu(page, 'Musiques et illustrations');
+  await page.locator('input[type=file][accept*="audio"]').first().setInputFiles(musique());
+  await page.getByRole('button', { name: 'Écouter : Cave humide' }).first().click();
+  await page.getByRole('button', { name: 'Pause : Cave humide' }).first().click();
+  // Et une image, pour la première étape
+  await page.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).click();
+  await page.locator('input[type=file][accept*="image"]').setInputFiles(image);
+  await page.getByRole('button', { name: 'Utiliser cette image' }).click();
+
+  // L'écran des joueurs suit l'étape choisie par le MJ
+  await menu(page, 'Storyboard');
+  const [joueurs] = await Promise.all([contexte.waitForEvent('page'), page.getByRole('button', { name: 'Ouvrir l’écran joueurs' }).click()]);
+  await page.getByRole('button', { name: 'Suivante' }).click();
+  await joueurs.getByText('L’escalier').first().waitFor();
+  await expect.poll(() => joueurs.locator('img[data-pointeur]').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1);
+  await page.getByRole('button', { name: 'Suivante' }).click();
+  await joueurs.getByText('Le nid').first().waitFor();
+
+  // Le combat : trois rats à 7 PV, 25 PX chacun
+  await menu(page, 'Combat');
+  await page.getByRole('button', { name: /^Préparer le combat/ }).click();
+  await page.getByLabel('Initiative de Aria').fill('30');
+  await page.getByLabel('Initiative de Bram').fill('29');
+  await page.getByLabel('Bram est surpris').check();
+  await page.getByRole('button', { name: 'Commencer le combat' }).click();
+  const tour = page.locator('.combat-tete h1');
+  await expect.poll(() => tour.innerText()).toContain('au tour de Aria');
+  await page.getByRole('button', { name: 'Tour suivant' }).click();
+  await expect.poll(() => tour.innerText()).toContain('au tour de R1');
+  for (const rat of ['R1', 'R2', 'R3']) {
+    await page.locator('.combat-nom', { hasText: rat }).click();
+    await page.getByLabel(`Points de vie à retirer ou à rendre à ${rat}`).fill('7');
+    await page.getByRole('button', { name: 'Dégâts' }).first().click();
+  }
+  await page.getByRole('button', { name: 'Terminer le combat' }).click();
+  await page.getByRole('button', { name: 'Terminer et donner 75 PX' }).click();
+  await expect.poll(() => page.getByLabel('Bilan du combat').innerText()).toMatch(/3\s*sur 3/);
+
+  // Un événement clef termine la quête et donne 50 PX à chacun
+  await menu(page, 'Quêtes et groupe');
+  await page.getByRole('checkbox', { name: /Nid détruit/ }).check();
+  const px = page.locator('.pill-px');
+  await expect.poll(() => px.innerText()).toContain('175');
+
+  // Sans internet, l'application se rouvre où elle en était
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.waitForTimeout(600); // enregistrement regroupé de la partie
+  await contexte.setOffline(true);
+  await page.reload();
+  await expect.poll(() => px.innerText()).toContain('175');
+  await contexte.setOffline(false);
+
+  // La copie complète, restaurée sur un autre poste
+  await menu(page, 'Journal');
+  const [copie] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Clore la séance et exporter' }).click()]);
+  const chemin = join(tmpdir(), `seance-${Date.now()}.sbdm`);
+  await copie.saveAs(chemin);
+
+  const { page: autre } = await poste();
+  await autre.getByLabel('Fichier de sauvegarde').setInputFiles(chemin);
+  await expect.poll(() => autre.locator('.pill-px').innerText()).toContain('175');
+  await menu(autre, 'Joueurs');
+  await autre.getByRole('button', { name: 'Aria', exact: true }).waitFor();
+  await menu(autre, 'Musiques et illustrations');
+  await autre.getByRole('button', { name: 'Écouter : Cave humide' }).first().waitFor();
+  await expect.poll(() => autre.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).locator('img').count()).toBe(1);
+  await menu(autre, 'Journal');
+  await autre.getByText(/Nid détruit/).first().waitFor();
+
+  expect(erreurs).toEqual([]);
+});

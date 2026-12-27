@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import brut from '../../exemples/pack-demo/aventure.json';
 import { depotImages, depotMusiques, depotReglages } from '../../src/depots/magasins';
@@ -37,6 +38,33 @@ describe('sauvegarde complète', () => {
     const ancienne: Sauvegarde = { type: 'storyboard-dm-sauvegarde', format: 1, exporteLe: 1, partie: creerPartie(av, 'Test', 1), joueurs: [] };
     expect((await lireSauvegarde(new Blob([JSON.stringify(ancienne)]))).fichiers).toEqual({ images: [], musiques: [] });
     for (const x of ['bonjour', 'null', '', 'PK abîmé']) await expect(lireSauvegarde(new Blob([x]))).rejects.toThrow('n’est pas une sauvegarde');
+  });
+
+  it('refuse une partie abîmée en citant l’endroit, et conserve les champs inconnus', async () => {
+    const p = creerPartie(av, 'Test', 1);
+    const lire = (partie: unknown) => lireSauvegarde(new Blob([JSON.stringify({ type: 'storyboard-dm-sauvegarde', format: 1, exporteLe: 1, joueurs: [], partie })]));
+    await expect(lire({ ...p, bourse: { po: 'x', pa: 0, pc: 0 } })).rejects.toThrow('abîmée (partie.bourse.po)');
+    await expect(lire({ ...p, seances: [] })).rejects.toThrow('abîmée (partie.seances)');
+    await expect(lire({ ...p, journal: undefined })).rejects.toThrow('abîmée (partie.journal)');
+    await expect(lire(undefined)).rejects.toThrow('abîmée (partie)');
+    expect((await lire({ ...p, futur: 3 })).partie).toEqual({ ...p, futur: 3 });
+  });
+
+  it('annonce une version plus récente avant de juger sa structure', async () => {
+    await expect(lireSauvegarde(new Blob(['{"type":"storyboard-dm-sauvegarde","format":99}']))).rejects.toThrow('plus récente');
+  });
+
+  it('récupère la partie même si des fichiers joints manquent', async () => {
+    const p = creerPartie(av, 'Test', 1);
+    const abimer = async (f: (z: JSZip) => void) => {
+      const zip = await JSZip.loadAsync(await (await exporterPartie(p, [], 5, {}, {}, { images: [['perso/x', image]], musiques: [musique] })).arrayBuffer());
+      f(zip);
+      return lireSauvegarde(new Blob([await zip.generateAsync({ type: 'arraybuffer' })]));
+    };
+    const sansMusique = await abimer((z) => z.remove('musiques/m1'));
+    expect([sansMusique.partie.id, sansMusique.fichiers.images.length, sansMusique.manquants]).toEqual([p.id, 1, 1]);
+    const sansListe = await abimer((z) => z.file('fichiers.json', '{'));
+    expect([sansListe.partie.id, sansListe.fichiers.images.length, sansListe.manquants]).toEqual([p.id, 0, 2]);
   });
 
   it('remet les fichiers à la restauration, sans toucher à ceux déjà présents', async () => {

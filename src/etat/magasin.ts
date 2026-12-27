@@ -345,6 +345,7 @@ export const useMagasin = create<Etat>((set, get) => ({
       set({ joueurs, parties: [...get().parties.filter((p) => p.id !== partie.id), partie] });
       await noterCopie(partie.id, s.exporteLe);
       await get().ouvrirPartie(partie.id);
+      if (s.manquants > 0) set({ erreur: `Partie restaurée, mais ${s.manquants} image(s) ou musique(s) de la sauvegarde sont illisibles.` });
     } catch (e) {
       set({ erreur: (e as Error).message });
     }

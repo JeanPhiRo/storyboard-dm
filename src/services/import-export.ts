@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Musique, Partie } from '../modele/partie';
 import { FORMAT_PARTIE } from '../modele/partie';
+import { ContenuSauvegarde, Joints } from '../modele/sauvegarde';
 import { DOSSIER_PERSO } from './ambiances';
 
 export interface PackLu {
@@ -50,12 +51,6 @@ export interface FichiersMJ {
   musiques: Musique[];
 }
 
-/** Description des fichiers joints, dans fichiers.json. Le contenu de chacun est à côté, sous `images/` ou `musiques/`. */
-interface Joints {
-  images: { chemin: string; type: string }[];
-  musiques: (Omit<Musique, 'fichier'> & { format: string })[];
-}
-
 /** Sauvegarde complète : un .zip nommé .sbdm. Images et musiques sont déjà compressées, on ne les recompresse pas. */
 export async function exporterPartie(partie: Partie, joueurs: Joueur[], maintenant = Date.now(), textes: Record<string, string> = {}, ambiances: Ambiances = {}, fichiers: FichiersMJ = { images: [], musiques: [] }): Promise<Blob> {
   const s: Sauvegarde = { type: 'storyboard-dm-sauvegarde', format: FORMAT_PARTIE, exporteLe: maintenant, partie, joueurs, textes, ambiances };
@@ -71,35 +66,58 @@ export async function exporterPartie(partie: Partie, joueurs: Joueur[], maintena
   return new Blob([await zip.generateAsync({ type: 'arraybuffer' })], { type: 'application/zip' });
 }
 
-export interface SauvegardeLue extends Sauvegarde { fichiers: FichiersMJ }
+export interface SauvegardeLue extends Sauvegarde {
+  fichiers: FichiersMJ;
+  /** Images et musiques annoncées mais illisibles : la partie se restaure sans elles. */
+  manquants: number;
+}
 
-/** Lit une sauvegarde complète, ou une ancienne (un simple JSON, sans images ni musiques). */
+/** Lit une sauvegarde complète, ou une ancienne (un simple JSON, sans images ni musiques). Refuse une partie abîmée. */
 export async function lireSauvegarde(fichier: Blob): Promise<SauvegardeLue> {
   const refus = new Error('Ce fichier n’est pas une sauvegarde StoryBoard DM, ou il est abîmé.');
   const octets = await fichier.arrayBuffer();
   const debut = new Uint8Array(octets, 0, Math.min(2, octets.byteLength));
   const zip = debut[0] === 0x50 && debut[1] === 0x4b ? await JSZip.loadAsync(octets).catch(() => { throw refus; }) : null;
-  let s: Sauvegarde;
+  let brut: Partial<Sauvegarde> | null;
   try {
-    s = JSON.parse(zip ? await zip.file('sauvegarde.json')!.async('string') : new TextDecoder().decode(octets)) as Sauvegarde;
+    brut = JSON.parse(zip ? await zip.file('sauvegarde.json')!.async('string') : new TextDecoder().decode(octets));
   } catch { throw refus; }
-  if (s?.type !== 'storyboard-dm-sauvegarde' || !s.partie) throw refus;
-  if (s.format > FORMAT_PARTIE) throw new Error('Cette sauvegarde vient d’une version plus récente de l’application.');
-  const fichiers: FichiersMJ = { images: [], musiques: [] };
-  const joints = await zip?.file('fichiers.json')?.async('string');
-  if (zip && joints) {
-    const { images, musiques } = JSON.parse(joints) as Joints;
-    for (const { chemin, type } of images) {
-      const f = zip.file(`images/${chemin}`);
-      // Seul le dossier du MJ : une sauvegarde ne remplace jamais une image du pack.
-      if (f && chemin.startsWith(DOSSIER_PERSO)) fichiers.images.push([chemin, new Blob([await f.async('arraybuffer')], { type })]);
-    }
-    for (const { format, ...m } of musiques) {
-      const f = zip.file(`musiques/${m.id}`);
-      if (f) fichiers.musiques.push({ ...m, fichier: new Blob([await f.async('arraybuffer')], { type: format }) });
-    }
+  if (brut?.type !== 'storyboard-dm-sauvegarde') throw refus;
+  // Avant la structure : une version plus récente a le droit d'en avoir une autre.
+  if (Number(brut.format) > FORMAT_PARTIE) throw new Error('Cette sauvegarde vient d’une version plus récente de l’application.');
+  const contenu = ContenuSauvegarde.safeParse(brut);
+  if (!contenu.success) {
+    throw new Error(`Cette sauvegarde est abîmée (${contenu.error.issues[0].path.join('.')}). Rien n’a été modifié : essaie une copie plus ancienne.`);
   }
-  return { ...s, fichiers };
+  return { ...contenu.data, ...(zip ? await lireJoints(zip) : { fichiers: { images: [], musiques: [] }, manquants: 0 }) };
+}
+
+/** Un fichier joint illisible n'empêche jamais de récupérer la partie. */
+async function lireJoints(zip: JSZip): Promise<Pick<SauvegardeLue, 'fichiers' | 'manquants'>> {
+  const fichiers: FichiersMJ = { images: [], musiques: [] };
+  let joints: Joints;
+  try {
+    joints = Joints.parse(JSON.parse(await zip.file('fichiers.json')!.async('string')));
+  } catch {
+    return { fichiers, manquants: Object.values(zip.files).filter((f) => !f.dir && /^(images|musiques)\//.test(f.name)).length };
+  }
+  let manquants = 0;
+  const lire = async (nom: string, type: string) => {
+    const data = await zip.file(nom)?.async('arraybuffer').catch(() => undefined);
+    if (!data) manquants += 1;
+    return data && new Blob([data], { type });
+  };
+  for (const { chemin, type } of joints.images) {
+    // Seul le dossier du MJ : une sauvegarde ne remplace jamais une image du pack.
+    if (!chemin.startsWith(DOSSIER_PERSO)) continue;
+    const image = await lire(`images/${chemin}`, type);
+    if (image) fichiers.images.push([chemin, image]);
+  }
+  for (const { format, ...m } of joints.musiques) {
+    const fichier = await lire(`musiques/${m.id}`, format);
+    if (fichier) fichiers.musiques.push({ ...m, fichier });
+  }
+  return { fichiers, manquants };
 }
 
 export function telecharger(blob: Blob, nom: string) {
