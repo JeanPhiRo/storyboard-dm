@@ -15,6 +15,7 @@ npm install
 npm run dev      # http://localhost:5173
 npm test         # règles métier
 npm run build    # version installable (PWA) dans dist/
+npm run test:seance  # une séance complète dans un navigateur, sur dist/ (une fois : npx playwright install chromium)
 ```
 
 Chrome ou Edge. Le bouton « Ouvrir l’écran joueurs » ouvre une seconde fenêtre à glisser sur l'autre écran
@@ -28,3 +29,4 @@ Chrome ou Edge. Le bouton « Ouvrir l’écran joueurs » ouvre une seconde fen�
 - `src/depots/` : stockage IndexedDB
 - `src/modele/` : format du pack et de la partie
 - `tests/unitaires/` : tests des règles métier
+- `tests/seance/` : une séance complète, du pack à la restauration

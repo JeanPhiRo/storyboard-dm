@@ -2,7 +2,7 @@
 // pour qu’une version plus récente le retrouve sans réimporter le pack.
 // Format d'un pack d'aventure (aventure.json dans un .zip avec un dossier images/).
 // Le contenu des aventures n'est jamais dans ce dépôt : seul le format y est décrit.
-import { z } from 'zod';
+import { z } from './zod';
 
 const point = z.tuple([z.number(), z.number()]);
 
