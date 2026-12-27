@@ -54,6 +54,15 @@ async function poste(): Promise<{ contexte: BrowserContext; page: Page }> {
 
 const menu = (page: Page, nom: string) => page.locator('.barre-icones').getByRole('button', { name: nom, exact: true }).click();
 
+/** Le menu et la colonne des étapes sont fermés à l'ouverture d'une partie ; le bouton de l'en-tête les ouvre. */
+async function ouvrirMenu(page: Page) {
+  const bouton = page.getByRole('button', { name: 'Ouvrir le menu' });
+  await bouton.waitFor();
+  expect(await page.locator('.barre-icones, .colonne-etapes').count()).toBe(0);
+  await bouton.click();
+  await page.locator('.colonne-etapes').waitFor();
+}
+
 it('mène une séance du pack à la restauration', async () => {
   const { contexte, page } = await poste();
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
@@ -61,6 +70,7 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Créer et ouvrir' }).click();
 
   // Le groupe
+  await ouvrirMenu(page);
   await menu(page, 'Joueurs');
   for (const [nom, joueur] of [['Aria', 'Léa'], ['Bram', 'Tom']]) {
     await page.getByRole('button', { name: 'Ajouter un personnage' }).click();
@@ -127,6 +137,7 @@ it('mène une séance du pack à la restauration', async () => {
   await contexte.setOffline(false);
 
   // La copie complète, restaurée sur un autre poste
+  await ouvrirMenu(page);
   await menu(page, 'Journal');
   const [copie] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Clore la séance et exporter' }).click()]);
   const chemin = join(tmpdir(), `seance-${Date.now()}.sbdm`);
@@ -135,6 +146,7 @@ it('mène une séance du pack à la restauration', async () => {
   const { page: autre } = await poste();
   await autre.getByLabel('Fichier de sauvegarde').setInputFiles(chemin);
   await expect.poll(() => autre.locator('.pill-px').innerText()).toContain('175');
+  await ouvrirMenu(autre);
   await menu(autre, 'Joueurs');
   await autre.getByRole('button', { name: 'Aria', exact: true }).waitFor();
   await menu(autre, 'Musiques et illustrations');
