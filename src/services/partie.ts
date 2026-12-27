@@ -1,5 +1,5 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
-import type { Aventure, Effet, RepereRegion, Scene, StatutPnj, StatutQuete } from '../modele/pack';
+import type { Aventure, Effet, Evenement, RepereRegion, Scene, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
@@ -275,6 +275,46 @@ export function ajouterObjet(
   return journaliser(r, 'tresor', nom, maintenant);
 }
 
+export function retirerObjet(p: Partie, id: string, maintenant = Date.now()): Partie {
+  const o = p.inventaire.find((x) => x.id === id);
+  if (!o) return p;
+  return journaliser({ ...p, inventaire: p.inventaire.filter((x) => x.id !== id) }, 'tresor', `Sorti de l’inventaire : ${o.nom}`, maintenant);
+}
+
+export function noterObjet(p: Partie, id: string, note: string): Partie {
+  return { ...p, inventaire: p.inventaire.map((x) => (x.id === id ? { ...x, note } : x)) };
+}
+
+export type Piece = keyof Partie['bourse'];
+
+/** Gain (positif) ou dépense (négative) de la bourse commune. Une dépense plus grande que le contenu est refusée. */
+export function mouvementBourse(p: Partie, piece: Piece, montant: number, maintenant = Date.now()): Partie {
+  const reste = p.bourse[piece] + montant;
+  if (montant === 0 || reste < 0) return p;
+  return journaliser({ ...p, bourse: { ...p.bourse, [piece]: reste } }, 'tresor', `Bourse : ${montant > 0 ? '+' : '−'}${Math.abs(montant)} ${piece}`, maintenant);
+}
+
+/** Valeur de la bourse en pièces d'or. */
+export function valeurBourse(b: Partie['bourse']): number { return b.po + b.pa / 10 + b.pc / 100; }
+
+export function pxEvenement(e: Evenement): number {
+  return e.effets.reduce((t, ef) => t + (ef.type === 'px' ? ef.montant : 0), 0);
+}
+
+/** Événements pas encore arrivés qui feront avancer cette quête, avec le statut qu'elle prendra. */
+export function evenementsAVenir(av: Aventure, p: Partie, queteId: string): { evenement: Evenement; statut: StatutQuete }[] {
+  const actuel = ORDRE_QUETE.indexOf(p.quetes[queteId] ?? 'inconnue');
+  return av.evenements.filter((e) => !p.evenements[e.id]).flatMap((e) => e.effets.flatMap((ef) => (
+    ef.type === 'statutQuete' && ef.quete === queteId && ORDRE_QUETE.indexOf(ef.statut) > actuel ? [{ evenement: e, statut: ef.statut }] : [])));
+}
+
+/** Événements notés à la main par le MJ : ceux du journal qui ne viennent pas du pack.
+ * L'heure reconnaît un événement du pack dont le libellé a changé depuis. */
+export function evenementsLibres(av: Aventure, p: Partie): Entree[] {
+  const heures = new Set(Object.values(p.evenements));
+  return p.journal.filter((j) => j.type === 'evenement' && !heures.has(j.heure) && !av.evenements.some((e) => e.libelle === j.texte));
+}
+
 // Un événement clef coché applique ses effets et s'inscrit au journal.
 export function realiserEvenement(av: Aventure, p: Partie, evtId: string, maintenant = Date.now()): Partie {
   const evt = av.evenements.find((e) => e.id === evtId);
@@ -282,7 +322,7 @@ export function realiserEvenement(av: Aventure, p: Partie, evtId: string, mainte
   let r: Partie = { ...p, evenements: { ...p.evenements, [evtId]: maintenant } };
   r = journaliser(r, 'evenement', evt.libelle, maintenant);
   for (const ef of evt.effets) r = appliquerEffet(av, r, ef, maintenant);
-  const px = evt.effets.reduce((t, ef) => t + (ef.type === 'px' ? ef.montant : 0), 0);
+  const px = pxEvenement(evt);
   // Les PX d'un événement ne sont donnés qu'une fois, même s'il est décoché puis recoché sans les retirer.
   if (px > 0 && !r.pxDonnes?.[`evt:${evtId}`]) r = noterPxDonnes(ajouterPx(r, px, evt.libelle, maintenant), `evt:${evtId}`, px, r);
   return r;

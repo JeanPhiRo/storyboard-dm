@@ -23,7 +23,7 @@ import { GrandApercu, VueApercu } from './storyboard/ApercuJoueurs';
 // Menu : en haut ce qui sert pendant la séance, en bas la préparation (au-dessus d'« Accueil »).
 const PAGES_HAUT: [Exclude<Page, 'plateau'>, string][] = [
   ['storyboard', 'Storyboard'], ['combat', 'Combat'], ['pnj', 'PNJ'], ['bestiaire', 'Bestiaire'],
-  ['quetes', 'Quêtes et événements'], ['journal', 'Journal'],
+  ['quetes', 'Quêtes et groupe'], ['journal', 'Journal'],
 ];
 const PAGES_BAS: [Exclude<Page, 'plateau'>, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musiques et illustrations']];
 
