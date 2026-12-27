@@ -82,20 +82,13 @@ function RappelExport() {
   );
 }
 
-const CLE_MENU = 'sbdm-menu-ferme';
-function menuFermeEnregistre() { try { return localStorage.getItem(CLE_MENU) === '1'; } catch { return false; } }
-
 export function Cadre() {
   const { aventure, partie, page, aller, maj, fermerPartie, rappelExport } = useMagasin();
   // La bibliothèque musicale est chargée dès l'ouverture (la musique de combat démarre depuis n'importe quelle page).
   const chargerMusiques = useMusiques((s) => s.charger);
   useEffect(() => { void chargerMusiques(); }, [chargerMusiques]);
-  // Menu d'icônes et colonne des étapes : ouverts ou fermés ensemble, choix retenu sur cet ordinateur.
-  const [menuFerme, setMenuFerme] = useState(menuFermeEnregistre);
-  const basculerMenu = () => {
-    setMenuFerme(!menuFerme);
-    try { localStorage.setItem(CLE_MENU, menuFerme ? '0' : '1'); } catch { /* choix non retenu */ }
-  };
+  // Menu d'icônes et colonne des étapes : ouverts ou fermés ensemble, toujours fermés à l'ouverture d'une partie.
+  const [menuFerme, setMenuFerme] = useState(true);
   if (!aventure || !partie) return null;
   const nbJoueurs = nombreJoueurs(partie);
   const etape = sceneEnCours(partie);
@@ -110,7 +103,7 @@ export function Cadre() {
   return (
     <div className={`app ${enCombat ? 'en-combat' : ''}`}>
       {!enCombat && <header className="entete">
-        <button className="barre-icone" aria-expanded={!menuFerme} aria-label={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} title={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} onClick={basculerMenu}>
+        <button className="barre-icone" aria-expanded={!menuFerme} aria-label={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} title={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} onClick={() => setMenuFerme(!menuFerme)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
         <div className="entete-partie" title={`${aventure.titre} - ${partie.nom}`}>
