@@ -35,7 +35,7 @@ describe('musiques et illustrations par étape', () => {
 
   it('garde les choix dans la sauvegarde', async () => {
     const a = { [s1]: { ambiance: 'm1', illustration: 'perso/a' } };
-    expect((await lireSauvegarde(exporterPartie(creerPartie(av, 'Test', 1), [], 1, {}, a))).ambiances).toEqual(a);
+    expect((await lireSauvegarde(await exporterPartie(creerPartie(av, 'Test', 1), [], 1, {}, a))).ambiances).toEqual(a);
   });
 
   it('garde les images du MJ quand le pack est remplacé', async () => {

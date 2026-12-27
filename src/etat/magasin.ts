@@ -3,11 +3,11 @@
 import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Partie } from '../modele/partie';
-import { depotImages, depotJoueurs, depotPacks, depotParties, depotReglages } from '../depots/magasins';
+import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
-import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type Sauvegarde } from '../services/import-export';
-import { nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
+import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
+import { copieAncienne, nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
 import { DOSSIER_PERSO, choisir, fusionner, illustrer } from '../services/ambiances';
 import { oublierImages } from './images';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
@@ -55,11 +55,18 @@ interface Etat {
   supprimerPartie(id: string): Promise<void>;
   maj(f: (av: Aventure, p: Partie) => Partie): void;
   ecrireJoueur(j: Joueur): Promise<void>;
-  exporter(): void;
+  exporter(): Promise<void>;
+  /** Une copie se prépare : avec les musiques, elle peut prendre quelques secondes. */
+  exportEnCours: boolean;
+  /** Date de la dernière copie de chaque partie. */
+  copies: Record<string, number>;
+  /** Décidé à l'ouverture de la partie, pour ne pas surgir en pleine séance. */
+  rappelExport: boolean;
+  reporterExport(): void;
   /** Exporte une partie sans l'ouvrir, avec le même contenu que depuis la partie ouverte. */
   exporterDepuisAccueil(id: string): Promise<void>;
-  lireFichierSauvegarde(f: File): Promise<Sauvegarde | null>;
-  restaurer(s: Sauvegarde, nom: string): Promise<void>;
+  lireFichierSauvegarde(f: File): Promise<SauvegardeLue | null>;
+  restaurer(s: SauvegardeLue, nom: string): Promise<void>;
   effacerErreur(): void;
 }
 
@@ -77,8 +84,36 @@ function diffuser(av: Aventure | null, p: Partie | null) {
   if (s !== derniereVue) { derniereVue = s; canal.envoyer(vue); }
 }
 
+/** Télécharge la copie complète d'une partie et retient sa date. */
+async function copier(partie: Partie, textes: Record<string, string>, ambiances?: Ambiances) {
+  const { joueurs, exportEnCours } = useMagasin.getState();
+  if (exportEnCours) return;
+  useMagasin.setState({ exportEnCours: true });
+  try {
+    const chemins = (await depotImages.chemins(partie.packId)).filter((x) => x.startsWith(DOSSIER_PERSO));
+    const images = await Promise.all(chemins.map(async (x) => [x, await depotImages.lire(`${partie.packId}/${x}`)] as const));
+    const fichiers = { images: images.filter((x): x is [string, Blob] => !!x[1]), musiques: await depotMusiques.toutes() };
+    telecharger(await exporterPartie(partie, joueurs, Date.now(), textes, ambiances, fichiers), nomFichierExport(partie.nom));
+    await noterCopie(partie.id, Date.now());
+  } catch (e) {
+    useMagasin.setState({ erreur: `Partie non exportée : ${(e as Error).message}` });
+  } finally {
+    useMagasin.setState({ exportEnCours: false });
+  }
+}
+
+async function noterCopie(id: string, le: number) {
+  const { copies, partie, rappelExport } = useMagasin.getState();
+  const suite = { ...copies, [id]: le };
+  useMagasin.setState({ copies: suite, rappelExport: rappelExport && partie?.id !== id });
+  await depotReglages.ecrire('copies', suite);
+}
+
 export const useMagasin = create<Etat>((set, get) => ({
   pret: false,
+  exportEnCours: false,
+  copies: {},
+  rappelExport: false,
   apercu: false,
   textes: {},
   ecrireTexte(cle, v) {
@@ -136,14 +171,16 @@ export const useMagasin = create<Etat>((set, get) => ({
   page: 'accueil',
 
   async init() {
+    // Le navigateur ne doit pas effacer les parties pour gagner de la place. S'il refuse, l'app marche quand même.
+    void navigator.storage?.persist?.().catch(() => false);
     try {
-      const [aventures, lues, joueurs, derniere] = await Promise.all([
-        depotPacks.tous(), depotParties.toutes(), depotJoueurs.tous(), depotReglages.lire<string>('derniere-partie'),
+      const [aventures, lues, joueurs, derniere, copies] = await Promise.all([
+        depotPacks.tous(), depotParties.toutes(), depotJoueurs.tous(), depotReglages.lire<string>('derniere-partie'), depotReglages.lire<Record<string, number>>('copies'),
       ]);
       // Les anciennes parties pouvaient porter le même nom : la plus ancienne le garde, les autres reçoivent « (2) »…
       const parties = nomsUniques(lues);
       for (const p of parties) if (!lues.includes(p)) await depotParties.ecrire(p);
-      set({ aventures, parties, joueurs, pret: true });
+      set({ aventures, parties, joueurs, copies: copies ?? {}, pret: true });
       if (derniere && parties.some((p) => p.id === derniere)) await get().ouvrirPartie(derniere);
     } catch (e) {
       set({ pret: true, erreur: `Stockage du navigateur indisponible : ${(e as Error).message}` });
@@ -229,7 +266,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     }
     const images = await depotImages.chemins(av.id);
     const aventure = illustrer(av, ambiances, images);
-    set({ partie, aventure, textes, ambiances, images, page: 'storyboard' });
+    set({ partie, aventure, textes, ambiances, images, page: 'storyboard', rappelExport: copieAncienne(p, get().copies[id]) });
     diffuser(aventure, partie);
   },
 
@@ -262,24 +299,19 @@ export const useMagasin = create<Etat>((set, get) => ({
     set({ joueurs: [...get().joueurs.filter((x) => x.id !== j.id), j] });
   },
 
-  exporter() {
-    const { partie, joueurs, textes, ambiances } = get();
-    if (!partie) return;
-    telecharger(exporterPartie(partie, joueurs, Date.now(), textes, ambiances), nomFichierExport(partie.nom));
-    void depotReglages.ecrire('dernier-export', Date.now());
+  async exporter() {
+    const { partie, textes, ambiances } = get();
+    if (partie) await copier(partie, textes, ambiances);
   },
 
   async exporterDepuisAccueil(id) {
     const partie = get().parties.find((p) => p.id === id);
     if (!partie) return;
-    try {
-      const textes = { ...(await depotReglages.lire<Record<string, string>>(`textes:${partie.packId}`)), ...partie.textes };
-      telecharger(exporterPartie(partie, get().joueurs, Date.now(), textes, await depotReglages.lire<Ambiances>(`ambiances:${partie.packId}`)), nomFichierExport(partie.nom));
-      void depotReglages.ecrire('dernier-export', Date.now());
-    } catch (e) {
-      set({ erreur: (e as Error).message });
-    }
+    const textes = { ...(await depotReglages.lire<Record<string, string>>(`textes:${partie.packId}`)), ...partie.textes };
+    await copier(partie, textes, await depotReglages.lire<Ambiances>(`ambiances:${partie.packId}`));
   },
+
+  reporterExport() { set({ rappelExport: false }); },
 
   async lireFichierSauvegarde(f) {
     try {
@@ -302,10 +334,16 @@ export const useMagasin = create<Etat>((set, get) => ({
         const cle = `ambiances:${s.partie.packId}`;
         await depotReglages.ecrire(cle, fusionner((await depotReglages.lire<Ambiances>(cle)) ?? {}, s.ambiances));
       }
+      // Une musique ou une image déjà là reste telle quelle : le MJ a pu la renommer depuis.
+      const connues = new Set((await depotMusiques.toutes()).map((m) => m.id));
+      for (const m of s.fichiers.musiques) if (!connues.has(m.id)) await depotMusiques.ecrire(m);
+      const presentes = new Set(await depotImages.chemins(s.partie.packId));
+      await depotImages.ecrireTout(s.fichiers.images.filter(([x]) => !presentes.has(x)).map(([x, b]) => [`${s.partie.packId}/${x}`, b]));
       for (const j of s.joueurs) await depotJoueurs.ecrire(j);
       await depotParties.ecrire(partie);
       const joueurs = [...get().joueurs.filter((x) => !s.joueurs.some((j) => j.id === x.id)), ...s.joueurs];
       set({ joueurs, parties: [...get().parties.filter((p) => p.id !== partie.id), partie] });
+      await noterCopie(partie.id, s.exporteLe);
       await get().ouvrirPartie(partie.id);
     } catch (e) {
       set({ erreur: (e as Error).message });

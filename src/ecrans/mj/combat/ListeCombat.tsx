@@ -1,6 +1,6 @@
 // Liste des combattants, triée par initiative. L'arme et la cible se lisent dans les fiches, en dessous.
 import { useEffect, useRef } from 'react';
-import { donnerTour, majCombattant } from '../../../services/combat';
+import { donnerTour, majCombattant, sortDe } from '../../../services/combat';
 import type { Combat } from '../../../modele/partie';
 import { BoutonOeil, COULEUR, couleurPv, majCombat, Oeil } from './communs';
 
@@ -22,6 +22,7 @@ export function ListeCombat({ combat, large, choisi, voir }: { combat: Combat; l
       {combat.combattants.filter((c) => !vaincu(c)).map((c) => {
         const joue = c.id === actif?.id;
         const vise = c.id === cible;
+        const etats = [sortDe(c) ?? (c.surpris && 'Surpris'), ...c.etats].filter(Boolean).join(', ');
         return (
           <div key={c.id} ref={joue ? rangActif : undefined} className={`combat-rang rang-choix ${joue ? 'joue' : vise ? 'vise' : ''} ${c.id === choisi && !joue ? 'vu' : ''}`} onClick={() => voir(c.id)}>
             <span className="n">{c.init}</span>
@@ -34,7 +35,7 @@ export function ListeCombat({ combat, large, choisi, voir }: { combat: Combat; l
               <strong style={{ color: c.pv / c.pvMax <= 0.5 ? couleurPv(c) : undefined }}>{c.pv} / {c.pvMax}</strong>
             </span>
             <span className="n">{c.ca}</span>
-            <span className="combat-etat" title={c.etats.join(', ')}>{c.etats.length > 0 ? c.etats.join(', ') : <span className="doux">–</span>}</span>
+            <span className="combat-etat" title={etats}>{etats || <span className="doux">–</span>}</span>
             {fini ? <span /> : joue ? <span><span className="role">joue</span></span>
               : <button type="button" className="donner-tour" aria-label={`Donner le tour à ${c.nom}`} title="L’ordre d’initiative et le round ne changent pas : la suite reprend à partir de lui"
                   onClick={(e) => { e.stopPropagation(); majCombat((k) => donnerTour(k, c.id)); }}>{large ? 'Donner le tour' : 'Donner'}</button>}

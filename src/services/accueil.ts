@@ -47,6 +47,15 @@ export function nomFichierExport(nom: string, d = new Date()): string {
   return `${base}_${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}.sbdm`;
 }
 
+const JOUR = 86_400_000;
+export const JOURS_AVANT_RAPPEL = 7;
+
+/** Vrai si la partie a changé depuis sa dernière copie et que cette copie (ou, sans copie, la création) date de plus de 7 jours. */
+export function copieAncienne(p: Pick<Partie, 'creeLe' | 'modifieLe'>, copie: number | undefined, maintenant = Date.now()): boolean {
+  const depuis = copie ?? p.creeLe;
+  return p.modifieLe > depuis && maintenant - depuis > JOURS_AVANT_RAPPEL * JOUR;
+}
+
 export function libelleVersion(av: Aventure): string {
   return av.version ? `version ${av.version}` : 'sans version';
 }

@@ -4,7 +4,7 @@ import { Fenetre } from '../../../composants/Fenetre';
 import { useMagasin } from '../../../etat/magasin';
 import type { Aventure } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
-import type { PackLu, Sauvegarde } from '../../../services/import-export';
+import type { PackLu, SauvegardeLue } from '../../../services/import-export';
 import { cleNom, comparerVersions, erreurNom, libelleVersion, nomLibre, nomPris } from '../../../services/accueil';
 
 const quand = (t: number) => new Date(t).toLocaleString('fr-BE', { dateStyle: 'short', timeStyle: 'short' });
@@ -79,7 +79,7 @@ export function FenetreSupprimerPartie({ partie, fermer }: { partie: Partie; fer
 }
 
 /** Demande confirmation avant d'écraser une partie, et un autre nom si celui de la sauvegarde est déjà pris. */
-export function FenetreRestaurer({ sauvegarde: s, fermer }: { sauvegarde: Sauvegarde; fermer: () => void }) {
+export function FenetreRestaurer({ sauvegarde: s, fermer }: { sauvegarde: SauvegardeLue; fermer: () => void }) {
   const { parties, restaurer } = useMagasin();
   const existante = parties.find((p) => p.id === s.partie.id);
   const [aRenommer] = useState(() => !!erreurNom(parties, s.partie.nom, s.partie.id));

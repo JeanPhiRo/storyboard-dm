@@ -246,6 +246,17 @@ export function changerStatutQuete(p: Partie, queteId: string, statut: StatutQue
   return { ...p, quetes: { ...p.quetes, [queteId]: statut } };
 }
 
+/** Statut changé par le MJ lui-même : contrairement à l'effet d'un événement, rien d'autre ne le noterait au journal. */
+export function choisirStatutPnj(p: Partie, pnj: { id: string; nom: string }, statut: StatutPnj, libelle: string, maintenant = Date.now()): Partie {
+  if (p.pnj[pnj.id]?.statut === statut) return p;
+  return journaliser(changerStatutPnj(p, pnj.id, statut), 'note', `${pnj.nom} : statut « ${libelle} ».`, maintenant);
+}
+
+export function choisirStatutQuete(p: Partie, quete: { id: string; titre: string }, statut: StatutQuete, libelle: string, maintenant = Date.now()): Partie {
+  if (p.quetes[quete.id] === statut) return p;
+  return journaliser(changerStatutQuete(p, quete.id, statut), 'note', `Quête « ${quete.titre} » : ${libelle.toLowerCase()}.`, maintenant);
+}
+
 export const ORDRE_QUETE: StatutQuete[] = ['inconnue', 'connue', 'en-cours', 'terminee', 'echouee'];
 
 function appliquerEffet(av: Aventure, p: Partie, ef: Effet, maintenant: number): Partie {
