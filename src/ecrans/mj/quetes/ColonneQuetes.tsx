@@ -1,7 +1,7 @@
 // Quêtes rangées par statut. Celles que les joueurs ignorent restent repliées.
 import { useMagasin } from '../../../etat/magasin';
 import type { Quete, StatutQuete } from '../../../modele/pack';
-import { changerStatutQuete, evenementsAVenir } from '../../../services/partie';
+import { choisirStatutQuete, evenementsAVenir } from '../../../services/partie';
 
 const LIBELLE: Record<StatutQuete, string> = { inconnue: 'Cachée', connue: 'Connue', 'en-cours': 'En cours', terminee: 'Terminée', echouee: 'Échouée' };
 const COULEUR: Record<StatutQuete, string> = { inconnue: 'var(--encre-douce)', connue: 'var(--encre)', 'en-cours': 'var(--alerte)', terminee: 'var(--soin)', echouee: 'var(--danger)' };
@@ -29,7 +29,7 @@ export function ColonneQuetes() {
           </>}
         </div>
         <select className="champ" value={s} aria-label={`Statut de la quête ${q.titre}`} style={{ color: COULEUR[s] }}
-          onChange={(e) => { const v = e.target.value as StatutQuete; maj((_, p) => changerStatutQuete(p, q.id, v)); }}>
+          onChange={(e) => { const v = e.target.value as StatutQuete; maj((_, p) => choisirStatutQuete(p, q, v, LIBELLE[v])); }}>
           {(Object.keys(LIBELLE) as StatutQuete[]).map((x) => <option key={x} value={x}>{LIBELLE[x]}</option>)}
         </select>
       </article>

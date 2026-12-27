@@ -9,7 +9,7 @@ const COULEUR: Record<TypeEntree, string> = { evenement: 'var(--arcane)', combat
 const LIBELLE: Record<TypeEntree, string> = { evenement: 'Événement', combat: 'Combat', px: 'PX', tresor: 'Trésor', note: 'Note' };
 
 export function EcranJournal() {
-  const { partie, maj, exporter } = useMagasin();
+  const { partie, maj, exporter, exportEnCours } = useMagasin();
   const [filtre, setFiltre] = useState<TypeEntree | 'tout'>('tout');
   const [seanceVue, setSeanceVue] = useState<number | null>(null);
   const [note, setNote] = useState('');
@@ -21,7 +21,7 @@ export function EcranJournal() {
   return (
     <>
       <div style={{ flex: '0 0 220px', borderRight: '1px solid var(--bordure)', padding: 16, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <button className="btn or" onClick={() => { exporter(); maj((_, p) => nouvelleSeance(p)); setSeanceVue(null); }}>Clore la séance et exporter</button>
+        <button className="btn or" disabled={exportEnCours} onClick={() => { void exporter(); maj((_, p) => nouvelleSeance(p)); setSeanceVue(null); }}>Clore la séance et exporter</button>
         <div className="lab" style={{ marginTop: 8 }}>Séances</div>
         {[...partie.seances].reverse().map((s) => (
           <button key={s.id} onClick={() => setSeanceVue(s.numero)} style={{ textAlign: 'left', padding: 10, borderRadius: 12, border: `1px solid ${s.numero === numero ? 'var(--or)' : 'var(--bordure)'}`, background: s.numero === numero ? 'var(--creux)' : 'transparent' }}>

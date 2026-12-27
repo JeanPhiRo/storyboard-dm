@@ -4,8 +4,8 @@ import { useMagasin } from '../../../etat/magasin';
 import { ImagePack } from '../../../composants/ImagePack';
 import type { Aventure } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
-import type { PackLu, Sauvegarde } from '../../../services/import-export';
-import { erreurNom, etapeEnCours, libelleVersion, nombreJoueurs } from '../../../services/accueil';
+import type { PackLu, SauvegardeLue } from '../../../services/import-export';
+import { copieAncienne, erreurNom, etapeEnCours, libelleVersion, nombreJoueurs } from '../../../services/accueil';
 import { FenetreMajPack, FenetreNouvellePartie, FenetreRestaurer, FenetreSupprimerPack, FenetreSupprimerPartie } from './Fenetres';
 
 type Ouverte =
@@ -13,12 +13,13 @@ type Ouverte =
   | { type: 'maj-pack'; installe: Aventure; lu: PackLu }
   | { type: 'supprimer-pack'; aventure: Aventure }
   | { type: 'supprimer-partie'; partie: Partie }
-  | { type: 'restaurer'; sauvegarde: Sauvegarde };
+  | { type: 'restaurer'; sauvegarde: SauvegardeLue };
 
 const quand = (t: number) => new Date(t).toLocaleString('fr-BE', { dateStyle: 'short', timeStyle: 'short' });
 
 function LignePartie({ partie, supprimer }: { partie: Partie; supprimer: () => void }) {
-  const { aventures, ouvrirPartie, exporterDepuisAccueil } = useMagasin();
+  const { aventures, ouvrirPartie, exporterDepuisAccueil, exportEnCours, copies } = useMagasin();
+  const copie = copies[partie.id];
   const av = aventures.find((a) => a.id === partie.packId);
   const etape = av && etapeEnCours(av, partie);
   return (
@@ -27,6 +28,7 @@ function LignePartie({ partie, supprimer }: { partie: Partie; supprimer: () => v
         <h3 className="t">{partie.nom}</h3>
         <div className="petit doux">{av ? `${av.titre}, ${libelleVersion(av)}` : partie.packTitre ?? 'Pack inconnu'}</div>
         <div className="petit doux">Modifiée le {quand(partie.modifieLe)}</div>
+        <div className={`petit ${copieAncienne(partie, copie) ? 'alerte' : 'doux'}`}>{copie ? `Dernière copie le ${quand(copie)}` : 'Jamais exportée'}</div>
       </div>
       <div>
         <div className="lab">Étape en cours</div>
@@ -39,7 +41,7 @@ function LignePartie({ partie, supprimer }: { partie: Partie; supprimer: () => v
       </div>
       <div className="rang-actions">
         <button className="btn or" disabled={!av} onClick={() => void ouvrirPartie(partie.id)}>Ouvrir</button>
-        <button className="btn" onClick={() => void exporterDepuisAccueil(partie.id)}>Exporter</button>
+        <button className="btn" disabled={exportEnCours} title="Une copie complète : partie, joueurs, textes, images et musiques ajoutées" onClick={() => void exporterDepuisAccueil(partie.id)}>Exporter</button>
         <button className="btn danger" onClick={supprimer}>Supprimer</button>
       </div>
     </li>

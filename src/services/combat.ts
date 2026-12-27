@@ -1,9 +1,9 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
-import type { BilanCombat, Combat, Combattant, Partie, Personnage, PoseDecor } from '../modele/partie';
+import type { BilanCombat, Combat, Combattant, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
-export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé'];
+export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé', 'Étourdi', 'Pétrifié', 'Assourdi', 'Invisible'];
 
 export function centre(zone: Point[] | undefined): Point {
   if (!zone || zone.length === 0) return [100, 100];
@@ -166,8 +166,33 @@ export function majCombattant(c: Combat, id: string, maj: Partial<Combattant>): 
 export function modifierPv(c: Combat, id: string, delta: number): Combat {
   const x = c.combattants.find((k) => k.id === id);
   if (!x || (x.compte && x.pv === 0)) return c;
-  return majCombattant(c, id, { pv: Math.max(0, Math.min(x.pvMax, x.pv + delta)) });
+  const pv = Math.max(0, Math.min(x.pvMax, x.pv + delta));
+  // Un personnage déjà à 0 PV qui prend des dégâts rate un jet contre la mort. Dès qu'il a des PV, ses jets sont oubliés.
+  const jets = jetsDe(x);
+  const jetsMort = pv > 0 || x.pv > 0 ? undefined
+    : delta < 0 && x.camp === 'pj' ? { reussites: jets.reussites >= 3 ? 0 : jets.reussites, echecs: Math.min(3, jets.echecs + 1) } : x.jetsMort;
+  return majCombattant(c, id, { pv, jetsMort });
 }
+
+export const jetsDe = (x: Combattant): JetsMort => x.jetsMort ?? { reussites: 0, echecs: 0 };
+
+/** Coche un jet contre la mort. Cliquer le dernier coché le retire. */
+export function cocherJet(c: Combat, id: string, sorte: keyof JetsMort, rang: number): Combat {
+  const x = c.combattants.find((k) => k.id === id);
+  if (!x || x.camp !== 'pj' || x.pv > 0) return c;
+  const jets = jetsDe(x);
+  return majCombattant(c, id, { jetsMort: { ...jets, [sorte]: jets[sorte] === rang ? rang - 1 : rang } });
+}
+
+/** Où en est un personnage à 0 PV. */
+export function sortDe(x: Combattant): 'Mourant' | 'Stabilisé' | 'Mort' | undefined {
+  if (x.camp !== 'pj' || x.pv > 0) return undefined;
+  const { reussites, echecs } = jetsDe(x);
+  return echecs >= 3 ? 'Mort' : reussites >= 3 ? 'Stabilisé' : 'Mourant';
+}
+
+/** Un personnage à 0 PV garde son tour, pour son jet contre la mort, tant qu'il n'est pas mort. */
+const peutJouer = (x: Combattant) => x.pv > 0 || (x.camp === 'pj' && sortDe(x) !== 'Mort');
 
 export function basculerEtat(c: Combat, id: string, etat: string): Combat {
   const x = c.combattants.find((k) => k.id === id);
@@ -180,7 +205,7 @@ export function fixerInitiative(c: Combat, id: string, init: number): Combat {
   return remplacerListe(c, trier(c.combattants.map((x) => (x.id === id ? { ...x, init } : x))));
 }
 
-// Passe au prochain combattant encore debout ; un nouveau round commence après le dernier.
+// Passe au prochain combattant encore debout ; un nouveau round commence après le dernier. Au premier round, les surpris passent leur tour.
 export function tourSuivant(c: Combat): Combat {
   const n = c.combattants.length;
   if (n === 0) return c;
@@ -190,9 +215,11 @@ export function tourSuivant(c: Combat): Combat {
     actif++;
     if (actif >= n) { actif = 0; round++; }
     const x = c.combattants[actif];
-    if (x.pv > 0 || x.camp === 'pj') break;
+    if (peutJouer(x) && !(round === 1 && x.surpris)) break;
   }
-  return oublierCible({ ...c, actif, round });
+  // La surprise ne dure qu'un round.
+  const combattants = round > 1 && c.combattants.some((x) => x.surpris) ? c.combattants.map((x) => (x.surpris ? { ...x, surpris: undefined } : x)) : c.combattants;
+  return oublierCible({ ...c, combattants, actif, round });
 }
 
 /** Donne le tour à un combattant : l'ordre d'initiative et le round ne changent pas, la suite reprend à partir de lui. */
@@ -238,7 +265,7 @@ export function fixerPvDepart(av: Aventure, p: Partie, c: Combat, id: string, pv
   if (!x) return c;
   const habituel = x.camp === 'pj' ? p.personnages.find((k) => k.id === x.ref)?.pvMax
     : Math.max(profilDe(av, x)?.pv ?? 0, av.pnj.find((k) => k.id === x.ref)?.pv ?? 0);
-  return majCombattant(c, id, { pv, pvMax: Math.max(habituel ?? 0, pv, 1) });
+  return majCombattant(c, id, { pv, pvMax: Math.max(habituel ?? 0, pv, 1), ...(pv > 0 ? { jetsMort: undefined } : {}) });
 }
 
 /** Reporte dans la fiche du personnage les PV et la CA de ce combat : ils deviennent ses valeurs par défaut. */
@@ -273,8 +300,9 @@ export function commencerCombat(c: Combat): Combat {
   const combattants = trier(c.combattants);
   // Préparation rouverte en plein combat : le round et le tour reprennent où ils en étaient.
   if (reprise) return oublierCible({ ...reste, combattants, actif: Math.max(0, combattants.findIndex((x) => x.id === reprise)) });
-  // Le premier à jouer est le premier encore debout (un personnage à 0 PV garde son tour).
-  const actif = Math.max(0, combattants.findIndex((x) => x.pv > 0 || x.camp === 'pj'));
+  // Le premier à jouer est le premier encore debout et pas surpris.
+  const pret = combattants.findIndex((x) => peutJouer(x) && !x.surpris);
+  const actif = Math.max(0, pret >= 0 ? pret : combattants.findIndex(peutJouer));
   return oublierCible({ ...reste, combattants, round: 1, actif });
 }
 
@@ -447,7 +475,7 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   const parPj = choix ? Math.max(0, Math.round(choix.parPj)) : prop.jalons ? 0 : Math.floor(total / prop.nbPj);
   const groupe = choix ? choix.groupe ?? parPj * prop.nbPj : total;
   const { preparation: _p, reprise: _r, renforts: _n, ...reste } = c;
-  const fini: Combat = { ...reste, termine: true, combattants: c.combattants.map((x) => ({ ...x, cible: undefined, compte: x.compte || ids.includes(x.id) || (x.camp === 'monstre' && x.pv === 0) || undefined })) };
+  const fini: Combat = { ...reste, termine: true, combattants: c.combattants.map((x) => ({ ...x, cible: undefined, surpris: undefined, compte: x.compte || ids.includes(x.id) || (x.camp === 'monstre' && x.pv === 0) || undefined })) };
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
   let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
   r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);

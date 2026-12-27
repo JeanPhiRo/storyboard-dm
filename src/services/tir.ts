@@ -5,7 +5,7 @@ import { adversaires, armeDe, effetCache } from './combat';
 
 export interface Tir { arme: string; normale: number; /** Inconnue pour un personnage : sa fiche ne donne que la portée normale. */ longue?: number }
 
-const HORS_COMBAT = ['Inconscient', 'Neutralisé', 'Paralysé'];
+const HORS_COMBAT = ['Inconscient', 'Neutralisé', 'Paralysé', 'Étourdi', 'Pétrifié'];
 const nombres = (portee: string) => (portee.match(/\d+(?:[.,]\d+)?/g) ?? []).map((x) => parseFloat(x.replace(',', '.')));
 
 /** Personnage : la portée notée dans sa fiche. Créature : l'arme choisie, si elle tire (« 24 / 96 m » : normale puis longue). */

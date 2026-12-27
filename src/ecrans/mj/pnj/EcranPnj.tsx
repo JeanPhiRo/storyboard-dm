@@ -4,7 +4,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import type { Aventure, Pnj, Scene, StatutPnj, StatutQuete } from '../../../modele/pack';
-import { basculerInfoPnj, changerStatutPnj, sceneEnCours } from '../../../services/partie';
+import { basculerInfoPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 
 export const LIBELLE_PNJ: Record<StatutPnj, string> = {
@@ -88,7 +88,7 @@ export function EcranPnj() {
             <div className="pnj-nom">
               <div><h1 className="t">{pnj.nom}</h1><div className="doux">{pnj.titre || pnj.identite}</div></div>
               <select className="champ pnj-statut" aria-label={`Statut de ${pnj.nom}`} value={ep.statut} style={{ color: COULEUR_PNJ[ep.statut], borderColor: COULEUR_PNJ[ep.statut] }}
-                onChange={(e) => { const v = e.target.value as StatutPnj; maj((_, p) => changerStatutPnj(p, pnj.id, v)); }}>
+                onChange={(e) => { const v = e.target.value as StatutPnj; maj((_, p) => choisirStatutPnj(p, pnj, v, LIBELLE_PNJ[v])); }}>
                 {(Object.keys(LIBELLE_PNJ) as StatutPnj[]).map((s) => <option key={s} value={s}>{LIBELLE_PNJ[s]}</option>)}
               </select>
             </div>

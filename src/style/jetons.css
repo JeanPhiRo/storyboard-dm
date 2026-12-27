@@ -173,6 +173,8 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .rang-nombre { font-size: 22px; line-height: 28px; }
 .rang-actions { display: flex; gap: 8px; }
 .pastille.version { background: var(--action); color: var(--or); font-family: var(--texte); white-space: nowrap; vertical-align: 3px; }
+.toast.rappel { border-color: var(--or); width: max-content; max-width: min(860px, calc(100vw - 32px)); }
+.toast.rappel .btn { flex-shrink: 0; }
 .alerte { color: var(--alerte); }
 .btn.rouge { background: var(--danger); border-color: var(--danger); color: var(--sur-or); }
 @media (max-width: 960px) {
@@ -214,7 +216,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-liste { --cols: 30px minmax(0, 1.2fr) 74px 30px minmax(0, 1fr) 100px 26px;
   flex: 0 1 560px; min-width: 0; align-self: flex-start; max-height: 100%; overflow-y: auto; background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); }
 .combat-liste.large { flex: 1; --cols: 36px minmax(0, 1.4fr) 178px 40px minmax(0, 1fr) 110px 84px; }
-.combat-liste.prepa { flex: 0 0 780px; --cols: 56px minmax(0, 1.2fr) 108px 56px 170px 84px; }
+.combat-liste.prepa { flex: 0 0 780px; --cols: 56px minmax(0, 1.2fr) 108px 56px 160px 58px 84px; }
 .combat-rang { display: grid; grid-template-columns: var(--cols); align-items: center; gap: 12px; height: 29px; padding: 0 14px 0 11px; border-left: 3px solid transparent; border-top: 1px solid var(--bordure); font-size: 14px; white-space: nowrap; }
 .combat-rang > * { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .combat-rang .n { font-size: 17px; }
@@ -303,6 +305,16 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-arme[aria-pressed='true'] .rond { border-color: var(--or); background: radial-gradient(var(--or) 40%, transparent 48%); }
 .combat-carac { display: flex; flex-wrap: wrap; gap: 0 13px; font-size: 13px; line-height: 18px; color: var(--encre-douce); }
 .combat-carac strong { color: var(--encre); }
+.jets-mort { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.jets-mort-ligne { display: flex; align-items: center; gap: 5px; }
+.jets-mort-ligne button { width: 22px; height: 22px; padding: 0; border-radius: 50%; border: 2px solid var(--soin); background: transparent; cursor: pointer; }
+.jets-mort-ligne button[aria-pressed='true'] { background: var(--soin); }
+.jets-mort-ligne.echecs button { border-color: var(--danger); }
+.jets-mort-ligne.echecs button[aria-pressed='true'] { background: var(--danger); }
+.jets-mort .mort { color: var(--danger); }
+.jets-mort .stable { color: var(--soin); }
+.prepa-surpris { display: grid; place-items: center; align-self: stretch; cursor: pointer; }
+.prepa-surpris input { width: 18px; height: 18px; margin: 0; accent-color: var(--or); }
 .combat-actions { position: relative; display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .combat-actions .btn, .combat-actions .champ { min-height: 32px; height: 32px; padding: 0 12px; white-space: nowrap; }
 .combat-actions .champ:not(select) { width: 56px; text-align: center; font-weight: 700; }
@@ -331,7 +343,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .barre-icone.combat-musique.joue, .barre-icone[aria-current='page'] { background: var(--creux); color: var(--or); }
 .en-combat .principal.combat { top: 0; height: 100vh; padding: 8px 12px 10px; max-width: none; }
 .combat-colonne { flex: 0 0 452px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
-.combat-colonne .combat-liste { flex: 0 1 auto; min-height: 112px; width: 100%; --cols: 28px minmax(0, 2.1fr) 62px 24px minmax(0, 1fr) 62px 24px; overflow-y: auto; }
+.combat-colonne .combat-liste { flex: 0 1 auto; min-height: 112px; width: 100%; --cols: 28px minmax(0, 2.1fr) 62px 24px minmax(62px, 1fr) 62px 24px; overflow-y: auto; }
 .combat-colonne .combat-rang { gap: 9px; padding-right: 10px; }
 .combat-colonne .entete-liste .lab { letter-spacing: 0; }
 .combat-colonne .combat-fiche { padding: 7px 12px 8px; }

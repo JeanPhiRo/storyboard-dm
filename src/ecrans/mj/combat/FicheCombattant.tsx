@@ -2,7 +2,7 @@
 // Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { apparenceDe, armeDe, attaquesDe, basculerEtat, caAvec, changerArme, ETATS, fixerCa, fixerInitiative, majCombattant, modifierPv, reconnaitre, reporterDansFiche, retirerCombattant } from '../../../services/combat';
+import { apparenceDe, armeDe, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, reporterDansFiche, retirerCombattant, sortDe } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat } from './communs';
@@ -10,6 +10,24 @@ import { libelleIdentite } from '../../../services/personnages';
 
 function Mini({ l, children }: { l: string; children: React.ReactNode }) {
   return <div className="fiche-mini"><div className="lab">{l}</div><div className="n">{children}</div></div>;
+}
+
+/** Personnage à 0 PV : ce que donnent ses jets contre la mort, à cocher. */
+function JetsContreLaMort({ c }: { c: Combattant }) {
+  const jets = jetsDe(c);
+  const sort = sortDe(c);
+  const ligne = (sorte: 'reussites' | 'echecs', libelle: string) => (
+    <span className={`jets-mort-ligne ${sorte}`} role="group" aria-label={`${libelle} de ${c.nom}`}>
+      <span className="petit">{libelle}</span>
+      {[1, 2, 3].map((n) => <button key={n} type="button" aria-pressed={jets[sorte] >= n} aria-label={`${libelle} ${n}`} onClick={() => majCombat((k) => cocherJet(k, c.id, sorte, n))} />)}
+    </span>
+  );
+  return (
+    <div className="jets-mort" title="d20 sans bonus : 10 ou plus, réussite. 20 : il revient à 1 PV. 1 : deux échecs. Des dégâts à 0 PV : un échec, deux si l’attaque est critique.">
+      {sort === 'Mourant' ? <span className="lab">Contre la mort</span> : <strong className={sort === 'Mort' ? 'mort' : 'stable'}>{sort}</strong>}
+      {ligne('reussites', 'Réussites')}{ligne('echecs', 'Échecs')}
+    </div>
+  );
 }
 
 /** `degats` : montant proposé (dégâts moyens de la créature qui l'attaque), à corriger ou à valider. */
@@ -68,6 +86,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
       {pj?.objectif && <div className="petit texte-libre"><span className="lab">Objectifs secondaires</span><br />{pj.objectif}</div>}
       {pj?.notes && <div className="petit texte-libre"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
       </div>}
+      {sortDe(c) && <JetsContreLaMort c={c} />}
       <form className="combat-actions" onSubmit={(e) => { e.preventDefault(); if (n > 0) appliquer(-n); }}>
         <input className="champ" autoFocus={saisir} inputMode="numeric" aria-label={`Points de vie à retirer ou à rendre à ${c.nom}`} value={montant} onFocus={(e) => e.target.select()} onChange={(e) => setMontant(chiffres(e.target.value))} />
         <button type="submit" className="btn danger" disabled={n === 0}>Dégâts</button>

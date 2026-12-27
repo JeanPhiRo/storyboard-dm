@@ -36,7 +36,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
           : 'Aucun personnage : ajoute-les dans « Joueurs » avant de lancer le combat.'}</p>
         <div className="combat-zone">
           <section className="combat-liste prepa">
-            <div className="combat-rang entete-liste">{['Init.', 'Combattant', 'PV', 'CA', 'Arme', 'Vu ?'].map((t) => <span key={t} className="lab">{t}</span>)}</div>
+            <div className="combat-rang entete-liste">{['Init.', 'Combattant', 'PV', 'CA', 'Arme', 'Surpris', 'Vu ?'].map((t) => <span key={t} className="lab" title={t === 'Surpris' ? 'Son tour est sauté au premier round' : undefined}>{t}</span>)}</div>
             {liste.map((c, i) => {
               const attaques = attaquesDe(aventure, c);
               const pj = c.camp === 'pj' ? partie.personnages.find((x) => x.id === c.ref) : undefined;
@@ -54,6 +54,8 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
                           {attaques.map((a) => <option key={a.nom} value={a.nom}>{a.nom} {a.toucher}</option>)}
                         </select>
                       : <span>{attaques[0] ? <>{attaques[0].nom} <span className="doux">{attaques[0].toucher}</span></> : <span className="doux">–</span>}</span>}
+                  <label className="prepa-surpris"><input type="checkbox" aria-label={`${c.nom} est surpris`} disabled={combat.reprise !== undefined && combat.round > 1} checked={!!c.surpris}
+                    onChange={(e) => { const surpris = e.target.checked || undefined; majCombat((k) => majCombattant(k, c.id, { surpris })); }} /></label>
                   <BoutonOeil c={c} texte basculer={() => majCombat((k) => majCombattant(k, c.id, { cache: !c.cache }))} />
                 </div>
               );

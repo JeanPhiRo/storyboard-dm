@@ -68,11 +68,25 @@ export function BoutonsEcran() {
   );
 }
 
+/** Rappel discret, décidé à l'ouverture de la partie et masqué pendant un combat. */
+function RappelExport() {
+  const { partie, copies, exporter, exportEnCours, reporterExport } = useMagasin();
+  if (!partie) return null;
+  const copie = copies[partie.id];
+  return (
+    <div className="toast rappel" role="status">
+      <span>{copie ? `Ta dernière copie de cette partie date du ${new Date(copie).toLocaleDateString('fr-BE')}.` : 'Tu n’as encore aucune copie de cette partie.'} Si le navigateur est effacé, elle est perdue.</span>
+      <button className="btn or compact" disabled={exportEnCours} onClick={() => void exporter()}>{exportEnCours ? 'Export en cours…' : 'Exporter'}</button>
+      <button className="btn compact" onClick={reporterExport}>Plus tard</button>
+    </div>
+  );
+}
+
 const CLE_MENU = 'sbdm-menu-ferme';
 function menuFermeEnregistre() { try { return localStorage.getItem(CLE_MENU) === '1'; } catch { return false; } }
 
 export function Cadre() {
-  const { aventure, partie, page, aller, maj, fermerPartie } = useMagasin();
+  const { aventure, partie, page, aller, maj, fermerPartie, rappelExport } = useMagasin();
   // La bibliothèque musicale est chargée dès l'ouverture (la musique de combat démarre depuis n'importe quelle page).
   const chargerMusiques = useMusiques((s) => s.charger);
   useEffect(() => { void chargerMusiques(); }, [chargerMusiques]);
@@ -125,6 +139,7 @@ export function Cadre() {
         {page === 'joueurs' && <EcranJoueursMJ />}
         {page === 'musique' && <EcranMusique />}
       </div>
+      {rappelExport && !combatEnCours && <RappelExport />}
       <GrandApercu />
     </div>
   );

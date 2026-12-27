@@ -49,6 +49,9 @@ export interface Entree {
   texte: string;
 }
 
+/** Trois réussites : stabilisé. Trois échecs : mort. */
+export interface JetsMort { reussites: number; echecs: number }
+
 export interface Combattant {
   id: string;
   /** Ce que montrent la liste et la carte : le nom d'un personnage ou d'un PNJ déjà rencontré, sinon un code (G1). */
@@ -67,6 +70,10 @@ export interface Combattant {
   /** CA fixée par le MJ : un changement d'arme ne la recalcule plus. */
   caCorrigee?: boolean;
   etats: string[];
+  /** Pris par surprise : son tour est sauté au premier round. */
+  surpris?: boolean;
+  /** Jets contre la mort d'un personnage à 0 PV. Absent : aucun jet noté. */
+  jetsMort?: JetsMort;
   cache: boolean;
   /** Monstre tué ou compté lors d'une première manche : ses PX sont déjà donnés, et mort il le reste. */
   compte?: boolean;
