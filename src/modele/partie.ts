@@ -47,8 +47,6 @@ export interface Entree {
   heure: number;
   type: TypeEntree;
   texte: string;
-  /** Événement : étape en cours quand il est arrivé. Absent des anciennes parties. */
-  scene?: string;
 }
 
 /** Trois réussites : stabilisé. Trois échecs : mort. */

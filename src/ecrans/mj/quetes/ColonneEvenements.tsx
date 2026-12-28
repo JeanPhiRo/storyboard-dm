@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Evenement } from '../../../modele/pack';
 import { nomEtape } from '../../../services/etapes';
-import { annulerEvenement, etapeEvenement, evenementLibre, evenementsLibres, pxEvenement, realiserEvenement, sceneEnCours } from '../../../services/partie';
+import { annulerEvenement, evenementLibre, evenementsLibres, pxEvenement, realiserEvenement, sceneEnCours } from '../../../services/partie';
 
 export function ColonneEvenements() {
   const { aventure, partie, maj } = useMagasin();
@@ -23,18 +23,12 @@ export function ColonneEvenements() {
     const s = aventure.scenes.find((x) => x.id === e.scene);
     return s ? (s.numero !== undefined ? `Zone ${s.numero}` : s.titre) : '';
   };
-  // Une ancienne partie n'a pas noté l'étape : on montre celle du pack, en le disant.
-  const obtenu = (e: Evenement) => {
-    const id = etapeEvenement(partie, e.id);
-    if (id) return nomEtape(aventure, id);
-    return e.scene && `Étape prévue : ${nomEtape(aventure, e.scene)}`;
-  };
   const coche = (e: Evenement, avecLieu: boolean) => {
     const fait = partie.evenements[e.id];
     const px = pxEvenement(e);
     // Les PX ont leur pastille : inutile de les répéter en tête du détail.
     const detail = px ? e.detail.replace(/^\+\d+ PX( · )?/, '') : e.detail;
-    const sous = (fait ? [obtenu(e), heure(fait)] : [avecLieu && lieu(e), detail]).filter(Boolean).join(' · ');
+    const sous = (fait ? [e.scene && nomEtape(aventure, e.scene), heure(fait)] : [avecLieu && lieu(e), detail]).filter(Boolean).join(' · ');
     return (
       <label key={e.id} className={`coche ${fait ? 'suivi-fait' : ''}`}>
         <input type="checkbox" checked={!!fait} onChange={() => maj((av, p) => (p.evenements[e.id] ? annulerEvenement(av, p, e.id) : realiserEvenement(av, p, e.id)))} />
@@ -46,7 +40,7 @@ export function ColonneEvenements() {
   // Les événements du pack et ceux notés à la main, du plus récent au plus ancien.
   const arrives = [
     ...aventure.evenements.filter((e) => partie.evenements[e.id]).map((e) => ({ t: partie.evenements[e.id], el: coche(e, false) })),
-    ...evenementsLibres(aventure, partie).map((e) => ({ t: e.heure, el: <div key={e.id} className="coche suivi-fait note"><span className="suivi-evt"><strong className="petit">{e.texte}</strong><span className="petit doux">{[e.scene && nomEtape(aventure, e.scene), heure(e.heure), 'noté à la main'].filter(Boolean).join(' · ')}</span></span></div> })),
+    ...evenementsLibres(aventure, partie).map((e) => ({ t: e.heure, el: <div key={e.id} className="coche suivi-fait note"><span className="suivi-evt"><strong className="petit">{e.texte}</strong><span className="petit doux">{heure(e.heure)} · noté à la main</span></span></div> })),
   ].sort((a, b) => b.t - a.t);
   return (
     <section className="carte suivi-colonne">
