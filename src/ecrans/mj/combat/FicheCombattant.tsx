@@ -2,7 +2,7 @@
 // Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { apparenceDe, armeDe, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, reporterDansFiche, retirerCombattant, sortDe } from '../../../services/combat';
+import { apparenceDe, armeDe, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat } from './communs';
@@ -111,7 +111,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
                 {c.pnj && c.nomPropre !== c.nom && (
                   <button type="button" className="btn" title="Son nom remplace son code dans la liste et sur la carte" onClick={() => maj((_, p) => reconnaitre(p, c.id))}>Les joueurs le reconnaissent</button>
                 )}
-                <button type="button" className="btn danger" onClick={() => majCombat((k) => retirerCombattant(k, c.id))}>Retirer du combat</button>
+                <button type="button" className="btn danger" onClick={() => maj((_, p) => sortirDuCombat(p, c.id))}>Retirer du combat</button>
               </>}
             <button type="button" className="btn" onClick={() => setMenu(null)}>Fermer</button>
           </div>

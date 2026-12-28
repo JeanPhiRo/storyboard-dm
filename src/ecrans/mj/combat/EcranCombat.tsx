@@ -1,7 +1,7 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, annulerPreparation, armeDe, bilanDe, creaturesDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, viderPlateau } from '../../../services/combat';
+import { adversaires, annulerPreparation, armeDe, bilanDe, enAttente, profilDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -21,6 +21,10 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
   const { aventure, partie, maj } = useMagasin();
   if (!aventure || !partie) return null;
   const bilans = Object.fromEntries(aventure.scenes.map((s) => [s.id, bilanDe(partie, s.id)]));
+  // Ce qui attend dans chaque zone, ennemis déplacés et survivants compris.
+  const range = viderPlateau(aventure, partie);
+  const presents = (s: Scene) => enAttente(aventure, range, s.id).filter((e) => e.ici === s.id && e.pion.camp === 'monstre').map((e) => profilDe(aventure, e.pion)?.nom ?? '?');
+  const types = (noms: string[]) => [...new Set(noms)].map((nom) => `${noms.filter((x) => x === nom).length} × ${nom}`).join(', ');
   const preparer = (s: Scene) => maj((av, p) => ouvrirPreparation(av, p, s.id));
   return (
     <main className="principal">
@@ -28,12 +32,12 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
       <p className="doux" style={{ margin: 0 }}>Aucun combat en cours. Choisis une scène pour préparer le combat.</p>
       {revenir && <div><button className="btn" onClick={revenir}>Revenir au plateau du dernier combat</button></div>}
       <div className="grille2">
-        {aventure.scenes.filter((s) => s.creatures.length > 0).map((s) => (
+        {aventure.scenes.map((s) => ({ s, noms: presents(s) })).filter(({ s, noms }) => bilans[s.id] || noms.length > 0).map(({ s, noms }) => (
           <article key={s.id} className={`carte combat-choix ${s.id === partie.sceneCourante ? 'courante' : ''}`}>
             <div>
             {s.id === partie.sceneCourante && <div className="lab">Étape ouverte</div>}
             <strong>{s.groupe ? `${s.groupe} · ` : ''}{s.numero !== undefined ? `${s.numero} · ` : ''}{s.titre}</strong>
-            <span className="petit doux" style={{ display: 'block' }}>{creaturesDe(aventure, partie, s.id).map((c) => `${c.nombre} × ${aventure.monstres.find((m) => m.id === c.monstre)?.nom ?? c.monstre}`).join(', ')}</span>
+            <span className="petit doux" style={{ display: 'block' }}>{types(noms)}</span>
             </div>
             {bilans[s.id]
               ? <span className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span>
@@ -110,7 +114,7 @@ export function EcranCombat() {
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
           <OuvrirPlateau scene={combat.scene} />
-          <button className="btn" title="Les pions des joueurs restent sur la carte" onClick={() => maj(viderPlateau)}>Retirer les ennemis</button>
+          <button className="btn" title="Ceux de ce combat. Les pions des joueurs et les ennemis des autres zones restent sur la carte" onClick={() => maj(retirerEnnemis)}>Retirer les ennemis</button>
           <button className="btn" title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, combat.scene))}>Renforts</button>
           <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un autre combat</button>
         </div>

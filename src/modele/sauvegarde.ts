@@ -42,6 +42,11 @@ const partie = z.looseObject({
   scenes: dico(z.looseObject({ statut: z.enum(['non-visitee', 'en-cours', 'visitee', 'videe']), revelee: z.boolean(), terminee: z.boolean().optional() })),
   decors: dico(dico(pose)).optional(),
   pnj: dico(z.looseObject({ statut: StatutPnj, infos: dico(nombre), notes: texte, connu: z.boolean().optional(), initial: StatutPnj.optional() })),
+  ennemis: dico(z.looseObject({
+    x: nombre.optional(), y: nombre.optional(), pv: nombre.optional(), pvMax: nombre.optional(), ca: nombre.optional(), caCorrigee: z.boolean().optional(),
+    arme: texte.optional(), etats: z.array(texte).optional(), compte: z.boolean().optional(), code: texte.optional(), combat: texte.optional(), retire: z.boolean().optional(),
+  })).optional(),
+  numeros: dico(dico(entier)).optional(),
   quetes: dico(StatutQuete),
   evenements: dico(nombre),
   journal: z.array(z.looseObject({ id: texte, seance: nombre, heure: nombre, type: z.enum(['evenement', 'combat', 'px', 'tresor', 'note']), texte })),

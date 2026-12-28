@@ -5,7 +5,8 @@ import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, repereVisible, zoneDevoilee } from './partie';
 import { explorationDe } from './exploration';
-import { apparenceDe, armeDe, dansZone, decorsDe, equipementDe } from './combat';
+import { dansLeNoir, enPreparation } from './ennemis';
+import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
 
 export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
 
@@ -80,21 +81,20 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       }
       const surCarte = (id: string | undefined) => av.scenes.find((s) => s.id === id)?.carte === carte.id;
       const combatIci = surCarte(p.combat?.scene);
-      const enPreparation = !!p.combat?.preparation && !p.combat.reprise && !p.combat.renforts;
       // Une créature dans une zone encore cachée n'est jamais envoyée, même si le MJ l'a rendue visible.
-      const dansLeNoir = (c: Combattant) => toutes.some((s) => dansZone([c.x, c.y], s.zone as Point[])) && !zones.some((z) => dansZone([c.x, c.y], z.points));
+      const masque = (c: Combattant) => c.cache || dansLeNoir(av, p, p.combat?.scene ?? sceneId, c);
       const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 });
-      if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation : !!p.positions?.[carte.id])) {
+      if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation(p.combat) : !!p.positions?.[carte.id])) {
         // Exploration, ou combat qui se prépare : le groupe seul.
         const { combattants } = combatIci && p.combat ? p.combat : explorationDe(av, p, (surCarte(sceneId) ? sceneId : av.scenes.find((s) => s.carte === carte.id)?.id) ?? '');
         vue.pions = combattants.filter((c) => c.camp === 'pj').map((c) => ({ ...pion(c), ko: false }));
         vue.explore = true;
       }
-      if (p.combat && !enPreparation && combatIci) {
+      if (p.combat && !enPreparation(p.combat) && combatIci) {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
-        vue.pions = p.combat.combattants.filter((c) => c.camp === 'pj' || (!c.cache && !dansLeNoir(c))).map(pion);
+        vue.pions = p.combat.combattants.filter((c) => c.camp === 'pj' || !masque(c)).map(pion);
         if (p.combat.termine) { if (aZones || sceneId !== p.combat.scene) vue.explore = true; }
-        else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !c.cache && !dansLeNoir(c))
+        else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !masque(c))
           .map((c) => {
             const m = apparenceDe(av, c), arme = armeDe(av, c)?.nom;
             return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.imageJoueurs ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };

@@ -11,7 +11,9 @@ import type { Etendue } from '../services/cases';
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; /** Carte du MJ : zone que les joueurs ne voient pas encore. */ voilee?: boolean; }
 export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean;
   /** Ennemi que le tireur sélectionné peut viser sans désavantage. */
-  visable?: boolean; }
+  visable?: boolean;
+  /** Ennemi de la carte qui ne participe pas au combat en cours. */
+  attente?: boolean; }
 
 /** Portée normale du tireur sélectionné. `genee` : un ennemi au contact donne un désavantage à tous ses tirs. */
 export interface PorteeDessin { x: number; y: number; r: number; genee: boolean }
@@ -173,13 +175,13 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         </g>
       ))}
       {pions.map((p) => (
-        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.cache ? 0.8 : p.ko ? 0.55 : 1}
+        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.attente ? 0.75 : p.cache ? 0.8 : p.ko ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}
           onPointerDown={(e) => { if (e.button !== 0) return; if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
           {p.actif && <circle r={r + 5 * trait} fill="none" stroke="#D4B26A" strokeWidth={3 * trait} />}
           {p.choisi && !p.actif && <circle r={r + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={1.8 * trait} />}
           {p.visable && <circle r={r + 4.5 * trait} fill="none" stroke={TIR} strokeWidth={3 * trait} />}
-          <circle r={r} fill="#1E2029" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
+          <circle r={r} fill="#1E2029" stroke={p.attente ? '#A7A2B5' : COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
           <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>
           {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>

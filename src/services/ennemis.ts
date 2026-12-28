@@ -1,0 +1,82 @@
+// Ennemis de toute une carte, hors du combat en cours : les appeler, les retirer, et leur donner un code quand les joueurs les découvrent.
+import type { Aventure, Point } from '../modele/pack';
+import type { Combat, Combattant, Partie } from '../modele/partie';
+import { dansZone, enAttente, ennemisDeCarte, lettreDe, profilDe, remplacerListe, tirerInitiatives, trier } from './combat';
+import { zoneDevoilee, zonesVoisines } from './partie';
+
+/** Combat qui se prépare : les joueurs n'en voient encore aucun pion, sauf s'il a été rouvert. */
+export const enPreparation = (c: Combat | null) => !!c?.preparation && !c.reprise && !c.renforts;
+
+/** Pion dans une zone que les joueurs n'ont pas découverte. */
+export function dansLeNoir(av: Aventure, p: Partie, sceneId: string, c: Combattant): boolean {
+  const ici = zonesVoisines(av, sceneId).filter((s) => dansZone([c.x, c.y], s.zone as Point[]));
+  return ici.length > 0 && !ici.some((s) => zoneDevoilee(p, s.id));
+}
+
+/** Alerte : ces ennemis entrent dans l'initiative là où ils se trouvent, cachés. Le MJ les fait avancer à leur tour. */
+export function faireVenir(av: Aventure, p: Partie, ids: string[]): Partie {
+  const c = p.combat;
+  if (!c || c.termine) return p;
+  const venus = enAttente(av, p, c.scene).map((e) => e.pion).filter((x) => ids.includes(x.id));
+  if (venus.length === 0) return p;
+  return { ...p, combat: remplacerListe(c, trier([...c.combattants, ...tirerInitiatives(av, venus, c.combattants)])) };
+}
+
+export function retirerDeLaCarte(p: Partie, id: string): Partie {
+  return { ...p, ennemis: { ...p.ennemis, [id]: { ...p.ennemis?.[id], retire: true } } };
+}
+
+/** Ennemis vivants que le MJ a retirés de cette carte. */
+export function retires(av: Aventure, p: Partie, sceneId: string): string[] {
+  return ennemisDeCarte(av, p, sceneId).filter(({ pion }) => p.ennemis?.[pion.id]?.retire && pion.pv > 0 && !pion.compte).map((e) => e.pion.id);
+}
+
+export function remettreSurLaCarte(av: Aventure, p: Partie, sceneId: string): Partie {
+  return { ...p, ennemis: { ...p.ennemis, ...Object.fromEntries(retires(av, p, sceneId).map((id) => [id, { ...p.ennemis?.[id], retire: undefined }])) } };
+}
+
+const cleCarte = (av: Aventure, sceneId: string) => av.scenes.find((s) => s.id === sceneId)?.carte ?? sceneId;
+
+/** Numérote chaque ennemi quand les joueurs le voient pour la première fois : le premier gobelin vu est G1, où qu'il se cachait.
+ * Le numéro ne dit donc rien de ceux qu'ils n'ont pas vus. L'ennemi garde ensuite son code, même recaché. */
+export function coderVus(av: Aventure, p: Partie): Partie {
+  const c = p.combat;
+  if (!c || enPreparation(c)) return p;
+  const provisoire = (x: Combattant) => x.camp !== 'pj' && x.nom === x.court && x.nom !== x.nomPropre && /^[A-Z][a-z]+$/.test(x.court);
+  const vus = c.combattants.filter((x) => provisoire(x) && !x.cache && !dansLeNoir(av, p, c.scene, x));
+  if (vus.length === 0) return p;
+  const cle = cleCarte(av, c.scene);
+  const numeros = { ...p.numeros?.[cle] };
+  const codes = new Map(vus.map((x) => {
+    const lettre = lettreDe(av, profilDe(av, x));
+    numeros[lettre] = (numeros[lettre] ?? 0) + 1;
+    return [x.id, `${lettre}${numeros[lettre]}`];
+  }));
+  const combattants = c.combattants.map((x) => { const code = codes.get(x.id); return code ? { ...x, nom: code, court: code } : x; });
+  return { ...p, numeros: { ...p.numeros, [cle]: numeros }, combat: { ...c, combattants } };
+}
+
+/** Partie d'une version précédente : les pions des combats reçoivent l'identifiant de leur zone, gardent leur code,
+ * et la numérotation reprend après eux. Les survivants d'un combat rangé avaient quitté la carte : ils y restent absents, mais peuvent être remis. */
+export function reprendreEnnemis(av: Aventure, p: Partie): Partie {
+  if (p.ennemis) return p;
+  const numeros: Record<string, Record<string, number>> = {};
+  const ennemis: NonNullable<Partie['ennemis']> = {};
+  const reprendre = (c: Combat): Combat => {
+    const pjs = new Set(c.combattants.filter((x) => x.camp === 'pj').map((x) => x.id));
+    const id = <T extends string | undefined>(x: T) => (x && !pjs.has(x) ? `${c.scene}/${x}` : x) as T;
+    const n = (numeros[cleCarte(av, c.scene)] ??= {});
+    for (const x of c.combattants) {
+      const code = x.camp === 'pj' ? null : /^([A-Z])(\d+)$/.exec(x.court);
+      if (code) n[code[1]] = Math.max(n[code[1]] ?? 0, Number(code[2]));
+    }
+    return { ...c, ...(c.reprise ? { reprise: id(c.reprise) } : {}), combattants: c.combattants.map((x) => ({ ...x, id: id(x.id), ...(x.cible ? { cible: id(x.cible) } : {}) })) };
+  };
+  const bilans = p.bilans && Object.fromEntries(Object.entries(p.bilans).map(([scene, b]) => {
+    if (!b.plateau) return [scene, b];
+    const plateau = reprendre(b.plateau);
+    for (const x of plateau.combattants) if (x.camp !== 'pj') ennemis[x.id] = { x: x.x, y: x.y, pv: x.pv, compte: x.compte, code: /^[A-Z]\d+$/.test(x.court) ? x.court : undefined, combat: scene, retire: x.pv > 0 || undefined };
+    return [scene, { ...b, plateau }];
+  }));
+  return { ...p, combat: p.combat && reprendre(p.combat), ...(bilans ? { bilans } : {}), ennemis, numeros };
+}

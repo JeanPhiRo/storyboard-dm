@@ -1,6 +1,6 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
-import type { BilanCombat, Combat, Combattant, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
+import type { BilanCombat, Combat, Combattant, EtatEnnemi, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé', 'Étourdi', 'Pétrifié', 'Assourdi', 'Invisible'];
@@ -58,10 +58,25 @@ function placeur(zone: Point[] | undefined, pas: number, occupees: Point[] = [])
   };
 }
 
-/** Code suivant pour une initiale (G1, G2…), sans répétition : deux types de même initiale partagent la numérotation. */
-function codeSuivant(liste: Combattant[], initiale: string): string {
-  const numeros = liste.map((x) => new RegExp(`^${initiale}(\\d+)$`).exec(x.court)?.[1]).filter((n) => n !== undefined).map(Number);
-  return `${initiale}${Math.max(0, ...numeros) + 1}`;
+/** Lettre du code d'une créature. Deux types ne partagent jamais la même : un gobelours (O) ne passe pas pour un gobelin (G). */
+export function lettreDe(av: Aventure, m: Monstre | undefined): string {
+  const prises = new Set<string>();
+  for (const x of av.monstres) {
+    const lettres = [...x.nom.normalize('NFD').toUpperCase().replace(/[^A-Z]/g, '')];
+    const lettre = lettres.find((l) => !prises.has(l)) ?? lettres[0] ?? 'X';
+    if (x.id === m?.id) return lettre;
+    prises.add(lettre);
+  }
+  return 'P';
+}
+
+/** Code d'un ennemi que les joueurs n'ont pas encore vu (Ga, Gb… puis Gaa), pour le MJ seul. Il reçoit un numéro quand ils le découvrent : voir coderVus. */
+function codeProvisoire(pris: Set<string>, lettre: string): string {
+  const alphabet = 'abcdefghijklmnopqrstuvwxyz';
+  for (let i = 0; ; i++) {
+    const code = lettre + (i < 26 ? '' : alphabet[Math.floor(i / 26) - 1]) + alphabet[i % 26];
+    if (!pris.has(code)) { pris.add(code); return code; }
+  }
 }
 
 /** Les joueurs connaissent-ils ce PNJ ? Un PNJ hostile dès le départ de l'aventure ne l'est pas encore. */
@@ -71,9 +86,11 @@ function rencontre(p: Partie, pnjId: string | undefined): boolean {
 }
 
 /** Le code ne dévoile rien aux joueurs ; un PNJ déjà rencontré garde son nom. */
-function identite(p: Partie, liste: Combattant[], initiale: string, nomPropre?: string, pnj?: string): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
+function identite(p: Partie, pris: Set<string>, lettre: string, connu: string | undefined, nomPropre?: string, pnj?: string): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
+  // Réservé même s'il ne sert pas : le code des autres ne change pas quand celui-ci est vu ou reconnu.
+  const provisoire = codeProvisoire(pris, lettre);
   if (nomPropre && rencontre(p, pnj)) return { nom: nomPropre, court: initiales(nomPropre), nomPropre, pnj };
-  const code = codeSuivant(liste, initiale);
+  const code = connu ?? provisoire;
   return { nom: code, court: code, nomPropre, pnj };
 }
 
@@ -98,7 +115,70 @@ export function placesDuGroupe(av: Aventure, p: Partie, sceneId: string): Record
   return ici && Object.keys(ici).length > 0 ? ici : undefined;
 }
 
-// Prépare un combat pour une scène : les personnages présents et les créatures prévues par le pack.
+export interface EnnemiCarte { pion: Combattant; /** Scène où le pack le place. */ origine: string; /** Scène où il se trouve maintenant. */ ici: string }
+
+/** Tous les ennemis de la carte d'une scène, zones voisines comprises, dans leur état d'aujourd'hui : morts et retirés aussi. */
+export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): EnnemiCarte[] {
+  const zones = zonesVoisines(av, sceneId);
+  const pris = new Set<string>();
+  return (zones.length > 0 ? zones : av.scenes.filter((s) => s.id === sceneId)).flatMap((scene) => {
+    const pas = av.cartes.find((c) => c.id === scene.carte)?.taillecase ?? 20;
+    const [cx, cy] = centre(scene.zone);
+    const placer = placeur(scene.zone, pas);
+    const liste: EnnemiCarte[] = [];
+    const ajouter = (rang: string, nouveau: Omit<Combattant, 'id' | 'init' | 'etats' | 'cache' | 'nom' | 'court' | 'x' | 'y'>, lettre: string, voulue: Point, duPack: boolean) => {
+      const id = `${scene.id}/${rang}`;
+      const { code, combat: _c, retire: _r, ...etat }: EtatEnnemi = p.ennemis?.[id] ?? {};
+      const place = placer(voulue, duPack);
+      const pion: Combattant = { id, init: 0, etats: [], cache: true, ...nouveau, ...identite(p, pris, lettre, code, nouveau.nomPropre, nouveau.pnj), ...place, ...etat };
+      // Un pion jamais déplacé est dans sa zone d'origine, même si le pack le pose sur le bord.
+      const ici = etat.x === undefined ? undefined : zones.find((s) => dansZone([pion.x, pion.y], s.zone as Point[]));
+      liste.push({ pion, origine: scene.id, ici: ici?.id ?? scene.id });
+    };
+    let n = 0;
+    const total = scene.creatures.reduce((t, cr) => t + cr.nombre, 0);
+    for (const cr of scene.creatures) {
+      const m = av.monstres.find((x) => x.id === cr.monstre);
+      if (!m) continue;
+      for (let k = 0; k < cr.nombre; k++) {
+        n++;
+        const incarne = k === 0 ? av.pnj.find((x) => x.id === cr.pnj) : undefined;
+        ajouter(`c-${m.id}-${n}`, { nomPropre: incarne?.nom ?? cr.noms?.[k], pnj: incarne?.id, camp: 'monstre', ref: m.id, pv: m.pv, pvMax: m.pv, ca: caAvec(m, cr.armes?.[k]), arme: cr.armes?.[k] },
+          lettreDe(av, m), cr.positions?.[k] ?? [cx + (n - (total + 1) / 2) * pas, cy - pas * (1 + (n % 2))], !!cr.positions?.[k]);
+      }
+    }
+    scene.pnj.forEach((id, k) => {
+      const pnj = av.pnj.find((x) => x.id === id);
+      if (!pnj || pnj.pv === undefined) return;
+      const prof = av.monstres.find((m) => m.id === pnj.profil);
+      ajouter(`c-${pnj.id}`, { nomPropre: pnj.nom, pnj: pnj.id, camp: prof ? 'monstre' : 'pnj', ref: pnj.id, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof ? caAvec(prof) : 10 },
+        lettreDe(av, prof), scene.positionsPnj?.[id] ?? [cx + pas * (3 + k * 2), cy - pas * 3], !!scene.positionsPnj?.[id]);
+    });
+    return liste;
+  });
+}
+
+/** Combat terminé avant que l'app garde ses pions : on ne sait plus qui y est mort. */
+const pionsPerdus = (p: Partie, sceneId: string) => !!bilanDe(p, sceneId) && !p.bilans?.[sceneId]?.plateau && p.combat?.scene !== sceneId;
+
+/** Ennemis encore à craindre sur cette carte, hors du combat en cours : ni morts, ni vaincus, ni retirés. */
+export function enAttente(av: Aventure, p: Partie, sceneId: string): EnnemiCarte[] {
+  const pris = new Set(p.combat?.combattants.map((c) => c.id));
+  return ennemisDeCarte(av, p, sceneId).filter(({ pion, origine }) =>
+    pion.pv > 0 && !pion.compte && !pris.has(pion.id) && !p.ennemis?.[pion.id]?.retire && !pionsPerdus(p, origine));
+}
+
+/** Même initiative pour toutes les créatures d'un type : celle déjà tirée dans ce combat, sinon un nouveau jet. */
+export function tirerInitiatives(av: Aventure, nouveaux: Combattant[], presents: Combattant[], d20 = () => 1 + Math.floor(Math.random() * 20)): Combattant[] {
+  const inits = new Map(presents.filter((c) => c.camp !== 'pj').map((c) => [c.ref, c.init]));
+  return nouveaux.map((c) => {
+    const m = profilDe(av, c);
+    if (!inits.has(c.ref)) inits.set(c.ref, m ? d20() + Math.floor((m.carac[1] - 10) / 2) : 0);
+    return { ...c, init: inits.get(c.ref) ?? 0 };
+  });
+}
+
+// Prépare un combat pour une scène : les personnages présents et les ennemis qui se trouvent dans la zone, prévus par le pack ou venus d'ailleurs.
 // Tout est prêt sans saisie côté créatures : initiative tirée, arme choisie, placées sur la carte et cachées aux joueurs.
 export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = () => 1 + Math.floor(Math.random() * 20)): Combat {
   const scene = av.scenes.find((s) => s.id === sceneId);
@@ -128,33 +208,9 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
     init: 0, pv: pj.pvMax, pvMax: pj.pvMax, ca: pj.ca, etats: [], cache: false,
     ...(places[`c-${pj.id}`] ?? placer(departPj(i), !!groupe[i])),
   }));
-  let n = 0;
-  const total = scene?.creatures.reduce((t, cr) => t + cr.nombre, 0) ?? 0;
-  scene?.creatures.forEach((cr) => {
-    const m = av.monstres.find((x) => x.id === cr.monstre);
-    if (!m) return;
-    const init = d20() + Math.floor((m.carac[1] - 10) / 2);
-    for (let k = 0; k < cr.nombre; k++) {
-      n++;
-      const incarne = k === 0 ? av.pnj.find((x) => x.id === cr.pnj) : undefined;
-      liste.push({
-        id: `c-${m.id}-${n}`, ...identite(p, liste, m.nom[0].toUpperCase(), incarne?.nom ?? cr.noms?.[k], incarne?.id), camp: 'monstre', ref: m.id,
-        init, pv: m.pv, pvMax: m.pv, ca: caAvec(m, cr.armes?.[k]), etats: [], cache: true, arme: cr.armes?.[k],
-        ...placer(cr.positions?.[k] ?? [cx + (n - (total + 1) / 2) * pas, cy - pas * (1 + (n % 2))], !!cr.positions?.[k]),
-      });
-    }
-  });
-  scene?.pnj.forEach((id, k) => {
-    const pnj = av.pnj.find((x) => x.id === id);
-    if (!pnj || pnj.pv === undefined) return;
-    const prof = av.monstres.find((m) => m.id === pnj.profil);
-    const allie = ['allie', 'captif', 'rencontre'].includes(p.pnj[pnj.id]?.statut ?? '') || !prof;
-    liste.push({
-      id: `c-${pnj.id}`, ...identite(p, liste, prof ? prof.nom[0].toUpperCase() : 'P', pnj.nom, pnj.id), camp: allie && !prof ? 'pnj' : 'monstre', ref: pnj.id,
-      init: prof ? d20() + Math.floor((prof.carac[1] - 10) / 2) : 0, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof ? caAvec(prof) : 10,
-      etats: [], cache: true, ...placer(scene.positionsPnj?.[id] ?? [cx + pas * (3 + k * 2), cy - pas * 3], !!scene.positionsPnj?.[id]),
-    });
-  });
+  // Un ennemi reste où il est, sauf si un personnage occupe sa case.
+  const presents = enAttente(av, { ...p, combat: null }, sceneId).filter((e) => e.ici === sceneId).map(({ pion }) => ({ ...pion, ...placer([pion.x, pion.y], true) }));
+  liste.push(...tirerInitiatives(av, presents, [], d20));
   const decors = p.decors?.[sceneId];
   return { scene: sceneId, preparation: true, round: 1, actif: 0, combattants: trier(liste), ...(decors ? { decors } : {}) };
 }
@@ -312,7 +368,7 @@ export function rouvrirPreparation(c: Combat): Combat {
 }
 
 /** Change la liste sans changer celui dont c'est le tour. */
-function remplacerListe(c: Combat, combattants: Combattant[]): Combat {
+export function remplacerListe(c: Combat, combattants: Combattant[]): Combat {
   const i = combattants.findIndex((x) => x.id === c.combattants[c.actif]?.id);
   return { ...c, combattants, actif: i >= 0 ? i : combattants.length ? c.actif % combattants.length : 0 };
 }
@@ -345,9 +401,9 @@ export function ajouterPersonnage(av: Aventure, p: Partie, pj: Personnage, init:
 }
 
 /** Renfort : même initiative que les créatures du même type déjà présentes, sinon un nouveau jet. */
-export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1 + Math.floor(Math.random() * 20), pas = 20): Combat {
+export function ajouterCreature(c: Combat, m: Monstre, id: string, d20 = () => 1 + Math.floor(Math.random() * 20), pas = 20, lettre = m.nom[0].toUpperCase(), pris: string[] = []): Combat {
   const memes = c.combattants.filter((x) => x.ref === m.id);
-  const code = codeSuivant(c.combattants, m.nom[0].toUpperCase());
+  const code = codeProvisoire(new Set([...c.combattants.map((x) => x.court), ...pris]), lettre);
   const nomPropre = m.noms?.find((n) => !c.combattants.some((x) => x.nomPropre === n));
   const repere = memes[0] ?? c.combattants[0];
   // La case libre la plus proche de ses semblables : plusieurs renforts de suite ne se superposent pas.
@@ -502,11 +558,10 @@ export interface GroupeCreatures { monstre: string; nombre: number; tues: number
 /** Créatures d'une scène, par type : celles du combat en cours ou terminé, renforts et ajouts compris, sinon celles du pack. */
 export function creaturesDe(av: Aventure, p: Partie, sceneId: string): GroupeCreatures[] {
   const prevues = av.scenes.find((s) => s.id === sceneId)?.creatures ?? [];
-  const combat = p.combat?.scene === sceneId ? p.combat : p.bilans?.[sceneId]?.plateau;
-  if (!combat) return prevues.map((c) => ({ monstre: c.monstre, nombre: c.nombre, tues: 0, note: c.note }));
   // Les PNJ de la scène ont leur propre section : seuls les combattants tirés du bestiaire comptent ici.
   const ids = av.monstres.map((m) => m.id);
-  const presents = combat.combattants.filter((x) => x.camp === 'monstre' && ids.includes(x.ref ?? ''));
+  const presents = combattantsDe(av, p, sceneId).filter((x) => x.camp === 'monstre' && ids.includes(x.ref ?? ''));
+  if (!combatDe(p, sceneId) && presents.length === prevues.reduce((n, c) => n + c.nombre, 0)) return prevues.map((c) => ({ monstre: c.monstre, nombre: c.nombre, tues: 0, note: c.note }));
   // D'abord les types prévus, dans l'ordre du pack, puis les nouveaux venus.
   return [...new Set([...prevues.map((c) => c.monstre), ...ids])].flatMap((monstre) => {
     const memes = presents.filter((x) => x.ref === monstre);
@@ -514,6 +569,16 @@ export function creaturesDe(av: Aventure, p: Partie, sceneId: string): GroupeCre
     const note = prevues.filter((c) => c.monstre === monstre && c.note).map((c) => c.note).join(' ');
     return [{ monstre, nombre: memes.length, tues: memes.filter((x) => x.pv === 0).length, note: note || undefined }];
   });
+}
+
+const combatDe = (p: Partie, sceneId: string) => (p.combat?.scene === sceneId ? p.combat : p.bilans?.[sceneId]?.plateau);
+
+/** Ennemis à compter dans une scène. Chacun n'est compté qu'une fois : là où il s'est battu en dernier, sinon là où le pack le place. */
+function combattantsDe(av: Aventure, p: Partie, sceneId: string): Combattant[] {
+  const lieu = (id: string) => (p.combat?.combattants.some((x) => x.id === id) ? p.combat.scene : p.ennemis?.[id]?.combat);
+  const battus = (combatDe(p, sceneId)?.combattants ?? []).filter((x) => x.camp !== 'pj' && (lieu(x.id) ?? sceneId) === sceneId);
+  const autres = ennemisDeCarte(av, p, sceneId).filter((e) => e.origine === sceneId && !lieu(e.pion.id) && !battus.some((x) => x.id === e.pion.id));
+  return [...battus, ...autres.map((e) => e.pion)];
 }
 
 export interface Chasse { scene: Scene; prevus: number; tues: number; note?: string;
@@ -525,14 +590,8 @@ export function chasseDe(av: Aventure, p: Partie, monstre: string): Chasse[] {
   return av.scenes.flatMap((scene) => {
     const groupes = scene.creatures.filter((c) => c.monstre === monstre);
     const note = groupes.map((c) => c.note).filter(Boolean).join(', ') || undefined;
-    const combat = p.combat?.scene === scene.id ? p.combat : p.bilans?.[scene.id]?.plateau;
-    if (combat) {
-      const memes = combat.combattants.filter((x) => x.camp === 'monstre' && profilDe(av, x)?.id === monstre);
-      return memes.length ? [{ scene, prevus: memes.length, tues: memes.filter((x) => x.pv === 0).length, note }] : [];
-    }
-    const pnj = scene.pnj.filter((id) => av.pnj.some((x) => x.id === id && x.profil === monstre && x.pv !== undefined)).length;
-    const prevus = groupes.reduce((n, c) => n + c.nombre, 0) + pnj;
-    return prevus ? [{ scene, prevus, tues: 0, note, ...(bilanDe(p, scene.id) ? { perdu: true } : {}) }] : [];
+    const memes = combattantsDe(av, p, scene.id).filter((x) => x.camp === 'monstre' && profilDe(av, x)?.id === monstre);
+    return memes.length ? [{ scene, prevus: memes.length, tues: memes.filter((x) => x.pv === 0).length, note, ...(pionsPerdus(p, scene.id) ? { perdu: true } : {}) }] : [];
   });
 }
 
@@ -546,14 +605,47 @@ export function pionsDuGroupe(c: Combat): Record<string, { x: number; y: number 
   return Object.fromEntries(c.combattants.filter((x) => x.camp === 'pj').map(({ id, x, y }) => [id, { x, y }]));
 }
 
-/** Retire les pions d'un combat terminé, en retenant leur place pour d'éventuels renforts. Le groupe reste sur la carte. Les objets de la carte gardent la leur. */
+/** Un code numéroté est connu des joueurs ; un code provisoire ou le nom d'un PNJ reconnu n'est pas à retenir. */
+const etatDe = (c: Combattant): EtatEnnemi => ({
+  x: c.x, y: c.y, pv: c.pv, pvMax: c.pvMax, ca: c.ca, caCorrigee: c.caCorrigee, arme: c.arme, etats: c.etats, compte: c.compte,
+  code: /^[A-Z]\d+$/.test(c.court) ? c.court : undefined,
+});
+
+/** Range les pions d'un combat terminé, en retenant leur place pour d'éventuels renforts. Le groupe et les survivants restent sur la carte. Les objets de la carte gardent la leur. */
 export function viderPlateau(av: Aventure, p: Partie): Partie {
   const c = p.combat;
   if (!c?.termine) return p;
   return {
-    ...garderPlaces(av, p, c.scene, pionsDuGroupe(c)), combat: null, decors: c.decors ? { ...p.decors, [c.scene]: c.decors } : p.decors,
+    ...garderPlaces(av, p, c.scene, pionsDuGroupe(c)), combat: null,
+    ennemis: { ...p.ennemis, ...Object.fromEntries(c.combattants.filter((x) => x.camp !== 'pj').map((x) => [x.id, { ...etatDe(x), combat: c.scene }])) },
+    decors: c.decors ? { ...p.decors, [c.scene]: c.decors } : p.decors,
     bilans: { ...p.bilans, [c.scene]: { ...(bilanDe(p, c.scene) ?? { px: 0, parPj: 0 }), plateau: c } },
   };
+}
+
+/** Bouton « Retirer les ennemis » : les survivants du combat terminé quittent aussi la carte. */
+export function retirerEnnemis(av: Aventure, p: Partie): Partie {
+  const partis = p.combat?.termine ? p.combat.combattants.filter((x) => x.camp === 'monstre') : [];
+  const r = viderPlateau(av, p);
+  return { ...r, ennemis: { ...r.ennemis, ...Object.fromEntries(partis.map((x) => [x.id, { ...r.ennemis?.[x.id], retire: true }])) } };
+}
+
+/** Un ennemi sorti d'un combat reprend sa place sur la carte, avec ses blessures. */
+export function sortirDuCombat(p: Partie, id: string): Partie {
+  const x = p.combat?.combattants.find((k) => k.id === id);
+  if (!p.combat || !x) return p;
+  return { ...p, combat: retirerCombattant(p.combat, id), ennemis: x.camp === 'pj' ? p.ennemis : { ...p.ennemis, [id]: { ...p.ennemis?.[id], ...etatDe(x), retire: undefined } } };
+}
+
+/** Pions d'un ancien combat, tels qu'ils sont aujourd'hui : un survivant a pu bouger, être blessé ou mourir dans une autre zone. */
+function revenants(p: Partie, sceneId: string, anciens: Combattant[]): Combattant[] {
+  return anciens.filter((x) => x.camp !== 'pj').flatMap((x) => {
+    const e = p.ennemis?.[x.id];
+    if (!e || x.pv === 0 || x.compte) return [x];
+    if (e.combat !== sceneId && (e.pv === 0 || e.compte)) return [];
+    const { code, combat: _c, retire: _r, ...etat } = e;
+    return [{ ...x, ...etat, ...(code ? { nom: code, court: code } : {}) }];
+  });
 }
 
 /** De nouveaux ennemis arrivent dans un combat terminé : il se rouvre tel qu'il a été laissé. Les morts restent morts,
@@ -569,8 +661,11 @@ export function ouvrirRenforts(av: Aventure, p: Partie, sceneId: string): Partie
     const ancien = avant.combattants.find((k) => k.id === x.id);
     return ancien ? { ...ancien, init: 0, ...placesDuGroupe(av, range, sceneId)?.[x.id] } : x;
   });
+  // Ceux que le MJ a amenés dans cette zone depuis sont déjà là.
+  const anciens = revenants(range, sceneId, avant.combattants);
+  const venus = tirerInitiatives(av, neuf.combattants.filter((x) => x.camp !== 'pj' && !anciens.some((k) => k.id === x.id)), anciens);
   const decors = range.decors?.[sceneId] ?? avant.decors;
-  const combat: Combat = { ...avant, ...(decors ? { decors } : {}), preparation: true, renforts: true, round: 1, actif: 0, combattants: [...pjs, ...avant.combattants.filter((x) => x.camp !== 'pj')] };
+  const combat: Combat = { ...avant, ...(decors ? { decors } : {}), preparation: true, renforts: true, round: 1, actif: 0, combattants: [...pjs, ...anciens, ...venus] };
   const r = passerEnCours(av, devoilerCarte(av, range, sceneId), sceneId);
   // La carte déjà montrée aux joueurs le reste : les renforts arrivent cachés.
   return { ...r, sceneCourante: sceneId, combat, ecran: p.ecran.mode === 'carte' ? p.ecran : r.ecran };
@@ -584,5 +679,5 @@ export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const avant = p.bilans?.[c.scene]?.plateau;
   // Le groupe a pu bouger depuis ce combat : il reste où il était en dernier.
   const places = placesDuGroupe(av, p, c.scene);
-  return { ...p, scenes, combat: avant ? { ...avant, combattants: avant.combattants.map((x) => ({ ...x, ...(x.camp === 'pj' ? places?.[x.id] : undefined) })) } : null };
+  return { ...p, scenes, combat: avant ? { ...avant, combattants: [...avant.combattants.filter((x) => x.camp === 'pj').map((x) => ({ ...x, ...places?.[x.id] })), ...revenants(p, c.scene, avant.combattants)] } : null };
 }
