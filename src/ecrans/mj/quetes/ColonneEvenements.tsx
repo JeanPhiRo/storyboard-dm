@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Evenement } from '../../../modele/pack';
+import { nomEtape } from '../../../services/etapes';
 import { annulerEvenement, evenementLibre, evenementsLibres, pxEvenement, realiserEvenement, sceneEnCours } from '../../../services/partie';
 
 export function ColonneEvenements() {
@@ -27,7 +28,7 @@ export function ColonneEvenements() {
     const px = pxEvenement(e);
     // Les PX ont leur pastille : inutile de les répéter en tête du détail.
     const detail = px ? e.detail.replace(/^\+\d+ PX( · )?/, '') : e.detail;
-    const sous = fait ? heure(fait) : [avecLieu && lieu(e), detail].filter(Boolean).join(' · ');
+    const sous = (fait ? [e.scene && nomEtape(aventure, e.scene), heure(fait)] : [avecLieu && lieu(e), detail]).filter(Boolean).join(' · ');
     return (
       <label key={e.id} className={`coche ${fait ? 'suivi-fait' : ''}`}>
         <input type="checkbox" checked={!!fait} onChange={() => maj((av, p) => (p.evenements[e.id] ? annulerEvenement(av, p, e.id) : realiserEvenement(av, p, e.id)))} />
