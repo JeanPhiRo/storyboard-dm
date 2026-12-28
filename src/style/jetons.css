@@ -520,6 +520,9 @@ button.entete-etape:hover { background: var(--creux); }
 .plateau-zone-nom strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
 .plateau-zone-nom > .petit { display: flex; align-items: center; gap: 6px; color: var(--soin); white-space: nowrap; }
 .plateau-zone.cachee .plateau-zone-nom > .petit { color: var(--arcane); }
+.plateau-zones.large { flex-basis: 440px; }
+.plateau-zone-nom .plateau-zone-ennemis { color: var(--danger); }
+.btn.petit.alerte { border-color: var(--danger); color: var(--danger); }
 .plateau-devoiler { min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
 .plateau-devoiler.cachee { border-color: var(--arcane); color: var(--arcane); }
 

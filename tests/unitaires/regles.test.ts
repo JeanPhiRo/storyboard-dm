@@ -9,6 +9,7 @@ import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir
 import { flecheVers } from '../../src/services/fleche';
 import { etendueDes, graduations, lettres } from '../../src/services/cases';
 import { deplacerPion, explorationDe, ouvrirPlateau, reprendrePositions } from '../../src/services/exploration';
+import { coderVus } from '../../src/services/ennemis';
 import { cadreJoueurs } from '../../src/composants/CarteZones';
 import type { Combat, Combattant, Partie } from '../../src/modele/partie';
 
@@ -156,12 +157,12 @@ describe('déroulement du combat', () => {
     const p = avecGroupe();
     const c = preparerCombat(avN, p, 's2', () => 10);
     const betes = (k: typeof c) => k.combattants.filter((x) => x.ref === m.id).map((x) => [x.nom, x.court, x.nomPropre]);
-    expect(betes(c)).toEqual([[`${L}1`, `${L}1`, 'Grand Chef'], [`${L}2`, `${L}2`, 'Un'], [`${L}3`, `${L}3`, 'Deux']]);
-    const joue = commencerCombat({ ...c, combattants: c.combattants.map((x) => ({ ...x, cache: false })) });
+    expect(betes(c)).toEqual([[`${L}a`, `${L}a`, 'Grand Chef'], [`${L}b`, `${L}b`, 'Un'], [`${L}c`, `${L}c`, 'Deux']]);
+    const joue = coderVus(avN, { ...devoilee(p), combat: commencerCombat({ ...c, combattants: c.combattants.map((x) => ({ ...x, cache: false })) }) }).combat!;
     const vu = JSON.stringify(vueJoueurs(avN, { ...devoilee(p), combat: joue }));
     expect(vu).toContain(`${L}1`);
     expect(vu).not.toContain('Chef');
-    expect(ajouterCreature(joue, avN.monstres[0], 'r').combattants.find((x) => x.id === 'r')).toMatchObject({ nom: `${L}4`, nomPropre: 'Trois' });
+    expect(ajouterCreature(joue, avN.monstres[0], 'r').combattants.find((x) => x.id === 'r')).toMatchObject({ nom: `${L}a`, nomPropre: 'Trois' });
     const chef = joue.combattants.find((x) => x.pnj === 'pnj-chef')!;
     const r = reconnaitre({ ...p, combat: joue }, chef.id);
     expect(r.pnj['pnj-chef'].statut).toBe('rencontre');
@@ -170,7 +171,7 @@ describe('déroulement du combat', () => {
     const noms = (q: Partie) => vueJoueurs(avN, { ...devoilee(q), combat: q.combat }).ennemis!.map((e) => e.nom).filter(Boolean);
     expect(noms({ ...p, combat: joue })).toEqual([]);
     expect(noms(r)).toEqual(['Grand Chef']);
-    expect(betes(preparerCombat(avN, r, 's2', () => 10)).map((x) => x[0]).sort()).toEqual([`${L}1`, `${L}2`, 'Grand Chef'].sort());
+    expect(betes(preparerCombat(avN, r, 's2', () => 10)).map((x) => x[0]).sort()).toEqual([`${L}b`, `${L}c`, 'Grand Chef'].sort());
   });
   it('donne le tour à n’importe qui sans toucher à l’ordre ni au round', () => {
     let c = commencerCombat(preparerCombat(av, avecGroupe(), 's2', () => 10));

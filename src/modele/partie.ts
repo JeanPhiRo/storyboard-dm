@@ -107,6 +107,16 @@ export interface BilanCombat { tues?: number; monstres?: number; px: number; par
   plateau?: Combat;
 }
 
+/** Ce qu'un ennemi garde hors d'un combat : ce qui a changé depuis le pack, là où il est maintenant. */
+export interface EtatEnnemi extends Partial<Pick<Combattant, 'x' | 'y' | 'pv' | 'pvMax' | 'ca' | 'caCorrigee' | 'arme' | 'etats' | 'compte'>> {
+  /** Code que les joueurs lui connaissent (G1). */
+  code?: string;
+  /** Scène de son dernier combat, qui n'est pas toujours celle où le pack le place. */
+  combat?: string;
+  /** Pion retiré de la carte par le MJ : enfui, prisonnier… */
+  retire?: boolean;
+}
+
 export interface PoseDecor { x: number; y: number; angle: number }
 
 export interface ElementInventaire {
@@ -135,6 +145,10 @@ export interface Partie {
   // connu : les joueurs savent qui il est, son nom remplace son code en combat.
   // initial : statut de départ du pack déjà appliqué (voir reprendreStatutsPnj).
   pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj }>;
+  /** Ennemis déplacés, blessés, tués ou retirés, par identifiant de pion. Absent des parties d'avant (voir reprendreEnnemis). */
+  ennemis?: Record<string, EtatEnnemi>;
+  /** Dernier numéro donné par carte et par lettre : les codes suivent l'ordre où les joueurs découvrent les ennemis. */
+  numeros?: Record<string, Record<string, number>>;
   quetes: Record<string, StatutQuete>;
   evenements: Record<string, number>;
   journal: Entree[];

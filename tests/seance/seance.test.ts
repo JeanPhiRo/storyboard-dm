@@ -112,9 +112,9 @@ it('mène une séance du pack à la restauration', async () => {
   const tour = page.locator('.combat-tete h1');
   await expect.poll(() => tour.innerText()).toContain('au tour de Aria');
   await page.getByRole('button', { name: 'Tour suivant' }).click();
-  await expect.poll(() => tour.innerText()).toContain('au tour de R1');
-  for (const rat of ['R1', 'R2', 'R3']) {
-    await page.locator('.combat-nom', { hasText: rat }).click();
+  await expect.poll(() => tour.innerText()).toContain('au tour de Ra');
+  for (const rat of ['Ra', 'Rb', 'Rc']) {
+    await page.getByTitle(`Voir la fiche de ${rat}`, { exact: true }).click();
     await page.getByLabel(`Points de vie à retirer ou à rendre à ${rat}`).fill('7');
     await page.getByRole('button', { name: 'Dégâts' }).first().click();
   }

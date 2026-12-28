@@ -6,6 +6,7 @@ import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
+import { coderVus, reprendreEnnemis } from '../services/ennemis';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
 import { copieAncienne, nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
 import { DOSSIER_PERSO, choisir, fusionner, illustrer } from '../services/ambiances';
@@ -248,7 +249,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     await depotReglages.ecrire('derniere-partie', id);
     // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
     let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
-    let partie = reprendreStatutsPnj(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p)))));
+    let partie = reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p))))));
     if (partie !== p) await depotParties.ecrire(partie);
     if (partie.textes && Object.keys(partie.textes).length) {
       textes = { ...textes, ...partie.textes };
@@ -287,7 +288,7 @@ export const useMagasin = create<Etat>((set, get) => ({
   maj(f) {
     const { aventure, partie } = get();
     if (!aventure || !partie) return;
-    const p = { ...f(aventure, partie), modifieLe: Date.now() };
+    const p = { ...coderVus(aventure, f(aventure, partie)), modifieLe: Date.now() };
     set({ partie: p, parties: get().parties.map((x) => (x.id === p.id ? p : x)) });
     diffuser(aventure, p);
     clearTimeout(minuterie);

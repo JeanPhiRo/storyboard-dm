@@ -6,9 +6,10 @@ import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
-import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, libelle, majCombattant } from '../../../services/combat';
+import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, enAttente, lettreDe, libelle, majCombattant, profilDe } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
-import { ouvrirPlateau } from '../../../services/exploration';
+import { faireVenir, retirerDeLaCarte } from '../../../services/ennemis';
+import { deplacerPion, ouvrirPlateau } from '../../../services/exploration';
 import { usePointeurCarte } from './usePointeurCarte';
 import { graduations } from '../../../services/cases';
 import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
@@ -65,7 +66,7 @@ export function FenetreAjout({ fermer }: { fermer: () => void }) {
       if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, 0));
       else if (m) maj((av, p) => {
         const pas = av.cartes.find((k) => k.id === av.scenes.find((s) => s.id === p.combat?.scene)?.carte)?.taillecase;
-        return p.combat ? { ...p, combat: ajouterCreature(p.combat, m, `c-${m.id}-${Date.now()}`, undefined, pas) } : p;
+        return p.combat ? { ...p, combat: ajouterCreature(p.combat, m, `c-${m.id}-${Date.now()}`, undefined, pas, lettreDe(av, m), enAttente(av, p, p.combat.scene).map((e) => e.pion.court)) } : p;
       });
       fermer();
     }}>
@@ -118,6 +119,11 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
   const racine = useRef<HTMLDivElement>(null);
   const [large, haut] = useTaille(racine, !!carte);
   const [choisi, setChoisi] = useState<string>();
+  // Les autres ennemis de la carte : à placer avant le combat, à faire venir pendant.
+  const attente = aventure && partie ? enAttente(aventure, partie, combat.scene) : [];
+  const [autre, setAutre] = useState<string>();
+  const ailleurs = attente.find((e) => e.pion.id === autre);
+  const enJeu = !combat.termine;
   const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
   const urls = useImages(aventure?.id, decors.map((d) => d.image));
   // Vue choisie par le MJ ; sans elle, le cadrage automatique suit les pions.
@@ -186,14 +192,18 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
       <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
       <CarteZones carte={carte} label="Plateau de combat" grille reperes={{ taille: [large, haut] }} imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const, numero: s.numero, voilee: !!partie && !zoneDevoilee(partie, s.id) }))} numeros={!!exploration}
-        pions={combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))}
+        pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, cache: true, attente: enJeu, choisi: c.id === autre })), ...combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))]}
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
-        deplacer={exploration ?? ((id, x, y) => majCombat((c) => majCombattant(c, id, { x, y })))}
-        choisirPion={(id) => { setChoisi(undefined); choisir?.(id); }}
+        deplacer={(id, x, y) => {
+          if (attente.some((e) => e.pion.id === id)) maj((av, p) => deplacerPion(av, p, combat.scene, id, x, y));
+          else if (exploration) exploration(id, x, y);
+          else majCombat((c) => majCombattant(c, id, { x, y }));
+        }}
+        choisirPion={(id) => { setChoisi(undefined); const dehors = attente.some((e) => e.pion.id === id); setAutre(dehors && id !== autre ? id : undefined); if (!dehors) choisir?.(id); }}
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
-        deplacerDecor={(id, x, y) => { setChoisi(id); maj((_, p) => deplacerDecor(p, combat.scene, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
-        choisirDecor={(id) => setChoisi(id === choisi ? undefined : id)} />
+        deplacerDecor={(id, x, y) => { setAutre(undefined); setChoisi(id); maj((_, p) => deplacerDecor(p, combat.scene, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
+        choisirDecor={(id) => { setAutre(undefined); setChoisi(id === choisi ? undefined : id); }} />
       </div>
       <div className="plateau-haut">
         <button type="button" className="btn plateau-joueurs" aria-pressed={affichee} title={affichee ? 'Cliquer pour la retirer : les joueurs reverront l’illustration' : 'L’écran des joueurs montre autre chose : y mettre cette carte. Les cachés restent cachés.'}
@@ -212,6 +222,15 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
         )}
       </div>
       {vue && <button type="button" className="btn plateau-recentrer" title="Revenir au cadrage de départ" onClick={() => setVue(undefined)}>Recentrer</button>}
+      {ailleurs && (
+        <div className="plateau-decor" role="group" aria-label={`Ennemi ${ailleurs.pion.court}`}>
+          <strong>{ailleurs.pion.court}</strong>
+          <span>{[ailleurs.pion.nomPropre, profilDe(aventure, ailleurs.pion)?.nom].filter(Boolean).join(' · ')}{ailleurs.pion.pv < ailleurs.pion.pvMax && <span className="doux"> · {ailleurs.pion.pv} / {ailleurs.pion.pvMax} PV</span>}</span>
+          {enJeu && <button type="button" className="btn contour-or" title="Il entre dans l’initiative là où il est, caché aux joueurs" onClick={() => { maj((av, p) => faireVenir(av, p, [ailleurs.pion.id])); setAutre(undefined); }}>Faire venir au combat</button>}
+          <button type="button" className="btn" title="Enfui, prisonnier… Il peut être remis depuis « Ouvrir le plateau »" onClick={() => { maj((_, p) => retirerDeLaCarte(p, ailleurs.pion.id)); setAutre(undefined); }}>Retirer de la carte</button>
+          <button type="button" className="btn" onClick={() => setAutre(undefined)}>Fermer</button>
+        </div>
+      )}
       {decor && (
         <div className="plateau-decor">
           <strong>{decor.nom}</strong>

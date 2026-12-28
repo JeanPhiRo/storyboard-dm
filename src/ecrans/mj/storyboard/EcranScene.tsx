@@ -126,10 +126,11 @@ export function EcranScene() {
             ))}
           {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat se lance avec le bouton « Musique » de l’écran Combat.</span>}
         </section>
-        {scene.creatures.length > 0 && (
+        {(scene.creatures.length > 0 || creatures.length > 0 || bilan) && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2 className="t">Créatures</h2>
             {bilan && <div className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilan)}</span></div>}
+            {creatures.length === 0 && !bilan && <span className="petit doux">Parties se battre dans une autre zone.</span>}
             {creatures.map((c, i) => {
               const m = aventure.monstres.find((x) => x.id === c.monstre);
               return (

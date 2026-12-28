@@ -38,10 +38,12 @@ export function ouvrirPlateau(av: Aventure, p: Partie, scene: string): Partie {
 }
 
 export function deplacerPion(av: Aventure, p: Partie, scene: string, id: string, x: number, y: number): Partie {
-  if (p.combat && memeCarte(av, scene, p.combat.scene)) {
+  if (p.combat && memeCarte(av, scene, p.combat.scene) && p.combat.combattants.some((c) => c.id === id)) {
     return { ...p, combat: { ...p.combat, combattants: p.combat.combattants.map((c) => (c.id === id ? { ...c, x, y } : c)) } };
   }
-  return garderPlaces(av, p, scene, { ...pionsDuGroupe(explorationDe(av, p, scene)), [id]: { x, y } });
+  const groupe = pionsDuGroupe(explorationDe(av, p, scene));
+  if (!groupe[id]) return { ...p, ennemis: { ...p.ennemis, [id]: { ...p.ennemis?.[id], x, y } } };
+  return garderPlaces(av, p, scene, { ...groupe, [id]: { x, y } });
 }
 
 /** Partie d'une version précédente : les places sont reprises des combats terminés, puis du dernier plateau ouvert. */
