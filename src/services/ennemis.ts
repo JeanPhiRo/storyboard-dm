@@ -22,6 +22,13 @@ export function faireVenir(av: Aventure, p: Partie, ids: string[]): Partie {
   return { ...p, combat: remplacerListe(c, trier([...c.combattants, ...tirerInitiatives(av, venus, c.combattants)])) };
 }
 
+/** Un ennemi venu d'une autre zone et posé dans celle du combat y entre aussitôt. Un ennemi sorti du combat, resté dans la zone, peut être déplacé sans y revenir. */
+export function poserEnnemi(av: Aventure, p: Partie, id: string, venuDe: string): Partie {
+  const c = p.combat;
+  if (!c || venuDe === c.scene) return p;
+  return enAttente(av, p, c.scene).some((e) => e.pion.id === id && e.ici === c.scene) ? faireVenir(av, p, [id]) : p;
+}
+
 export function retirerDeLaCarte(p: Partie, id: string): Partie {
   return { ...p, ennemis: { ...p.ennemis, [id]: { ...p.ennemis?.[id], retire: true } } };
 }

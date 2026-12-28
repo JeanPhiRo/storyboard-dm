@@ -42,6 +42,8 @@ interface Props {
   rayonPion?: number;
   surZone?: (id: string) => void;
   deplacer?: (id: string, x: number, y: number) => void;
+  /** Fin du glissement d'un pion. */
+  poser?: (id: string) => void;
   choisirPion?: (id: string) => void;
   style?: React.CSSProperties;
   label: string;
@@ -50,7 +52,7 @@ interface Props {
   reperes?: { taille: [number, number]; grand?: boolean; etendue?: Etendue };
 }
 
-export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, choisirPion, style, label, cadre, reperes }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -87,7 +89,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
     const [x, y] = pointSvg(e);
     return [Math.round(x / pas - 0.5) * pas + pas / 2, Math.round(y / pas - 0.5) * pas + pas / 2];
   }
-  const lacher = () => { glisse.current = null; objet.current = null; depart.current = null; setCadreGele(undefined); };
+  const lacher = () => { if (glisse.current && depart.current?.bouge) poser?.(glisse.current); glisse.current = null; objet.current = null; depart.current = null; setCadreGele(undefined); };
 
   return (
     <>

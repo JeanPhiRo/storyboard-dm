@@ -8,7 +8,7 @@ import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
 import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, enAttente, lettreDe, libelle, majCombattant, profilDe } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
-import { faireVenir, retirerDeLaCarte } from '../../../services/ennemis';
+import { faireVenir, poserEnnemi, retirerDeLaCarte } from '../../../services/ennemis';
 import { deplacerPion, ouvrirPlateau } from '../../../services/exploration';
 import { usePointeurCarte } from './usePointeurCarte';
 import { graduations } from '../../../services/cases';
@@ -124,6 +124,8 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
   const [autre, setAutre] = useState<string>();
   const ailleurs = attente.find((e) => e.pion.id === autre);
   const enJeu = !combat.termine;
+  // Zone que quitte l'ennemi en cours de glissement.
+  const venuDe = useRef<string | null>(null);
   const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
   const urls = useImages(aventure?.id, decors.map((d) => d.image));
   // Vue choisie par le MJ ; sans elle, le cadrage automatique suit les pions.
@@ -196,9 +198,15 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
         deplacer={(id, x, y) => {
-          if (attente.some((e) => e.pion.id === id)) maj((av, p) => deplacerPion(av, p, combat.scene, id, x, y));
+          const dehors = attente.find((e) => e.pion.id === id);
+          if (dehors) { venuDe.current ??= dehors.ici; maj((av, p) => deplacerPion(av, p, combat.scene, id, x, y)); }
           else if (exploration) exploration(id, x, y);
           else majCombat((c) => majCombattant(c, id, { x, y }));
+        }}
+        poser={(id) => {
+          const zone = venuDe.current;
+          venuDe.current = null;
+          if (zone && enJeu) maj((av, p) => poserEnnemi(av, p, id, zone));
         }}
         choisirPion={(id) => { setChoisi(undefined); const dehors = attente.some((e) => e.pion.id === id); setAutre(dehors && id !== autre ? id : undefined); if (!dehors) choisir?.(id); }}
         decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
