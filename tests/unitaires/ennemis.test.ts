@@ -4,7 +4,7 @@ import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
 import { annulerPreparation, chasseDe, commencerCombat, creaturesDe, enAttente, lettreDe, majCombattant, modifierPv, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, sortirDuCombat, terminerCombat, viderPlateau } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
-import { coderVus, faireVenir, remettreSurLaCarte, reprendreEnnemis, retirerDeLaCarte, retires } from '../../src/services/ennemis';
+import { coderVus, faireVenir, poserEnnemi, remettreSurLaCarte, reprendreEnnemis, retirerDeLaCarte, retires } from '../../src/services/ennemis';
 import { deplacerPion, ouvrirPlateau } from '../../src/services/exploration';
 import { creerPartie, revelerScene } from '../../src/services/partie';
 
@@ -50,6 +50,17 @@ describe('ennemis de toute la carte', () => {
     expect(r.combat!.combattants[r.combat!.actif].id).toBe(p.combat!.combattants[p.combat!.actif].id);
     expect(enAttente(av, r, 's2').map((e) => e.pion.id)).toEqual([B]);
     expect(faireVenir(av, r, [A])).toBe(r);
+  });
+  it('posé dans la zone du combat, il y entre ; ailleurs, il attend', () => {
+    const p = lancer(neuve(), 's2');
+    const loin = deplacerPion(av, p, 's2', A, 30, 90);
+    expect(poserEnnemi(av, loin, A, 's1')).toBe(loin);
+    const r = poserEnnemi(av, deplacerPion(av, p, 's2', A, 150, 90), A, 's1');
+    expect(r.combat!.combattants.find((c) => c.id === A)).toMatchObject({ x: 150, y: 90, cache: true });
+    expect(r.combat!.combattants[r.combat!.actif].id).toBe(p.combat!.combattants[p.combat!.actif].id);
+    // Sorti du combat par le MJ : le déplacer dans la zone ne l'y ramène pas.
+    const sorti = deplacerPion(av, sortirDuCombat(r, A), 's2', A, 170, 90);
+    expect(poserEnnemi(av, sorti, A, 's2')).toBe(sorti);
   });
   it('annuler la préparation laisse chacun à sa place', () => {
     const p = neuve();
