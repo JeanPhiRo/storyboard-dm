@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { ajouterObjet, creerPartie, evenementLibre, evenementsAVenir, evenementsLibres, mouvementBourse, noterObjet, pxEvenement, realiserEvenement, retirerObjet, valeurBourse } from '../../src/services/partie';
+import { ajouterObjet, annulerEvenement, changerStatutScene, creerPartie, evenementLibre, evenementsAVenir, evenementsLibres, etapeEvenement, mouvementBourse, noterObjet, pxEvenement, realiserEvenement, retirerObjet, valeurBourse } from '../../src/services/partie';
 
 const av = Aventure.parse(demo);
 const T = 1_000_000;
@@ -48,5 +48,18 @@ describe('quêtes et événements', () => {
     expect(evenementsLibres(av, p).map((e) => e.texte)).toEqual(['Un loup apprivoisé']);
     const renomme = { ...av, evenements: av.evenements.map((e) => ({ ...e, libelle: 'Autre libellé' })) };
     expect(evenementsLibres(renomme, p).map((e) => e.texte)).toEqual(['Un loup apprivoisé']);
+  });
+  it('retient l’étape en cours quand l’événement arrive, pas celle du pack', () => {
+    const enS1 = changerStatutScene(neuve(), 's1', 'en-cours');
+    let p = evenementLibre(realiserEvenement(av, enS1, 'evt-nid', T), 'Un loup apprivoisé', T + 1);
+    p = changerStatutScene(p, 's2', 'en-cours');
+    expect(etapeEvenement(p, 'evt-nid')).toBe('s1');
+    expect(evenementsLibres(av, p)[0].scene).toBe('s1');
+    p = realiserEvenement(av, annulerEvenement(av, p, 'evt-nid', T + 2), 'evt-nid', T + 3);
+    expect(etapeEvenement(p, 'evt-nid')).toBe('s2');
+  });
+  it('ne devine pas l’étape d’une ancienne partie', () => {
+    const p = realiserEvenement(av, neuve(), 'evt-nid', T);
+    expect(etapeEvenement({ ...p, journal: p.journal.map(({ scene: _, ...j }) => j) }, 'evt-nid')).toBeUndefined();
   });
 });

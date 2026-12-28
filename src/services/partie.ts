@@ -59,7 +59,7 @@ export function seanceCourante(p: Partie) {
 }
 
 export function journaliser(p: Partie, type: TypeEntree, texte: string, maintenant = Date.now()): Partie {
-  const e: Entree = { id: nouvelId('j'), seance: seanceCourante(p).numero, heure: maintenant, type, texte };
+  const e: Entree = { id: nouvelId('j'), seance: seanceCourante(p).numero, heure: maintenant, type, texte, ...(type === 'evenement' ? { scene: sceneEnCours(p) ?? p.sceneCourante } : {}) };
   return { ...p, journal: [...p.journal, e] };
 }
 
@@ -324,6 +324,11 @@ export function evenementsAVenir(av: Aventure, p: Partie, queteId: string): { ev
 export function evenementsLibres(av: Aventure, p: Partie): Entree[] {
   const heures = new Set(Object.values(p.evenements));
   return p.journal.filter((j) => j.type === 'evenement' && !heures.has(j.heure) && !av.evenements.some((e) => e.libelle === j.texte));
+}
+
+/** Étape en cours quand cet événement du pack est arrivé. Absente s'il a été coché avant que l'application ne la note. */
+export function etapeEvenement(p: Partie, evtId: string): string | undefined {
+  return p.journal.find((j) => j.type === 'evenement' && j.heure === p.evenements[evtId])?.scene;
 }
 
 // Un événement clef coché applique ses effets et s'inscrit au journal.

@@ -49,7 +49,7 @@ const partie = z.looseObject({
   numeros: dico(dico(entier)).optional(),
   quetes: dico(StatutQuete),
   evenements: dico(nombre),
-  journal: z.array(z.looseObject({ id: texte, seance: nombre, heure: nombre, type: z.enum(['evenement', 'combat', 'px', 'tresor', 'note']), texte })),
+  journal: z.array(z.looseObject({ id: texte, seance: nombre, heure: nombre, type: z.enum(['evenement', 'combat', 'px', 'tresor', 'note']), texte, scene: texte.optional() })),
   px: nombre, pxGroupe: nombre.optional(), pxDonnes: dico(nombre).optional(), pxGroupeDonnes: dico(nombre).optional(),
   bourse: z.looseObject({ po: nombre, pa: nombre, pc: nombre }),
   inventaire: z.array(z.looseObject({ id: texte, nom: texte, valeurPo: nombre.optional(), note: texte })),
