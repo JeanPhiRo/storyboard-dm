@@ -176,6 +176,11 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
   // Au village, un clic sur la carte ouvre une étape sans rien dévoiler : seule l'arrivée le fait.
   const village = av.cartes.some((c) => c.village && c.id === zones[0]?.carte) && zones.some((s) => zoneDevoilee(p, s.id));
   if (zones.length > 0 && !village && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerScene(r, sceneId, true);
+  // Dans le village, entrer dans un quartier dévoilé montre son image, même si les joueurs regardaient la carte. Encore caché, il ne montre rien.
+  const quartier = av.scenes.find((s) => s.id === sceneId);
+  if (quartier?.illustration && av.cartes.some((c) => c.village && c.id === quartier.carte)) {
+    return { ...r, ecran: zoneDevoilee(r, sceneId) ? ecranPour(av, r, 'illustration', sceneId) : { mode: 'carte', scene: sceneId } };
+  }
   return { ...r, ecran: montreSaCarte(av, p, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId } : ecranPour(av, r, 'illustration', sceneId) };
 }
 

@@ -37,6 +37,13 @@ export function ouvrirPlateau(av: Aventure, p: Partie, scene: string): Partie {
   return garderPlaces(av, range, scene, pionsDuGroupe(explorationDe(av, range, scene)));
 }
 
+/** Bouton « Village » : les joueurs quittent l'image du lieu et retrouvent la carte. Un écran noir, la région ou un combat en cours restent. */
+export function revenirAuVillage(av: Aventure, p: Partie, quartier: string): Partie {
+  const r = ouvrirPlateau(av, p, quartier);
+  const enCombat = !!p.combat && !p.combat.termine;
+  return enCombat || p.ecran.mode === 'noir' || p.ecran.mode === 'region' ? r : { ...r, ecran: { mode: 'carte', scene: r.sceneCourante } };
+}
+
 export function deplacerPion(av: Aventure, p: Partie, scene: string, id: string, x: number, y: number): Partie {
   if (p.combat && memeCarte(av, scene, p.combat.scene) && p.combat.combattants.some((c) => c.id === id)) {
     return { ...p, combat: { ...p.combat, combattants: p.combat.combattants.map((c) => (c.id === id ? { ...c, x, y } : c)) } };

@@ -6,6 +6,7 @@ import type { Partie } from '../../src/modele/partie';
 import { acheter, annulerAchat, annulerRachat, bourseMarchand, corrigerArticle, corrigerBourse, ecrirePoids, ecrirePrix, etatArticle, lirePrix, prixDeRachat, racheter } from '../../src/services/boutique';
 import { ennemisDeCarte, ouvrirPreparation } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
+import { revenirAuVillage } from '../../src/services/exploration';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
 import { allerEtape, creerPartie, ecranPour, illustrationPour, retourVillage, revelerScene } from '../../src/services/partie';
 
@@ -84,6 +85,17 @@ describe('village', () => {
     const p = allerEtape(illustre, allerEtape(illustre, neuve(), 's2'), 'h-pont');
     expect(illustrationPour(illustre, p, 'h-bagarre')).toBe('intro');
     expect(ouvrirPreparation(illustre, p, 'h-bagarre').ecran).toEqual({ mode: 'carte', scene: 'h-bagarre' });
+  });
+  it('montre l’image d’un lieu dévoilé, rien d’un lieu caché, puis la carte au retour', () => {
+    const illustre = { ...av, scenes: av.scenes.map((s) => (s.id === 'h-forge' ? { ...s, illustration: 'images/forge.jpg' } : s)) };
+    const p = arrivee();
+    const cachee = allerEtape(illustre, p, 'h-forge');
+    expect(cachee.ecran.mode).toBe('carte');
+    expect(JSON.stringify(vueJoueurs(illustre, cachee))).not.toContain('forge');
+    const entree = allerEtape(illustre, revelerScene(p, 'h-forge', true), 'h-forge');
+    expect(vueJoueurs(illustre, entree)).toMatchObject({ mode: 'illustration', image: 'images/forge.jpg' });
+    expect(revenirAuVillage(illustre, entree, 'h-forge').ecran).toEqual({ mode: 'carte', scene: 'h-forge' });
+    expect(revenirAuVillage(illustre, { ...entree, ecran: { mode: 'noir' } }, 'h-forge').ecran.mode).toBe('noir');
   });
   it('ne pose pas les habitants en pions sur la carte du village', () => {
     const solide = { ...av, pnj: av.pnj.map((x) => ({ ...x, pv: 9 })) };
