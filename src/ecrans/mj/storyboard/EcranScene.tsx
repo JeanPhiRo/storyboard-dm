@@ -11,7 +11,7 @@ import { OuvrirPlateau, resumeBilan } from '../combat/communs';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
-import { PanneauBoutique } from './PanneauBoutique';
+import { AfficherBoutique, PanneauBoutique } from './PanneauBoutique';
 import { Miniature } from './Miniature';
 import { StatutsEtape } from './StatutsEtape';
 
@@ -61,6 +61,7 @@ export function EcranScene() {
         {boutique && <div className="onglets">
           <button className="puce" aria-pressed={!vitrine} onClick={() => setEnBoutique(undefined)}>Le lieu</button>
           <button className="puce" aria-pressed={vitrine} onClick={() => setEnBoutique(scene.id)}>Boutique</button>
+          {vitrine && <><span className="espace" /><AfficherBoutique boutique={boutique} /></>}
         </div>}
         {vitrine ? <PanneauBoutique key={boutique.id} boutique={boutique} /> : <>
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (

@@ -45,12 +45,12 @@ export function ModesEcran() {
     <div style={{ position: 'relative' }} onPointerLeave={() => setSurvol(null)}>
     <div className="segment" role="group" aria-label="Écran des joueurs">
       {MODES.map(([m, l]) => (
-        <button key={m} aria-pressed={partie.ecran.mode === m} disabled={m === 'region' && !aventure.carteRegion}
+        <button key={m} aria-pressed={partie.ecran.mode === m && !partie.ecran.boutique} disabled={m === 'region' && !aventure.carteRegion}
           onPointerEnter={() => setSurvol(m === 'noir' ? null : m)}
           onClick={() => { setSurvol(null); maj((av, p) => ({ ...p, ecran: ecranPour(av, p, m) })); }}>{l}</button>
       ))}
     </div>
-      {survol && survol !== partie.ecran.mode && (
+      {survol && (survol !== partie.ecran.mode || partie.ecran.boutique) && (
         <div className="survol-mode" aria-hidden>
           <VueApercu ecran={ecranPour(aventure, partie, survol)} />
         </div>

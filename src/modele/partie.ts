@@ -128,6 +128,15 @@ export interface ElementInventaire {
   achat?: { boutique: string; article: string; quantite: number; prixPc: number };
 }
 
+/** Ce que la partie a changé dans une boutique du pack. */
+export interface EtatBoutique {
+  /** Argent du marchand, en pièces de cuivre. */
+  boursePc?: number;
+  articles?: Record<string, { stock?: number; prixPc?: number }>;
+  /** Objets rachetés au groupe, de quoi annuler. `objet` : ligne d'inventaire retirée, absente pour un objet qui n'y était pas. */
+  rachats?: { id: string; nom: string; prixPc: number; objet?: ElementInventaire }[];
+}
+
 export interface Partie {
   format: number;
   id: string;
@@ -164,8 +173,7 @@ export interface Partie {
   pxGroupeDonnes?: Record<string, number>;
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
-  /** Par boutique puis par article : quantité restante et prix corrigé par le MJ. */
-  boutiques?: Record<string, Record<string, { stock?: number; prixPc?: number }>>;
+  boutiques?: Record<string, EtatBoutique>;
   notes: Record<string, string>;
   // Ancien emplacement des textes réécrits (première version) : repris dans les textes de l'aventure à l'ouverture.
   textes?: Record<string, string>;
@@ -177,7 +185,7 @@ export interface Partie {
   /** Combats terminés, par scène : ils ne se rejouent pas, mais des renforts peuvent arriver. */
   bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
-  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string };
+  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string; /** Liste d'une boutique, à la place de l'illustration. Tout autre choix d'écran l'efface. */ boutique?: string };
   sceneCourante: string;
   /** Les zones se dévoilent par bouton. Absent des anciennes parties, où toute étape commencée était dévoilée. */
   zonesParBouton?: boolean;

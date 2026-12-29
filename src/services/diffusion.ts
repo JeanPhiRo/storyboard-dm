@@ -5,6 +5,7 @@ import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, repereVisible, zoneDevoilee } from './partie';
 import { nomPropre } from './essai';
+import { ecrireBourse, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
 import { dansLeNoir, enPreparation } from './ennemis';
 import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
@@ -23,7 +24,9 @@ export function statutVu({ pv, pvMax }: Pick<Combattant, 'pv' | 'pvMax'>): Statu
 
 export interface VueJoueurs {
   packId: string;
-  mode: ModeEcran;
+  mode: ModeEcran | 'boutique';
+  /** Ce que le marchand affiche : jamais son argent ni les notes du MJ. */
+  boutique?: { articles: { id: string; nom: string; description: string; prix: string; stock: number }[]; bourse: string };
   surtitre: string;
   titre: string;
   image?: string;
@@ -50,6 +53,13 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   const chapitre = av.chapitres.find((c) => c.id === scene?.chapitre) ?? av.chapitres[0];
   const surtitre = scene ? chapitre?.titre ?? '' : av.titre;
   const vue: VueJoueurs = { packId: av.id, mode: p.ecran.mode, surtitre, titre: scene?.groupe ?? scene?.titreJoueurs ?? scene?.titre ?? av.titre, pions: [], reperes: [] };
+  const boutique = p.ecran.boutique && av.boutiques?.find((b) => b.id === p.ecran.boutique);
+  if (boutique) {
+    return { ...vue, mode: 'boutique', titre: boutique.nom, boutique: {
+      articles: boutique.articles.map((a) => { const { prixPc, stock } = etatArticle(p, boutique, a); return { id: a.id, nom: a.nom, description: a.description, prix: ecrirePrix(prixPc), stock }; }),
+      bourse: ecrireBourse(p.bourse),
+    } };
+  }
   if (p.ecran.mode === 'illustration') {
     vue.titre = scene?.titreJoueurs ?? scene?.titre ?? av.titre;
     if (!scene && av.titresIntro && (p.ecran.illustrationDe ?? sceneId) === 'intro') { vue.surtitre = av.titresIntro.surtitre; vue.titre = av.titresIntro.titre; }

@@ -7,6 +7,7 @@ import { CarteZones, cadreJoueurs } from '../../composants/CarteZones';
 import { etendueDes } from '../../services/cases';
 import { PanneauEnnemis } from '../../composants/PanneauEnnemis';
 import { useTaille } from '../../composants/useTaille';
+import { ListeBoutique } from '../../composants/ListeBoutique';
 import { ImageReperes } from '../../composants/ImageReperes';
 
 export function EcranJoueurs() {
@@ -75,6 +76,7 @@ export function EcranJoueurs() {
           </div>
         </>
       )}
+      {vue?.boutique && <ListeBoutique boutique={vue.boutique} titre={vue.titre} />}
       {vue?.mode === 'region' && (url
         ? <ImageReperes url={url} reperes={vue.reperes ?? []} alt="Carte de la région" />
         : <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }} className="t">{vue.titre}</div>)}
