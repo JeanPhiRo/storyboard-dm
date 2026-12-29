@@ -572,6 +572,9 @@ button.entete-etape:hover { background: var(--creux); }
 .bete-image.civil { background: radial-gradient(circle at 50% 45%, #5f8f52 0, #355a30 60%, #233d22 100%); }
 .pnj-portrait.sans-image.civil { border-color: #5f8f52; }
 .bete-image img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+/* Fiche d'un PNJ : le cadre suit la forme du portrait, en hauteur ou carré. */
+.bete-image.pnj-portrait { flex: 0 0 auto; }
+.bete-image.pnj-portrait img { width: auto; max-width: 260px; }
 .bete-presentation { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .bete-presentation h1.t { margin: 0; }
 .bete-chiffres { margin: auto 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--bordure); border-radius: var(--r-14); background: var(--surface); }
