@@ -119,7 +119,7 @@ export const Pnj = z.looseObject({
 });
 
 /** Prix en pièces de cuivre : 1 po = 100. */
-export const Article = z.looseObject({ id: z.string(), nom: z.string(), prixPc: z.number().int().nonnegative(), stock: z.number().int().nonnegative(), description: z.string().default('') });
+export const Article = z.looseObject({ id: z.string(), nom: z.string(), prixPc: z.number().int().nonnegative(), stock: z.number().int().nonnegative(), poidsKg: z.number().nonnegative().optional(), description: z.string().default('') });
 export const Boutique = z.looseObject({ id: z.string(), nom: z.string(), pnj: z.string().optional(), note: z.string().default(''), /** Argent du marchand au départ, en pièces de cuivre. */ boursePc: z.number().int().nonnegative().default(0), articles: z.array(Article) });
 
 /** Organisation décrite une seule fois, pour tous les PNJ qui en font partie. */

@@ -5,7 +5,7 @@ import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, repereVisible, zoneDevoilee } from './partie';
 import { nomPropre } from './essai';
-import { ecrireBourse, ecrirePrix, etatArticle } from './boutique';
+import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
 import { dansLeNoir, enPreparation } from './ennemis';
 import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
@@ -26,7 +26,7 @@ export interface VueJoueurs {
   packId: string;
   mode: ModeEcran | 'boutique';
   /** Ce que le marchand affiche : jamais son argent ni les notes du MJ. */
-  boutique?: { articles: { id: string; nom: string; description: string; prix: string; stock: number }[]; bourse: string };
+  boutique?: { articles: { id: string; nom: string; description: string; poids: string; prix: string; stock: number }[] };
   surtitre: string;
   titre: string;
   image?: string;
@@ -56,8 +56,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   const boutique = p.ecran.boutique && av.boutiques?.find((b) => b.id === p.ecran.boutique);
   if (boutique) {
     return { ...vue, mode: 'boutique', titre: boutique.nom, boutique: {
-      articles: boutique.articles.map((a) => { const { prixPc, stock } = etatArticle(p, boutique, a); return { id: a.id, nom: a.nom, description: a.description, prix: ecrirePrix(prixPc), stock }; }),
-      bourse: ecrireBourse(p.bourse),
+      articles: boutique.articles.map((a) => { const { prixPc, stock } = etatArticle(p, boutique, a); return { id: a.id, nom: a.nom, description: a.description, poids: ecrirePoids(a.poidsKg), prix: ecrirePrix(prixPc), stock }; }),
     } };
   }
   if (p.ecran.mode === 'illustration') {
