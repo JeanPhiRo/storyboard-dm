@@ -32,7 +32,8 @@ export interface VueJoueurs {
     largeur: number;
     hauteur: number;
     taillecase: number;
-    zones: { id: string; points: Point[] }[];
+    village?: boolean;
+    zones: { id: string; points: Point[]; /** Village seulement. */ nom?: string; etiquette?: Point }[];
     decor: Carte['decor'];
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
@@ -72,8 +73,8 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       const toutes = av.scenes.filter((s) => s.carte === carte.id && s.zone);
       const zones = toutes
         .filter((s) => zoneDevoilee(p, s.id))
-        .map((s) => ({ id: s.id, points: s.zone as Point[] }));
-      vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, zones, decor: carte.decor };
+        .map((s) => ({ id: s.id, points: s.zone as Point[], ...(carte.village && { nom: s.titreJoueurs ?? s.titre, etiquette: s.etiquette }) }));
+      vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, village: carte.village, zones, decor: carte.decor };
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = toutes.length > 0;
       if (carte.image && (aZones ? zones.length > 0 : scene?.carte === carte.id && estRevelee(p, scene.id))) vue.image = carte.image;

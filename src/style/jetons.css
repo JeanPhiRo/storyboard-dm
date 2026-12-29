@@ -693,3 +693,47 @@ details.suivi-groupe > summary { cursor: pointer; }
   .principal.suivi { height: auto; }
   .suivi-haut, .suivi-colonnes { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Village : nom des quartiers sur la carte et dans la liste */
+.nom-zone { font-family: var(--titre); stroke: #15161C; stroke-linejoin: round; paint-order: stroke; }
+.lien-quartier { padding: 0; border: 0; background: none; color: var(--encre); font: 600 14px/20px var(--texte); text-align: left; cursor: pointer; }
+.lien-quartier:hover { color: var(--or); text-decoration: underline; }
+
+/* Faction d'un PNJ */
+.pnj-faction p, .pnj-faction dd { margin: 0; }
+.pnj-faction dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 14px; margin: 0; }
+.pnj-faction dt { color: var(--encre-douce); font-size: 13px; line-height: 22px; }
+.pnj-faction .secret { color: var(--arcane); border: 1px solid var(--arcane); border-radius: 999px; padding: 1px 10px; font-size: 12px; }
+.pnj-faction-tete { display: flex; gap: 14px; align-items: center; }
+.ecusson { flex: none; height: auto; align-self: center; }
+.lien-faction { padding: 0; border: 0; background: none; font-size: 19px; line-height: 26px; text-align: left; }
+.lien-faction:hover, .membre:hover strong { color: var(--or); }
+.pnj-colonne .pnj-rang.membre { padding: 0; }
+.sans-marge { margin: 0; }
+.pnj-faction-tete > div { flex: 1; min-width: 0; }
+
+/* Boutique */
+.boutique { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: start; }
+.boutique .boutique-articles { padding: 6px 0; gap: 0; }
+.boutique-ligne { display: grid; grid-template-columns: minmax(0, 1fr) 84px 62px 84px; gap: 12px; align-items: center; padding: 6px 16px; }
+.boutique-article { border-top: 1px solid var(--bordure); }
+.boutique-article.ouvert { background: var(--creux); }
+.boutique-article.epuise .boutique-nom, .boutique-article.epuise .boutique-ligne > span { color: var(--encre-douce); }
+.boutique-nom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.boutique-corrige { color: var(--or); font-weight: 600; }
+.boutique-vente { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px 16px 12px; }
+.boutique-quantite { display: flex; align-items: center; gap: 10px; }
+.boutique-quantite .n { min-width: 22px; text-align: center; font-size: 20px; }
+.boutique-refus { color: var(--danger); }
+.boutique-correction { display: flex; align-items: center; gap: 6px; }
+.boutique-correction .champ { width: 62px; min-height: 34px; padding: 4px 8px; }
+.boutique-cote { display: flex; flex-direction: column; gap: 14px; }
+.boutique-cote .carte { padding: 14px 16px; gap: 10px; }
+.boutique-cote h2 { font-size: 19px; }
+.boutique-pieces { display: flex; gap: 16px; }
+.boutique-pieces > span { display: flex; align-items: baseline; gap: 5px; }
+.boutique-pieces .n { font-size: 20px; }
+.boutique-achat { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.boutique-achat > span { display: flex; flex-direction: column; min-width: 0; }
+@media (max-width: 1100px) { .boutique { grid-template-columns: minmax(0, 1fr); } }
+.boutique-corrections { flex-basis: 100%; display: flex; align-items: center; gap: 14px; }

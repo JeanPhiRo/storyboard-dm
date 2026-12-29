@@ -158,7 +158,9 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
   let r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
   // La première zone où le groupe arrive se dévoile seule : sans elle, la carte des joueurs serait toute noire.
   const zones = zonesVoisines(av, sceneId);
-  if (zones.length > 0 && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerScene(r, sceneId, true);
+  // Au village, un clic sur la carte ouvre une étape sans rien dévoiler : seule l'arrivée le fait.
+  const village = av.cartes.some((c) => c.village && c.id === zones[0]?.carte) && zones.some((s) => zoneDevoilee(p, s.id));
+  if (zones.length > 0 && !village && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerScene(r, sceneId, true);
   return { ...r, ecran: carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId } : ecranPour(av, r, 'illustration', sceneId) };
 }
 

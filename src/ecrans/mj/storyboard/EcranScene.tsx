@@ -1,4 +1,5 @@
 // Écran MJ d'une scène ou d'une salle : encadrés, notes, créatures, dialogues, événements, trésor, carte.
+import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
@@ -10,6 +11,7 @@ import { OuvrirPlateau, resumeBilan } from '../combat/communs';
 import { LIBELLE_PNJ } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
+import { PanneauBoutique } from './PanneauBoutique';
 import { Miniature } from './Miniature';
 import { StatutsEtape } from './StatutsEtape';
 
@@ -20,12 +22,16 @@ import type { TypeMusique } from '../../../modele/partie';
 
 
 export function EcranScene() {
+  const [enBoutique, setEnBoutique] = useState<string>();
   const { aventure, partie, maj, aller, ambiances, changerAmbiances } = useMagasin();
   const musiques = useMusiques((s) => s.musiques);
   const textes = useMagasin((s) => s.textes);
   const ecrireTexte = useMagasin((s) => s.ecrireTexte);
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
+  const boutique = aventure.boutiques?.find((b) => b.id === scene.boutique);
+  // Le choix ne vaut que pour cette étape : la suivante s'ouvre sur son texte.
+  const vitrine = boutique && enBoutique === scene.id;
   const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
   const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
   const creatures = creaturesDe(aventure, partie, scene.id);
@@ -52,6 +58,11 @@ export function EcranScene() {
           <StatutsEtape sceneId={scene.id} />
         </div>
 
+        {boutique && <div className="onglets">
+          <button className="puce" aria-pressed={!vitrine} onClick={() => setEnBoutique(undefined)}>Le lieu</button>
+          <button className="puce" aria-pressed={vitrine} onClick={() => setEnBoutique(scene.id)}>Boutique</button>
+        </div>}
+        {vitrine ? <PanneauBoutique key={boutique.id} boutique={boutique} /> : <>
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (
           <div key={r.id} className="tuile petit" style={{ borderLeft: '3px solid var(--or)' }}>
             Repère « {r.libelle} » sur la carte de la région : {repereVisible(partie, r)
@@ -105,6 +116,7 @@ export function EcranScene() {
           <textarea className="champ" value={partie.notes[scene.id] ?? ''} placeholder="Ce qui s’est passé ici, idées, rappels…"
             onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, notes: { ...p.notes, [scene.id]: v } })); }} />
         </section>
+        </>}
       </main>
 
       <aside className="cote">

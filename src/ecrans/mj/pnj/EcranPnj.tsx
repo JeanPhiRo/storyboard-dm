@@ -5,6 +5,7 @@ import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import type { Aventure, Pnj, Scene, StatutPnj, StatutQuete } from '../../../modele/pack';
 import { basculerInfoPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
+import { CadreFaction, ListeFactions, PageFaction } from './Factions';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 
 export const LIBELLE_PNJ: Record<StatutPnj, string> = {
@@ -39,6 +40,7 @@ function GrandPortrait({ aventure, pnj }: { aventure: Aventure; pnj: Pnj }) {
 export function EcranPnj() {
   const { aventure, partie, maj, pnjSel, aller } = useMagasin();
   const [filtre, setFiltre] = useState('');
+  const [faction, setFaction] = useState<string>();
   if (!aventure || !partie) return null;
   const etape = aventure.scenes.find((s) => s.id === (sceneEnCours(partie) ?? partie.sceneCourante));
   const ici = (p: Pnj) => !!etape?.pnj.includes(p.id);
@@ -51,6 +53,7 @@ export function EcranPnj() {
   const ep = partie.pnj[pnj.id] ?? { statut: pnj.statutInitial, infos: {}, notes: '' };
   const profil = aventure.monstres.find((m) => m.id === pnj.profil);
   const pv = pnj.pv ?? profil?.pv;
+  const laFaction = aventure.factions?.find((f) => f.id === faction);
   const quetes = aventure.quetes.filter((q) => q.donneePar === pnj.nom);
   const dialogues = aventure.scenes.flatMap((s) => s.dialogues.filter((d) => d.pnj === pnj.id).map((d) => ({ ...d, scene: s })));
   const revelees = pnj.infos.filter((i) => ep.infos[i.id]).length;
@@ -58,7 +61,12 @@ export function EcranPnj() {
 
   return (
     <>
-      <nav className="pnj-liste" aria-label="Liste des PNJ">
+      <nav className="pnj-liste" aria-label={laFaction ? 'Liste des factions' : 'Liste des PNJ'}>
+        {!!aventure.factions?.length && <div className="segment-plein"><div className="segment" role="group" aria-label="Voir">
+          <button aria-pressed={!laFaction} onClick={() => setFaction(undefined)}>PNJ</button>
+          <button aria-pressed={!!laFaction} onClick={() => setFaction(pnj.faction?.id ?? aventure.factions![0].id)}>Factions</button>
+        </div></div>}
+        {laFaction ? <ListeFactions aventure={aventure} choisie={laFaction.id} choisir={setFaction} /> : <>
         <input className="champ" placeholder="Rechercher un PNJ" value={filtre} onChange={(e) => setFiltre(e.target.value)} aria-label="Rechercher un PNJ" />
         {groupes.map(([titre, gens]) => gens.length > 0 && (
           <div key={titre} className="pnj-groupe">
@@ -79,9 +87,11 @@ export function EcranPnj() {
           </div>
         ))}
         {liste.length === 0 && <span className="petit doux">Aucun PNJ de ce nom.</span>}
+        </>}
       </nav>
 
-      <main className="principal pnj-fiche">
+      {laFaction ? <PageFaction aventure={aventure} faction={laFaction} vignette={(p) => <Vignette aventure={aventure} pnj={p} />} ouvrirPnj={(id) => { setFaction(undefined); aller('pnj', { pnj: id }); }} />
+      : <main className="principal pnj-fiche">
         <header className="pnj-tete">
           <GrandPortrait aventure={aventure} pnj={pnj} />
           <div className="pnj-presentation">
@@ -125,6 +135,7 @@ export function EcranPnj() {
                 ))}
               </section>
             )}
+            <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />
           </div>
           <div className="pnj-colonne">
             {pnj.infos.length > 0 && (
@@ -145,7 +156,7 @@ export function EcranPnj() {
             </section>
           </div>
         </div>
-      </main>
+      </main>}
     </>
   );
 }

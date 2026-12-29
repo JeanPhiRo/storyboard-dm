@@ -4,6 +4,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import { allerEtape, memeCarte, ordreEtapes, sceneEnCours } from '../../../services/partie';
+import { ouvrirPlateau } from '../../../services/exploration';
 import { nomEtape } from '../../../services/etapes';
 
 export function NavEtapes() {
@@ -18,6 +19,11 @@ export function NavEtapes() {
     const morceau = ambiances[id]?.ambiance;
     if (morceau && audio.etat().enLecture) jouerMusique(morceau);
   };
+  if (aventure.scenes.find((s) => s.id === enCours)?.libre) return (
+    <div className="entete-nav" role="group" aria-label="Changer d’étape">
+      <button className="btn petit contour-or" disabled={page === 'plateau'} title="Revenir à la carte du village" onClick={() => { maj((av, p) => ouvrirPlateau(av, p, enCours)); ouvrir('plateau'); }}>Village</button>
+    </div>
+  );
   const ordre = ordreEtapes(aventure);
   const i = ordre.indexOf(enCours);
   // Les deux boutons restent toujours en place (grisés au bout) : on peut cliquer plusieurs fois sans viser.

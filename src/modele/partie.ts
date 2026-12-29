@@ -124,6 +124,8 @@ export interface ElementInventaire {
   nom: string;
   valeurPo?: number;
   note: string;
+  /** Acheté dans une boutique du pack : de quoi annuler. `prixPc` : total payé. */
+  achat?: { boutique: string; article: string; quantite: number; prixPc: number };
 }
 
 export interface Partie {
@@ -162,6 +164,8 @@ export interface Partie {
   pxGroupeDonnes?: Record<string, number>;
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
+  /** Par boutique puis par article : quantité restante et prix corrigé par le MJ. */
+  boutiques?: Record<string, Record<string, { stock?: number; prixPc?: number }>>;
   notes: Record<string, string>;
   // Ancien emplacement des textes réécrits (première version) : repris dans les textes de l'aventure à l'ouverture.
   textes?: Record<string, string>;

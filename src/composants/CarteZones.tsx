@@ -8,7 +8,9 @@ import { ReperesCases } from './ReperesCases';
 import { flecheVers } from '../services/fleche';
 import type { Etendue } from '../services/cases';
 
-export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; /** Carte du MJ : zone que les joueurs ne voient pas encore. */ voilee?: boolean; }
+export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; /** Carte du MJ : zone que les joueurs ne voient pas encore. */ voilee?: boolean;
+  /** Village : nom écrit sur la carte, à cet endroit. */
+  nom?: string; etiquette?: Point; }
 export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean;
   /** Ennemi que le tireur sélectionné peut viser sans désavantage. */
   visable?: boolean;
@@ -154,6 +156,12 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;
         return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}{z.voilee && <tspan x={cx} dy={pas * 0.75} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={pas * 0.4} fill="#A99BFF">cachée</tspan>}</text>;
       })}
+      {zones.filter((z) => z.nom).map((z) => {
+        const lignes = deuxLignes(z.nom!), corps = Math.max(vue?.[2] ?? carte.largeur, (vue?.[3] ?? carte.hauteur) * 1.6) / 64;
+        const [x, y] = z.etiquette ?? z.points[0];
+        return <text key={`e-${z.id}`} className="nom-zone" textAnchor="middle" fontSize={corps} strokeWidth={corps / 4} fill={z.voilee ? '#CFC8FF' : '#FFF8E7'} pointerEvents="none">
+          {lignes.map((l, i) => <tspan key={i} x={x} y={y + (i - (lignes.length - 1) / 2) * corps * 1.1}>{l}</tspan>)}</text>;
+      })}
       {decors.map((d) => d.url && (
         <g key={d.id} transform={`translate(${d.x} ${d.y}) rotate(${d.angle})`} style={{ cursor: deplacerDecor ? 'grab' : undefined }}
           onPointerDown={deplacerDecor && ((e) => {
@@ -192,6 +200,14 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
     </svg>
     </>
   );
+}
+
+/** Un nom long se coupe à l'espace le plus proche du milieu. */
+function deuxLignes(nom: string): string[] {
+  if (nom.length <= 15) return [nom];
+  const milieu = nom.length / 2;
+  const coupe = [...nom.matchAll(/ /g)].map((m) => m.index).sort((a, b) => Math.abs(a - milieu) - Math.abs(b - milieu))[0];
+  return coupe === undefined ? [nom] : [nom.slice(0, coupe), nom.slice(coupe + 1)];
 }
 
 // Cadre (x, y, largeur, hauteur) qui englobe des zones, avec une marge, au format d'écran voulu.
