@@ -4,6 +4,7 @@ import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, repereVisible, zoneDevoilee } from './partie';
+import { nomPropre } from './essai';
 import { explorationDe } from './exploration';
 import { dansLeNoir, enPreparation } from './ennemis';
 import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
@@ -106,7 +107,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   return vue;
 }
 
-const CANAL = 'storyboard-dm-joueurs';
+const CANAL = nomPropre('storyboard-dm-joueurs');
 
 export function canalMJ() {
   const canal = new BroadcastChannel(CANAL);

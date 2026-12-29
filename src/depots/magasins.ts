@@ -1,15 +1,16 @@
 // Couche Données : lecture et écriture dans IndexedDB (une base par magasin).
 import { createStore, del, entries, get, keys, set, delMany, setMany } from 'idb-keyval';
 import { Aventure } from '../modele/pack';
+import { nomPropre } from '../services/essai';
 import { DOSSIER_PERSO } from '../services/ambiances';
 import type { Joueur, Musique, Partie } from '../modele/partie';
 
-const packs = createStore('sbdm-packs', 'packs');
-const images = createStore('sbdm-images', 'images');
-const joueurs = createStore('sbdm-joueurs', 'joueurs');
-const parties = createStore('sbdm-parties', 'parties');
-const reglages = createStore('sbdm-reglages', 'reglages');
-const musiques = createStore('sbdm-musiques', 'musiques');
+const packs = createStore(nomPropre('sbdm-packs'), 'packs');
+const images = createStore(nomPropre('sbdm-images'), 'images');
+const joueurs = createStore(nomPropre('sbdm-joueurs'), 'joueurs');
+const parties = createStore(nomPropre('sbdm-parties'), 'parties');
+const reglages = createStore(nomPropre('sbdm-reglages'), 'reglages');
+const musiques = createStore(nomPropre('sbdm-musiques'), 'musiques');
 
 /** Un pack enregistré par une version précédente de l'application est complété avec les valeurs par défaut
  * des champs ajoutés depuis (ex. repères de la carte de la région), sans le réimporter. */

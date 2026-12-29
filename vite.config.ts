@@ -17,7 +17,7 @@ const regleSecurite: Plugin = {
   transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
 };
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   plugins: [
     react(),
@@ -25,16 +25,17 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'StoryBoard DM',
-        short_name: 'StoryBoard',
+        name: mode === 'essai' ? 'StoryBoard DM (test)' : 'StoryBoard DM',
+        short_name: mode === 'essai' ? 'StoryBoard test' : 'StoryBoard',
         description: 'Assistant du maître du jeu, hors ligne',
         theme_color: '#15161C',
         background_color: '#15161C',
         display: 'standalone',
         icons: [{ src: 'icones/icone.svg', sizes: 'any', type: 'image/svg+xml' }],
       },
-      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'] },
+      // test/ : version de test, avec son propre service hors ligne. Celui de l'application ne doit pas y répondre à sa place.
+      workbox: { globPatterns: ['**/*.{js,css,html,svg,woff2}'], navigateFallbackDenylist: [/\/test(\/|$)/] },
     }),
   ],
   test: { environment: 'node', include: ['tests/unitaires/**/*.test.ts'] },
-});
+}));

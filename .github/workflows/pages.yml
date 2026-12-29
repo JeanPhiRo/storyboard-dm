@@ -26,9 +26,26 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npm run build:essai
       # Une séance complète dans un vrai navigateur : si elle échoue, rien n'est publié.
       - run: npx playwright install --with-deps --only-shell chromium
       - run: npm run test:seance
+      # La version de test vient de la branche chapitre-2. Si elle manque ou ne se construit pas, test/ reste identique à main.
+      - uses: actions/checkout@v4
+        id: branche
+        continue-on-error: true
+        with:
+          ref: chapitre-2
+          path: branche
+      - if: steps.branche.outcome == 'success'
+        continue-on-error: true
+        working-directory: branche
+        run: |
+          npm ci
+          npx tsc -b
+          npx vite build --mode essai --outDir dist-essai
+          rm -rf ../dist/test
+          mv dist-essai ../dist/test
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

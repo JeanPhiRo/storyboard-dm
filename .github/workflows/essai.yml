@@ -1,0 +1,31 @@
+# Contrôle la branche chapitre-2, puis relance la publication de main, qui y ajoute la version de test (test/).
+# La publication part toujours de main : seule cette branche a le droit de mettre en ligne.
+name: Version de test
+on:
+  push:
+    branches: [chapitre-2]
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: essai
+  cancel-in-progress: true
+jobs:
+  controler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run build:essai
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: npm run test:seance
+      - run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Aventure } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
+import { nomPropre } from '../../../services/essai';
 import { sceneEnCours } from '../../../services/partie';
 import { blocsDuChapitre, cheminEtape, idSection, nomEtape } from '../../../services/etapes';
 
@@ -19,7 +20,7 @@ function lireSections(cle: string): Sections {
 
 /** Sections ouvertes, retenues par partie sur cet ordinateur. Entrer dans une étape ouvre sa section ; rien ne se replie tout seul. */
 function useSections(av: Aventure, p: Partie) {
-  const cle = `sbdm-sections:${p.id}`;
+  const cle = nomPropre(`sbdm-sections:${p.id}`);
   const [etat, setEtat] = useState(() => lireSections(cle));
   const vue = p.sceneCourante;
   const actuel = etat.vue === vue ? etat : { vue, ouvertes: [...new Set([...etat.ouvertes, ...cheminEtape(av, vue)])] };
