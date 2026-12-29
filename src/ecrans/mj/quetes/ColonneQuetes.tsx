@@ -25,6 +25,7 @@ export function ColonneQuetes() {
             {q.description && <span className="petit">{q.description}</span>}
             {q.recompense && <span className="petit suivi-recompense">{q.recompense}</span>}
             {q.donneePar && <span className="petit doux">Par {donneur ? <button className="lien" onClick={() => aller('pnj', { pnj: donneur.id })}>{q.donneePar}</button> : q.donneePar}</span>}
+            {q.suite !== undefined && <span className="petit doux">Suite au chapitre {q.suite}</span>}
             {evenementsAVenir(aventure, partie, q.id).map(({ evenement, statut: vers }) => <span key={evenement.id} className="petit doux">{SUITE[vers]} avec « {evenement.libelle} »</span>)}
           </>}
         </div>

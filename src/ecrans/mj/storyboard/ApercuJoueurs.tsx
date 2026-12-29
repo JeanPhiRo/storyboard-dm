@@ -7,6 +7,7 @@ import { vueJoueurs } from '../../../services/diffusion';
 import { versContenu } from '../../../services/pointeur';
 import { BoutonsEcran, ModesEcran } from '../Cadre';
 import { CarteZones, cadreJoueurs } from '../../../composants/CarteZones';
+import { ListeBoutique } from '../../../composants/ListeBoutique';
 import { ImageReperes } from '../../../composants/ImageReperes';
 import type { Partie } from '../../../modele/partie';
 
@@ -29,6 +30,7 @@ export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: P
     <div ref={racine} onPointerEnter={() => setSurvol(true)} onPointerMove={bouger} onPointerLeave={sortir}
       style={{ aspectRatio: '16 / 10', background: '#000', borderRadius: grand ? 16 : 14, overflow: 'hidden', position: 'relative', cursor: actif ? 'crosshair' : 'default',
         border: `${grand ? 2 : 1}px solid ${survol && actif ? 'var(--or)' : 'var(--bordure)'}` }}>
+      {vue.boutique && <ListeBoutique boutique={vue.boutique} titre={vue.titre} reduite={!grand} />}
       {vue.mode === 'noir' && <div className="vide petit">Écran noir</div>}
       {(vue.mode === 'illustration' || vue.mode === 'region') && (url
         ? <>
@@ -41,7 +43,7 @@ export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: P
       {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length || vue.image
         ? <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} label="Aperçu de la carte des joueurs" />
         : <div className="vide petit">Rien de révélé sur cette carte.</div>)}
-      <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{vue.titre}</div>
+      <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{!vue.boutique && vue.titre}</div>
       {survol && actif && <div style={{ position: 'absolute', right: 10, top: 8, fontSize: 12, color: 'var(--or)', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>Les joueurs voient ton pointeur</div>}
     </div>
   );

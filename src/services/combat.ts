@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, EtatEnnemi, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
-import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
+import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé', 'Étourdi', 'Pétrifié', 'Assourdi', 'Invisible'];
 
@@ -147,6 +147,8 @@ export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): Ennemi
           lettreDe(av, m), cr.positions?.[k] ?? [cx + (n - (total + 1) / 2) * pas, cy - pas * (1 + (n % 2))], !!cr.positions?.[k]);
       }
     }
+    // Au village, les habitants ne sont pas des pions : leur lieu suffit.
+    if (av.cartes.find((c) => c.id === scene.carte)?.village) return liste;
     scene.pnj.forEach((id, k) => {
       const pnj = av.pnj.find((x) => x.id === id);
       if (!pnj || pnj.pv === undefined) return;
@@ -341,11 +343,12 @@ export function devoilerCarte(av: Aventure, p: Partie, sceneId: string): Partie 
 }
 
 /** Ouvre la préparation du combat d'une scène. Le plateau n'est jamais montré d'office aux joueurs : le MJ l'affiche lui-même.
- * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sauf si c'est celle du combat : elle reste, avec les seuls pions du groupe. */
+ * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sauf si c'est celle du combat : elle reste, avec les seuls pions du groupe.
+ * Exception : une étape sans aucune image à montrer affiche sa carte (rue du village). */
 export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Partie {
   if (bilanDe(p, sceneId)) return p; // terminé : il ne se rejoue pas, voir ouvrirRenforts
   const r = passerEnCours(av, devoilerCarte(av, viderPlateau(av, p), sceneId), sceneId);
-  const ecran: Partie['ecran'] = carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId }
+  const ecran: Partie['ecran'] = montreSaCarte(av, r, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId }
     : r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran;
   return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran };
 }

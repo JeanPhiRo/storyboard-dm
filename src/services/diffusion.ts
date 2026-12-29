@@ -5,6 +5,7 @@ import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
 import { estRevelee, repereVisible, zoneDevoilee } from './partie';
 import { nomPropre } from './essai';
+import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
 import { dansLeNoir, enPreparation } from './ennemis';
 import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
@@ -23,7 +24,9 @@ export function statutVu({ pv, pvMax }: Pick<Combattant, 'pv' | 'pvMax'>): Statu
 
 export interface VueJoueurs {
   packId: string;
-  mode: ModeEcran;
+  mode: ModeEcran | 'boutique';
+  /** Ce que le marchand affiche : jamais son argent ni les notes du MJ. */
+  boutique?: { articles: { id: string; nom: string; description: string; poids: string; prix: string; stock: number }[] };
   surtitre: string;
   titre: string;
   image?: string;
@@ -32,7 +35,8 @@ export interface VueJoueurs {
     largeur: number;
     hauteur: number;
     taillecase: number;
-    zones: { id: string; points: Point[] }[];
+    village?: boolean;
+    zones: { id: string; points: Point[]; /** Village seulement. */ nom?: string; etiquette?: Point }[];
     decor: Carte['decor'];
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
@@ -49,6 +53,12 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   const chapitre = av.chapitres.find((c) => c.id === scene?.chapitre) ?? av.chapitres[0];
   const surtitre = scene ? chapitre?.titre ?? '' : av.titre;
   const vue: VueJoueurs = { packId: av.id, mode: p.ecran.mode, surtitre, titre: scene?.groupe ?? scene?.titreJoueurs ?? scene?.titre ?? av.titre, pions: [], reperes: [] };
+  const boutique = p.ecran.boutique && av.boutiques?.find((b) => b.id === p.ecran.boutique);
+  if (boutique) {
+    return { ...vue, mode: 'boutique', titre: boutique.nom, boutique: {
+      articles: boutique.articles.map((a) => { const { prixPc, stock } = etatArticle(p, boutique, a); return { id: a.id, nom: a.nom, description: a.description, poids: ecrirePoids(a.poidsKg), prix: ecrirePrix(prixPc), stock }; }),
+    } };
+  }
   if (p.ecran.mode === 'illustration') {
     vue.titre = scene?.titreJoueurs ?? scene?.titre ?? av.titre;
     if (!scene && av.titresIntro && (p.ecran.illustrationDe ?? sceneId) === 'intro') { vue.surtitre = av.titresIntro.surtitre; vue.titre = av.titresIntro.titre; }
@@ -72,8 +82,8 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       const toutes = av.scenes.filter((s) => s.carte === carte.id && s.zone);
       const zones = toutes
         .filter((s) => zoneDevoilee(p, s.id))
-        .map((s) => ({ id: s.id, points: s.zone as Point[] }));
-      vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, zones, decor: carte.decor };
+        .map((s) => ({ id: s.id, points: s.zone as Point[], ...(carte.village && { nom: s.titreJoueurs ?? s.titre, etiquette: s.etiquette }) }));
+      vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, village: carte.village, zones, decor: carte.decor };
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = toutes.length > 0;
       if (carte.image && (aZones ? zones.length > 0 : scene?.carte === carte.id && estRevelee(p, scene.id))) vue.image = carte.image;

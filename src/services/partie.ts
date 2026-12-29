@@ -126,6 +126,12 @@ export function estTerminee(p: Partie, sceneId: string): boolean {
   return e?.statut === 'videe' || (e?.statut === 'en-cours' && !!e.terminee);
 }
 
+/** Quartier d'où rouvrir la carte du village : l'étape elle-même, sinon (affrontement dans la rue) l'entrée du village. */
+export function retourVillage(av: Aventure, sceneId: string): string | undefined {
+  const quartiers = av.scenes.filter((s) => s.zone && av.cartes.some((c) => c.village && c.id === s.carte));
+  return (quartiers.find((s) => s.id === sceneId) ?? quartiers.find((s) => s.chapitre === av.scenes.find((x) => x.id === sceneId)?.chapitre))?.id;
+}
+
 /** Repère de la carte de la région visible par les joueurs. */
 export function repereVisible(p: Partie, r: Pick<RepereRegion, 'apres' | 'desEnCours'>): boolean {
   if (!r.apres) return true;
@@ -138,17 +144,26 @@ export function ordreEtapes(av: Aventure): string[] {
   return [...(av.introduction.length ? ['intro'] : []), ...av.scenes.map((s) => s.id)];
 }
 
-/** Scène dont l'illustration accompagne une étape : la sienne, sinon celle de la dernière étape terminée
- * (« vidée » ou « visitée ») qui en a une, sinon celle de l'introduction. */
-export function illustrationPour(av: Aventure, p: Partie, sceneId: string): string {
+/** Scène dont l'image accompagne une étape : la sienne, sinon celle de la dernière étape terminée (« vidée » ou « visitée »)
+ * du même chapitre, sinon celle de l'introduction au premier chapitre. L'image d'un lieu du village ne sert qu'à lui. */
+export function imageDuChapitre(av: Aventure, p: Partie, sceneId: string): string | undefined {
   const i = av.scenes.findIndex((s) => s.id === sceneId);
   if (i < 0 || av.scenes[i].illustration) return sceneId;
+  const chapitre = av.scenes[i].chapitre;
   for (let k = i - 1; k >= 0; k--) {
     const s = av.scenes[k];
     const st = p.scenes[s.id]?.statut;
-    if (s.illustration && (st === 'videe' || st === 'visitee')) return s.id;
+    if (s.illustration && !s.libre && s.chapitre === chapitre && (st === 'videe' || st === 'visitee')) return s.id;
   }
-  return 'intro';
+  return chapitre === av.chapitres[0]?.id ? 'intro' : undefined;
+}
+
+export const illustrationPour = (av: Aventure, p: Partie, sceneId: string): string => imageDuChapitre(av, p, sceneId) ?? 'intro';
+
+/** Étape sans image à montrer : les joueurs voient sa carte, plutôt que l'illustration d'un lieu quitté. */
+export function montreSaCarte(av: Aventure, p: Partie, sceneId: string): boolean {
+  const s = av.scenes.find((x) => x.id === sceneId);
+  return !!s && !s.illustration && av.cartes.some((c) => c.id === s.carte) && (!!s.libre || !imageDuChapitre(av, p, sceneId));
 }
 
 /** L'étape devient « en cours ». Au moment du passage seulement, l'écran des joueurs montre son illustration ;
@@ -158,8 +173,10 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
   let r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
   // La première zone où le groupe arrive se dévoile seule : sans elle, la carte des joueurs serait toute noire.
   const zones = zonesVoisines(av, sceneId);
-  if (zones.length > 0 && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerScene(r, sceneId, true);
-  return { ...r, ecran: carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId } : ecranPour(av, r, 'illustration', sceneId) };
+  // Au village, un clic sur la carte ouvre une étape sans rien dévoiler : seule l'arrivée le fait.
+  const village = av.cartes.some((c) => c.village && c.id === zones[0]?.carte) && zones.some((s) => zoneDevoilee(p, s.id));
+  if (zones.length > 0 && !village && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerScene(r, sceneId, true);
+  return { ...r, ecran: montreSaCarte(av, p, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId } : ecranPour(av, r, 'illustration', sceneId) };
 }
 
 /** Précédente / Suivante / retour à l'étape en cours : l'étape visée devient en cours et est affichée. */

@@ -1,5 +1,5 @@
 // Colonne du storyboard : parties et sections à plier ou déplier, avec les étapes et leur statut ; légende en haut et en bas.
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Aventure } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
@@ -35,12 +35,15 @@ function useSections(av: Aventure, p: Partie) {
 function Arbre({ aventure, partie }: { aventure: Aventure; partie: Partie }) {
   const { maj, aller } = useMagasin();
   const { ouvertes, basculer } = useSections(aventure, partie);
+  // La liste suit l'étape affichée, sans bouger si elle est déjà visible.
+  const courante = useRef<HTMLButtonElement>(null);
+  useEffect(() => { courante.current?.scrollIntoView({ block: 'nearest' }); }, [partie.sceneCourante]);
   const enCours = cheminEtape(aventure, sceneEnCours(partie));
   const affichee = cheminEtape(aventure, partie.sceneCourante);
   const ouvrir = (id: string) => { maj((_, p) => ({ ...p, sceneCourante: id })); aller('storyboard'); };
 
   const etape = (id: string) => (
-    <button key={id} className="arbre" aria-current={partie.sceneCourante === id} onClick={() => ouvrir(id)}>
+    <button key={id} ref={partie.sceneCourante === id ? courante : undefined} className="arbre" aria-current={partie.sceneCourante === id} onClick={() => ouvrir(id)}>
       <span className={`point ${partie.scenes[id]?.statut ?? ''}`} />
       <span>{nomEtape(aventure, id)}</span>
     </button>

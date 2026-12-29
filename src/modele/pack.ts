@@ -74,6 +74,10 @@ export const Scene = z.looseObject({
   carte: z.string().optional(),
   zone: z.array(point).optional(),
   etiquette: point.optional(),
+  /** Étape qui se joue dans n'importe quel ordre (un lieu du village) : ni « Précédente » ni « Suivante ». */
+  libre: z.boolean().optional(),
+  /** Boutique ouverte à cette étape. */
+  boutique: z.string().optional(),
 });
 
 export const Carte = z.looseObject({
@@ -87,6 +91,8 @@ export const Carte = z.looseObject({
   imageMJ: z.string().optional(),
   caseMetres: z.number().default(1.5),
   taillecase: z.number().default(20),
+  /** Village : le nom des zones s'affiche sur la carte, et les distances ne se mesurent pas (ni cases, ni repères). */
+  village: z.boolean().optional(),
   decor: z.array(z.looseObject({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
 });
 
@@ -108,6 +114,25 @@ export const Pnj = z.looseObject({
   infos: z.array(z.looseObject({ id: z.string(), texte: z.string() })).default([]),
   profil: z.string().optional(),
   pv: z.number().optional(),
+  /** Appartenance à une faction, réservée au MJ. « secret » : les habitants l'ignorent. */
+  faction: z.looseObject({ id: z.string(), recrute: z.string().default(''), titre: z.string().default(''), secret: z.boolean().optional() }).optional(),
+});
+
+/** Prix en pièces de cuivre : 1 po = 100. */
+export const Article = z.looseObject({ id: z.string(), nom: z.string(), prixPc: z.number().int().nonnegative(), stock: z.number().int().nonnegative(), poidsKg: z.number().nonnegative().optional(), description: z.string().default('') });
+export const Boutique = z.looseObject({ id: z.string(), nom: z.string(), pnj: z.string().optional(), note: z.string().default(''), /** Argent du marchand au départ, en pièces de cuivre. */ boursePc: z.number().int().nonnegative().default(0), articles: z.array(Article) });
+
+/** Organisation décrite une seule fois, pour tous les PNJ qui en font partie. */
+export const Faction = z.looseObject({
+  id: z.string(),
+  nom: z.string(),
+  description: z.string().default(''),
+  but: z.string().default(''),
+  methodes: z.string().default(''),
+  /** Image du dossier images/, montrée au MJ seulement. */
+  ecusson: z.string().optional(),
+  /** Ce que le MJ peut dire aux joueurs, à voix haute. */
+  dire: z.string().default(''),
 });
 
 export const Attaque = z.looseObject({
@@ -158,6 +183,8 @@ export const Quete = z.looseObject({
   titre: z.string(),
   donneePar: z.string().default(''),
   recompense: z.string().default(''),
+  /** Numéro du chapitre où la quête se poursuit, quand elle ne finit pas dans le sien. */
+  suite: z.number().optional(),
   description: z.string().default(''),
   statutInitial: StatutQuete.default('inconnue'),
 });
@@ -211,6 +238,9 @@ export const Aventure = z.looseObject({
   quetes: z.array(Quete).default([]),
   evenements: z.array(Evenement).default([]),
   objets: z.array(Objet).default([]),
+  // Facultatif, sans « default » : un pack déjà installé est relu sans repasser par ce schéma.
+  factions: z.array(Faction).optional(),
+  boutiques: z.array(Boutique).optional(),
 });
 
 export type Aventure = z.infer<typeof Aventure>;
@@ -221,6 +251,9 @@ export type Monstre = z.infer<typeof Monstre>;
 export type Quete = z.infer<typeof Quete>;
 export type Evenement = z.infer<typeof Evenement>;
 export type Effet = z.infer<typeof Effet>;
+export type Article = z.infer<typeof Article>;
+export type Boutique = z.infer<typeof Boutique>;
+export type Faction = z.infer<typeof Faction>;
 export type Objet = z.infer<typeof Objet>;
 export type Section = z.infer<typeof Section>;
 export type StatutPnj = z.infer<typeof StatutPnj>;

@@ -105,10 +105,12 @@ export function OuvrirPlateau({ scene, or }: { scene: string; or?: boolean }) {
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
  * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. Barre d'espace : pointeur chez les joueurs. */
-export function Plateau({ combat, actif, selection, choisir, exploration }: {
+export function Plateau({ combat, actif, selection, choisir, exploration, ouvrirZone }: {
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
   /** Écran du plateau : toute la carte, zones numérotées, et où ranger un pion déplacé. */
   exploration?: (id: string, x: number, y: number) => void;
+  /** Village : un clic sur un quartier ouvre son étape. */
+  ouvrirZone?: (id: string) => void;
 }) {
   const { aventure, partie, maj } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
@@ -134,7 +136,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
   const [enMain, setEnMain] = useState(false);
   const points = [...combat.combattants.map((c) => [c.x, c.y] as Point), ...decors.map((d) => [d.x, d.y] as Point)];
   // Une carte illustrée se voit en entier ; si elle a plusieurs salles, on montre celle du combat.
-  const auto = !carte || exploration ? undefined : !image ? cadrer([points], carte.taillecase * 4, large / haut)
+  const auto = carte?.village ? cadrer(zones.map((s) => s.zone!), carte.taillecase / 2, large / haut) : !carte || exploration ? undefined : !image ? cadrer([points], carte.taillecase * 4, large / haut)
     : scene?.zone ? cadrer([scene.zone, points], carte.taillecase, large / haut) : undefined;
   const depart = carte && vueDuCadre(auto, carte, [large, haut]);
   // La molette doit être écoutée directement pour empêcher le défilement de la page.
@@ -190,10 +192,10 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
         if (e.clientX !== p.x || e.clientY !== p.y) setVue(glisser(p.vue, e.clientX - p.x, e.clientY - p.y, carte));
       }}
       onPointerUp={reposer} onPointerCancel={reposer}
-      title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte. Barre d’espace : montrer ton pointeur aux joueurs.`}>
+      title={`${carte.village ? '' : `1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. `}Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte. Barre d’espace : montrer ton pointeur aux joueurs.`}>
       <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
-      <CarteZones carte={carte} label="Plateau de combat" grille reperes={{ taille: [large, haut] }} imageCarte={image} rayonPion={rayon} cadre={cadre}
-        zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const, numero: s.numero, voilee: !!partie && !zoneDevoilee(partie, s.id) }))} numeros={!!exploration}
+      <CarteZones carte={carte} label="Plateau de combat" grille={!carte.village} reperes={carte.village ? undefined : { taille: [large, haut] }} surZone={ouvrirZone} imageCarte={image} rayonPion={rayon} cadre={cadre}
+        zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: carte.village && s.id === combat.scene ? 'courante' as const : 'revelee' as const, ...(carte.village && { nom: s.titre, etiquette: s.etiquette }), numero: s.numero, voilee: !!partie && !zoneDevoilee(partie, s.id) }))} numeros={!!exploration && !carte.village}
         pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, cache: true, attente: enJeu, choisi: c.id === autre })), ...combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))]}
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}

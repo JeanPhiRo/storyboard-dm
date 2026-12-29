@@ -104,7 +104,7 @@ it('mène une séance du pack à la restauration', async () => {
 
   // Le combat : trois rats à 7 PV, 25 PX chacun
   await menu(page, 'Combat');
-  await page.getByRole('button', { name: /^Préparer le combat/ }).click();
+  await page.getByRole('button', { name: 'Préparer le combat : Le nid' }).click();
   await page.getByLabel('Initiative de Aria').fill('30');
   await page.getByLabel('Initiative de Bram').fill('29');
   await page.getByLabel('Bram est surpris').check();
@@ -136,8 +136,38 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => px.innerText()).toContain('175');
   await contexte.setOffline(false);
 
-  // La copie complète, restaurée sur un autre poste
+  // Le village : la carte se dévoile quartier par quartier, un clic ouvre un lieu, le marchand vend et rachète
   await ouvrirMenu(page);
+  await menu(page, 'Storyboard');
+  await page.getByRole('button', { name: 'Suivante' }).click();
+  await joueurs.getByText('Le pont').first().waitFor();
+  expect(await joueurs.getByText('La forge').count()).toBe(0);
+  await page.getByRole('button', { name: 'Village', exact: true }).click();
+  await page.getByRole('button', { name: 'Dévoiler La forge' }).click();
+  await joueurs.getByText('La forge').first().waitFor();
+  await page.locator('.lien-quartier', { hasText: 'La forge' }).click();
+  await page.getByRole('button', { name: 'Boutique', exact: true }).click();
+  await page.getByRole('button', { name: 'Afficher la liste aux joueurs' }).click();
+  await joueurs.getByText('10 en stock').waitFor();
+  await page.getByRole('button', { name: /^Prix : Épée courte/ }).click();
+  await page.getByLabel('Prix : Épée courte').fill('8');
+  await page.keyboard.press('Enter');
+  await joueurs.getByText('8 po').waitFor();
+  await page.getByRole('button', { name: 'Vendre : Épée courte' }).click();
+  await page.getByRole('button', { name: 'Vendre pour 8 po' }).click();
+  await joueurs.getByText('1 en stock').waitFor();
+  await expect.poll(() => page.locator('.boutique-marchand').innerText()).toContain('28 po');
+  expect(await joueurs.locator('body').innerText()).not.toContain('28 po');
+  await page.getByLabel('Objet à racheter').fill('Clous');
+  await page.getByLabel('Prix de rachat').fill('2 po');
+  await page.getByRole('button', { name: 'Racheter', exact: true }).click();
+  await expect.poll(() => page.locator('.boutique-marchand').innerText()).toContain('26 po');
+  await menu(page, 'PNJ');
+  await page.getByRole('button', { name: 'Factions', exact: true }).click();
+  await page.getByText('Des artisans qui s’entraident.').waitFor();
+  await page.waitForTimeout(600); // enregistrement regroupé de la partie
+
+  // La copie complète, restaurée sur un autre poste
   await menu(page, 'Journal');
   const [copie] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Clore la séance et exporter' }).click()]);
   const chemin = join(tmpdir(), `seance-${Date.now()}.sbdm`);
@@ -154,6 +184,9 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => autre.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).locator('img').count()).toBe(1);
   await menu(autre, 'Journal');
   await autre.getByText(/Nid détruit/).first().waitFor();
+  await menu(autre, 'Storyboard');
+  await autre.getByRole('button', { name: 'Boutique', exact: true }).click();
+  await expect.poll(() => autre.locator('.boutique-marchand').innerText()).toContain('26 po');
 
   expect(erreurs).toEqual([]);
 });

@@ -30,6 +30,11 @@ const combat = z.looseObject({
   decors: dico(pose).optional(),
 }) satisfies z.ZodType<Combat>;
 
+const inventaire = z.looseObject({
+  id: texte, nom: texte, valeurPo: nombre.optional(), note: texte,
+  achat: z.looseObject({ boutique: texte, article: texte, quantite: nombre, prixPc: nombre }).optional(),
+});
+
 const partie = z.looseObject({
   format: nombre, id: texte.min(1), packId: texte.min(1), packTitre: texte.optional(), nom: texte,
   creeLe: nombre, modifieLe: nombre,
@@ -52,14 +57,18 @@ const partie = z.looseObject({
   journal: z.array(z.looseObject({ id: texte, seance: nombre, heure: nombre, type: z.enum(['evenement', 'combat', 'px', 'tresor', 'note']), texte })),
   px: nombre, pxGroupe: nombre.optional(), pxDonnes: dico(nombre).optional(), pxGroupeDonnes: dico(nombre).optional(),
   bourse: z.looseObject({ po: nombre, pa: nombre, pc: nombre }),
-  inventaire: z.array(z.looseObject({ id: texte, nom: texte, valeurPo: nombre.optional(), note: texte })),
+  inventaire: z.array(inventaire),
+  boutiques: dico(z.looseObject({
+    boursePc: entier.optional(), articles: dico(z.looseObject({ stock: entier.optional(), prixPc: entier.optional() })).optional(),
+    rachats: z.array(z.looseObject({ id: texte, nom: texte, prixPc: entier, objet: inventaire.optional() })).optional(),
+  })).optional(),
   notes: dico(texte),
   textes: dico(texte).optional(),
   musiques: dico(z.looseObject({ ambiance: texte.optional(), combat: texte.optional() })).optional(),
   combat: combat.nullable(),
   positions: dico(dico(z.looseObject({ x: nombre, y: nombre }))).optional(),
   bilans: dico(z.looseObject({ tues: nombre.optional(), monstres: nombre.optional(), px: nombre, parPj: nombre, plateau: combat.optional() })).optional(),
-  ecran: z.looseObject({ mode: z.enum(['noir', 'illustration', 'region', 'carte']), scene: texte.optional(), illustrationDe: texte.optional() }),
+  ecran: z.looseObject({ mode: z.enum(['noir', 'illustration', 'region', 'carte']), scene: texte.optional(), illustrationDe: texte.optional(), boutique: texte.optional() }),
   sceneCourante: texte,
   zonesParBouton: z.boolean().optional(),
 }) satisfies z.ZodType<Partie>;
