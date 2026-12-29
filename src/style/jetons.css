@@ -172,7 +172,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .rang .image, .rang .image-vide { width: 64px; height: 84px; border-radius: 10px; }
 .rang-nombre { font-size: 22px; line-height: 28px; }
 .rang-actions { display: flex; gap: 8px; }
-.pastille.essai { background: var(--or); color: var(--fond); font-weight: 700; white-space: nowrap; }
 .pastille.version { background: var(--action); color: var(--or); font-family: var(--texte); white-space: nowrap; vertical-align: 3px; }
 .toast.rappel { border-color: var(--or); width: max-content; max-width: min(860px, calc(100vw - 32px)); }
 .toast.rappel .btn { flex-shrink: 0; }

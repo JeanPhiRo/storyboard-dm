@@ -169,7 +169,7 @@ it('sépare la version de test de l’application', async () => {
   await page.reload();
   const essai = await contexte.newPage();
   await essai.goto(`${adresse}test/`);
-  await essai.getByText('Version de test').waitFor();
+  await expect.poll(() => essai.title()).toBe('TEST · StoryBoard DM');
   await essai.getByText('Aucun pack installé.').waitFor();
   expect(await essai.getByText('Vraie partie').count()).toBe(0);
   const bases = await essai.evaluate(async () => (await indexedDB.databases()).map((b) => b.name!));
