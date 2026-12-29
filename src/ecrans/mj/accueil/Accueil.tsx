@@ -1,4 +1,5 @@
 // Accueil : parties en cours (ouvrir, exporter, supprimer, restaurer) et packs d'aventure (importer, créer une partie, supprimer).
+import { ESSAI } from '../../../services/essai';
 import { useRef, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { ImagePack } from '../../../composants/ImagePack';
@@ -73,7 +74,7 @@ export function Accueil() {
 
   return (
     <div className="app">
-      <header className="entete"><span className="marque">StoryBoard DM</span><span className="doux petit">Assistant du maître du jeu</span></header>
+      <header className="entete"><span className="marque">StoryBoard DM</span>{ESSAI && <span className="pastille essai">Version de test</span>}<span className="doux petit">{ESSAI ? 'Tes vraies parties restent dans l’application habituelle' : 'Assistant du maître du jeu'}</span></header>
       <main className="accueil">
         <section>
           <div className="ligne">

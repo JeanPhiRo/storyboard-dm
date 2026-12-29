@@ -2,6 +2,7 @@
 import { useMagasin, type Page } from '../../etat/magasin';
 import type { ModeEcran } from '../../modele/partie';
 import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours, totalPx } from '../../services/partie';
+import { ESSAI, nomPropre } from '../../services/essai';
 import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
 import { NavEtapes } from './storyboard/NavEtapes';
@@ -31,7 +32,7 @@ const MODES: [ModeEcran, string][] = [['noir', 'Noir'], ['illustration', 'Illust
 
 export function ouvrirEcranJoueurs() {
   const url = `${location.pathname}${location.search}#joueurs`;
-  window.open(url, 'sbdm-joueurs', 'popup,width=1280,height=720');
+  window.open(url, nomPropre('sbdm-joueurs'), 'popup,width=1280,height=720');
 }
 
 /** Ce que montre l'écran des joueurs : noir, illustration, région ou carte. */
@@ -106,6 +107,7 @@ export function Cadre() {
         <button className="barre-icone" aria-expanded={!menuFerme} aria-label={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} title={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} onClick={() => setMenuFerme(!menuFerme)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
+        {ESSAI && <span className="pastille essai">Test</span>}
         <div className="entete-partie" title={`${aventure.titre} - ${partie.nom}`}>
           <span className="entete-pack">{aventure.titre}</span>
           <span className="entete-nom">{'- '}{partie.nom}</span>

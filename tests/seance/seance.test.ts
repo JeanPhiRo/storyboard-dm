@@ -157,3 +157,34 @@ it('mène une séance du pack à la restauration', async () => {
 
   expect(erreurs).toEqual([]);
 });
+
+it('sépare la version de test de l’application', async () => {
+  const { contexte, page } = await poste();
+  await page.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await page.getByLabel('Nom de l’aventure').fill('Vraie partie');
+  await page.getByRole('button', { name: 'Créer et ouvrir' }).click();
+  await page.getByRole('button', { name: 'Ouvrir le menu' }).waitFor();
+  // Le service hors ligne de l'application est en place : il ne doit pas répondre pour test/.
+  await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
+  await page.reload();
+  const essai = await contexte.newPage();
+  await essai.goto(`${adresse}test/`);
+  await essai.getByText('Version de test').waitFor();
+  await essai.getByText('Aucun pack installé.').waitFor();
+  expect(await essai.getByText('Vraie partie').count()).toBe(0);
+  const bases = await essai.evaluate(async () => (await indexedDB.databases()).map((b) => b.name!));
+  expect(bases.filter((b) => b.startsWith('essai-sbdm-')).length).toBeGreaterThan(0);
+
+  // Une partie créée en test n'apparaît pas dans l'application.
+  await essai.getByLabel('Fichier du pack').setInputFiles(await pack());
+  await essai.getByRole('button', { name: 'Nouvelle partie' }).click();
+  await essai.getByLabel('Nom de l’aventure').fill('Partie d’essai');
+  await essai.getByRole('button', { name: 'Créer et ouvrir' }).click();
+  await essai.getByRole('button', { name: 'Ouvrir le menu' }).waitFor();
+  const accueil = await contexte.newPage();
+  await accueil.goto(adresse);
+  await accueil.getByText('Vraie partie').first().waitFor();
+  expect(await accueil.getByText('Partie d’essai').count()).toBe(0);
+  expect(erreurs).toEqual([]);
+  await contexte.close();
+});

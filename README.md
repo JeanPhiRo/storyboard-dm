@@ -15,11 +15,17 @@ npm install
 npm run dev      # http://localhost:5173
 npm test         # règles métier
 npm run build    # version installable (PWA) dans dist/
+npm run build:essai  # version de test dans dist/test/, avec ses propres données (après npm run build)
 npm run test:seance  # une séance complète dans un navigateur, sur dist/ (une fois : npx playwright install chromium)
 ```
 
 Chrome ou Edge. Le bouton « Ouvrir l’écran joueurs » ouvre une seconde fenêtre à glisser sur l'autre écran
 (double-clic pour le plein écran). Les deux fenêtres se parlent par `BroadcastChannel`, sans serveur.
+
+## Mise en ligne
+
+Chaque envoi sur `main` publie l'application. La branche `chapitre-2` est publiée à côté, dans `test/`,
+avec des données séparées : on y essaie une nouveauté sans toucher aux vraies parties.
 
 ## Organisation
 
