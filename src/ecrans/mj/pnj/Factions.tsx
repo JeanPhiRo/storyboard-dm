@@ -41,7 +41,7 @@ export function CadreFaction({ aventure, pnj, ouvrir }: { aventure: Aventure; pn
 
 const Recrutement = ({ pnj }: { pnj: Pnj }) => <dl><dt>Quand recruter</dt><dd>{pnj.faction?.recrute}</dd><dt>Titre offert</dt><dd>{pnj.faction?.titre}</dd></dl>;
 
-export function PageFaction({ aventure, faction, vignette, ouvrirPnj }: { aventure: Aventure; faction: Faction; vignette: (p: Pnj) => ReactNode; ouvrirPnj: (id: string) => void }) {
+export function PageFaction({ aventure, faction, vignette, classe, ouvrirPnj }: { aventure: Aventure; faction: Faction; vignette: (p: Pnj) => ReactNode; classe: (p: Pnj) => string; ouvrirPnj: (id: string) => void }) {
   return (
     <main className="principal pnj-fiche">
       <header className="pnj-tete">
@@ -58,7 +58,7 @@ export function PageFaction({ aventure, faction, vignette, ouvrirPnj }: { aventu
           {membresDe(aventure, faction).map((p) => (
             <section key={p.id} className="carte pnj-faction">
               <div className="ligne"><h2 className="t">Son membre</h2><span className="espace" />{p.faction?.secret && <span className="secret">Appartenance secrète</span>}</div>
-              <button className="pnj-rang civil membre" title="Ouvrir sa fiche" onClick={() => ouvrirPnj(p.id)}>{vignette(p)}<span className="pnj-rang-texte"><strong>{p.nom} ›</strong><span className="petit doux">{p.titre}</span></span></button>
+              <button className={`pnj-rang ${classe(p)} membre`} title="Ouvrir sa fiche" onClick={() => ouvrirPnj(p.id)}>{vignette(p)}<span className="pnj-rang-texte"><strong>{p.nom} ›</strong><span className="petit doux">{p.titre}</span></span></button>
               <Recrutement pnj={p} />
             </section>
           ))}

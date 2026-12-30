@@ -19,7 +19,8 @@
     { "id": "h-forge", "chapitre": "ch2", "groupe": "Le hameau", "titre": "La forge", "libre": true, "carte": "hameau", "zone": [[150,0],[300,0],[300,200],[150,200]], "etiquette": [225,60], "pnj": ["pnj-forgeronne"], "boutique": "b-forge" },
     { "id": "h-bagarre", "chapitre": "ch2", "titre": "La bagarre", "libre": true, "carte": "rue", "creatures": [{ "monstre": "voyou", "nombre": 1 }] }
   ],
-  "pnj": [{ "id": "pnj-meunier", "nom": "Le meunier", "statutInitial": "rencontre", "infos": [{ "id": "i1", "texte": "Il a perdu une bague." }] },
+  "pnj": [{ "id": "pnj-meunier", "nom": "Le meunier", "statutInitial": "rencontre",
+      "fiche": { "race": "Humain", "metier": "Meunier", "alignement": "Neutre", "arme": "Fléau, +1, 1d6 contondants", "ca": 11, "pv": 6, "carac": [12,10,11,9,10,13], "source": "pack d’exemple", "propose": ["alignement"] }, "infos": [{ "id": "i1", "texte": "Il a perdu une bague." }] },
     { "id": "pnj-forgeronne", "nom": "La forgeronne", "faction": { "id": "guilde", "recrute": "Après un service rendu.", "titre": "Compagnon", "secret": true } }],
   "monstres": [{ "id": "rat", "nom": "Rat géant", "type": "Petite bête", "ca": 12, "pv": 7, "vitesse": "9 m", "carac": [7,15,11,2,10,4], "fp": "1/8", "px": 25 },
     { "id": "voyou", "nom": "Voyou", "type": "Humanoïde", "ca": 11, "pv": 9, "vitesse": "9 m", "carac": [12,12,10,10,10,10], "fp": "1/8", "px": 25 }],

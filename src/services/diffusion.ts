@@ -1,9 +1,9 @@
 // Diffusion vers la fenêtre des joueurs. Le MJ envoie une vue déjà filtrée :
 // la fenêtre des joueurs ne reçoit jamais de notes MJ, de zones cachées ni de pions cachés.
-import type { Aventure, Carte, Point } from '../modele/pack';
+import type { Aventure, Carte, Pnj, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { estRevelee, repereVisible, quartierDevoile } from './partie';
+import { estRevelee, pnjConnu, repereVisible, quartierDevoile } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
@@ -30,6 +30,8 @@ export interface VueJoueurs {
   surtitre: string;
   titre: string;
   image?: string;
+  /** À droite de l'illustration. Sans nom tant que les joueurs ne connaissent pas ce PNJ. */
+  pnj?: { nom?: string; image: string }[];
   reperes: { id: string; numero: number; libelle: string; x: number; y: number }[];
   carte?: {
     largeur: number;
@@ -46,6 +48,9 @@ export interface VueJoueurs {
   /** Rangés par code, les morts à la fin : l'ordre d'initiative n'est pas dévoilé. */
   ennemis?: EnnemiVu[];
 }
+
+/** Portrait d'un PNJ en grand : le sien, sinon l'image de sa créature. */
+export const imagePnj = (av: Aventure, pnj: Pnj): string | undefined => pnj.portrait ?? pnj.illustration ?? av.monstres.find((m) => m.id === pnj.profil)?.illustration;
 
 export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
   const sceneId = p.ecran.scene ?? p.sceneCourante;
@@ -64,6 +69,11 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     if (!scene && av.titresIntro && (p.ecran.illustrationDe ?? sceneId) === 'intro') { vue.surtitre = av.titresIntro.surtitre; vue.titre = av.titresIntro.titre; }
     const source = p.ecran.illustrationDe ?? sceneId;
     vue.image = source === 'intro' ? chapitre?.illustration : av.scenes.find((s) => s.id === source)?.illustration;
+    vue.pnj = (p.ecran.pnj ?? []).flatMap((id) => {
+      const q = av.pnj.find((x) => x.id === id);
+      const image = q && imagePnj(av, q);
+      return image ? [{ nom: pnjConnu(p, id) ? q.nom : undefined, image }] : [];
+    });
   }
   if (p.ecran.mode === 'region') {
     vue.titre = 'La région';

@@ -1,7 +1,7 @@
 // Structure d'une sauvegarde, contrôlée avant toute restauration : une partie abîmée bloquerait l'application à son ouverture.
 // Les champs inconnus sont conservés, et ceux que les anciennes versions n'écrivaient pas restent facultatifs.
 import { z } from './zod';
-import { StatutPnj, StatutQuete } from './pack';
+import { SituationPnj, StatutPnj, StatutQuete } from './pack';
 import type { Ambiances, Combat, Joueur, Musique, Partie } from './partie';
 
 const texte = z.string();
@@ -46,7 +46,7 @@ const partie = z.looseObject({
   seances: z.array(z.looseObject({ id: texte, numero: nombre, debut: nombre, fin: nombre.optional(), presents: z.array(texte) })).min(1),
   scenes: dico(z.looseObject({ statut: z.enum(['non-visitee', 'en-cours', 'visitee', 'videe']), revelee: z.boolean(), terminee: z.boolean().optional() })),
   decors: dico(dico(pose)).optional(),
-  pnj: dico(z.looseObject({ statut: StatutPnj, infos: dico(nombre), notes: texte, connu: z.boolean().optional(), initial: StatutPnj.optional() })),
+  pnj: dico(z.looseObject({ statut: StatutPnj, situation: SituationPnj.optional(), infos: dico(nombre), notes: texte, connu: z.boolean().optional(), initial: StatutPnj.optional() })),
   ennemis: dico(z.looseObject({
     x: nombre.optional(), y: nombre.optional(), pv: nombre.optional(), pvMax: nombre.optional(), ca: nombre.optional(), caCorrigee: z.boolean().optional(),
     arme: texte.optional(), etats: z.array(texte).optional(), compte: z.boolean().optional(), code: texte.optional(), combat: texte.optional(), retire: z.boolean().optional(),
@@ -68,7 +68,7 @@ const partie = z.looseObject({
   combat: combat.nullable(),
   positions: dico(dico(z.looseObject({ x: nombre, y: nombre }))).optional(),
   bilans: dico(z.looseObject({ tues: nombre.optional(), monstres: nombre.optional(), px: nombre, parPj: nombre, plateau: combat.optional() })).optional(),
-  ecran: z.looseObject({ mode: z.enum(['noir', 'illustration', 'region', 'carte']), scene: texte.optional(), illustrationDe: texte.optional(), boutique: texte.optional() }),
+  ecran: z.looseObject({ mode: z.enum(['noir', 'illustration', 'region', 'carte']), scene: texte.optional(), illustrationDe: texte.optional(), boutique: texte.optional(), pnj: z.array(texte).optional() }),
   sceneCourante: texte,
   zonesParBouton: z.boolean().optional(),
 }) satisfies z.ZodType<Partie>;

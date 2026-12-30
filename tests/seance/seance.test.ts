@@ -171,6 +171,11 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Racheter', exact: true }).click();
   await expect.poll(() => page.locator('.boutique-marchand').innerText()).toContain('26 po');
   await menu(page, 'PNJ');
+  await page.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
+  await page.getByLabel('Situation de Le meunier').selectOption('captif');
+  expect(await page.locator('.pnj-rang', { hasText: 'Le meunier' }).innerText()).toContain('Rencontré · Captif');
+  await page.getByText('Fléau, +1, 1d6 contondants').waitFor();
+  await page.getByRole('button', { name: 'Statut', exact: true }).click();
   await page.getByRole('button', { name: 'Factions', exact: true }).click();
   await page.getByText('Des artisans qui s’entraident.').waitFor();
   await page.waitForTimeout(600); // enregistrement regroupé de la partie

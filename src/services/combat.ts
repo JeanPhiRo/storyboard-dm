@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, EtatEnnemi, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
-import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
+import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, pnjConnu, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé', 'Étourdi', 'Pétrifié', 'Assourdi', 'Invisible'];
 
@@ -79,17 +79,11 @@ function codeProvisoire(pris: Set<string>, lettre: string): string {
   }
 }
 
-/** Les joueurs connaissent-ils ce PNJ ? Un PNJ hostile dès le départ de l'aventure ne l'est pas encore. */
-function rencontre(p: Partie, pnjId: string | undefined): boolean {
-  const e = pnjId ? p.pnj[pnjId] : undefined;
-  return !!e && (!!e.connu || (e.statut !== 'inconnu' && !(e.statut === 'hostile' && e.initial === 'hostile')));
-}
-
 /** Le code ne dévoile rien aux joueurs ; un PNJ déjà rencontré garde son nom. */
 function identite(p: Partie, pris: Set<string>, lettre: string, connu: string | undefined, nomPropre?: string, pnj?: string): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
   // Réservé même s'il ne sert pas : le code des autres ne change pas quand celui-ci est vu ou reconnu.
   const provisoire = codeProvisoire(pris, lettre);
-  if (nomPropre && rencontre(p, pnj)) return { nom: nomPropre, court: initiales(nomPropre), nomPropre, pnj };
+  if (nomPropre && pnjConnu(p, pnj)) return { nom: nomPropre, court: initiales(nomPropre), nomPropre, pnj };
   const code = connu ?? provisoire;
   return { nom: code, court: code, nomPropre, pnj };
 }

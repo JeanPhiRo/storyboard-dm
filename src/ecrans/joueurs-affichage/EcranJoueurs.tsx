@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { versEcran, type Pointeur } from '../../services/pointeur';
 import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
+import { SceneIllustree } from '../../composants/SceneIllustree';
 import { oublierImages, urlImage, useImages } from '../../etat/images';
 import { CarteZones, cadreJoueurs } from '../../composants/CarteZones';
 import { etendueDes } from '../../services/cases';
@@ -61,15 +62,8 @@ export function EcranJoueurs() {
       {!vue && <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: '#A8A49A' }}>En attente de l’écran du MJ… (double-clic pour le plein écran)</div>}
       {vue?.mode === 'illustration' && (
         <>
-          {url ? (
-            // L'illustration entière est toujours visible (contain), quel que soit le format de l'écran ;
-            // le fond reprend la même image floutée pour éviter les bandes noires.
-            <>
-              <img src={url} alt="" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(28px) brightness(0.45)', transform: 'scale(1.1)' }} />
-              <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
-            </>
-          ) : <div style={{ position: 'absolute', inset: 0, background: '#1E2029' }} />}
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '120px 56px 48px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))' }}>
+          <SceneIllustree packId={packId} url={url} pnj={vue.pnj} lecture={lecture} />
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, ...(vue.pnj?.length && url ? { padding: '0 2vw 4vh' } : { padding: '120px 56px 48px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))' }) }}>
             <div className="lab" style={{ color: '#D4B26A', fontSize: 14 }}>{vue.surtitre}</div>
             <div className="t" style={{ fontSize: 56, lineHeight: '64px' }}>{vue.titre}</div>
             <div style={{ width: 80, height: 2, background: '#D4B26A', marginTop: 12 }} />

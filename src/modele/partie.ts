@@ -1,6 +1,6 @@
 // Document d'une partie : il ne recopie jamais le contenu du pack,
 // il ne garde que des identifiants et des statuts.
-import type { StatutPnj, StatutQuete } from './pack';
+import type { SituationPnj, StatutPnj, StatutQuete } from './pack';
 
 export const FORMAT_PARTIE = 1;
 
@@ -155,7 +155,8 @@ export interface Partie {
   decors?: Record<string, Record<string, PoseDecor>>;
   // connu : les joueurs savent qui il est, son nom remplace son code en combat.
   // initial : statut de départ du pack déjà appliqué (voir reprendreStatutsPnj).
-  pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj }>;
+  // situation absente : ni le MJ ni le pack ne l'ont fixée, le PNJ est libre.
+  pnj: Record<string, { statut: StatutPnj; situation?: SituationPnj; infos: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj }>;
   /** Ennemis déplacés, blessés, tués ou retirés, par identifiant de pion. Absent des parties d'avant (voir reprendreEnnemis). */
   ennemis?: Record<string, EtatEnnemi>;
   /** Dernier numéro donné par carte et par lettre : les codes suivent l'ordre où les joueurs découvrent les ennemis. */
@@ -185,7 +186,7 @@ export interface Partie {
   /** Combats terminés, par scène : ils ne se rejouent pas, mais des renforts peuvent arriver. */
   bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
-  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string; /** Liste d'une boutique, à la place de l'illustration. Tout autre choix d'écran l'efface. */ boutique?: string };
+  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string; /** Liste d'une boutique, à la place de l'illustration. Tout autre choix d'écran l'efface. */ boutique?: string; /** PNJ montrés à droite de l'illustration, trois au plus. Tout autre choix d'écran les retire. */ pnj?: string[] };
   sceneCourante: string;
   /** Les zones se dévoilent par bouton. Absent des anciennes parties, où toute étape commencée était dévoilée. */
   zonesParBouton?: boolean;

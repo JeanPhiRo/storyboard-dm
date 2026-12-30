@@ -8,7 +8,7 @@ import {
 } from '../../../services/partie';
 import { bilanDe, creaturesDe } from '../../../services/combat';
 import { OuvrirPlateau, resumeBilan } from '../combat/communs';
-import { LIBELLE_PNJ } from '../pnj/EcranPnj';
+import { statutEcrit } from '../pnj/EcranPnj';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { AfficherBoutique, PanneauBoutique } from './PanneauBoutique';
@@ -103,7 +103,7 @@ export function EcranScene() {
                 const ep = partie.pnj[id];
                 return (
                   <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <button className="btn petit" style={{ alignSelf: 'flex-start' }} onClick={() => aller('pnj', { pnj: id })}>{pnj.nom} · {LIBELLE_PNJ[ep?.statut ?? 'inconnu']}</button>
+                    <button className="btn petit" style={{ alignSelf: 'flex-start' }} onClick={() => aller('pnj', { pnj: id })}>{pnj.nom} · {statutEcrit(ep)}</button>
                     {scene.dialogues.filter((d) => d.pnj === id).map((d, i) => (
                       <div key={i} className="tuile"><span className="t" style={{ fontSize: 16 }}>« {d.texte} »</span>{d.quand && <div className="petit doux">{d.quand}</div>}</div>
                     ))}

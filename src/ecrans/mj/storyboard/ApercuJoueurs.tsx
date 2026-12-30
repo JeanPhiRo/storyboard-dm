@@ -8,6 +8,7 @@ import { versContenu } from '../../../services/pointeur';
 import { BoutonsEcran, ModesEcran } from '../Cadre';
 import { CarteZones, cadreJoueurs } from '../../../composants/CarteZones';
 import { ListeBoutique } from '../../../composants/ListeBoutique';
+import { SceneIllustree } from '../../../composants/SceneIllustree';
 import { ImageReperes } from '../../../composants/ImageReperes';
 import type { Partie } from '../../../modele/partie';
 
@@ -32,13 +33,11 @@ export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: P
         border: `${grand ? 2 : 1}px solid ${survol && actif ? 'var(--or)' : 'var(--bordure)'}` }}>
       {vue.boutique && <ListeBoutique boutique={vue.boutique} titre={vue.titre} reduite={!grand} />}
       {vue.mode === 'noir' && <div className="vide petit">Écran noir</div>}
-      {(vue.mode === 'illustration' || vue.mode === 'region') && (url
-        ? <>
-            {vue.mode === 'illustration' && <img src={url} alt="" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(14px) brightness(0.45)', transform: 'scale(1.1)' }} />}
-            {vue.mode === 'region'
-              ? <ImageReperes url={url} reperes={vue.reperes} grand={grand} />
-              : <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
-          </>
+      {vue.mode === 'illustration' && (url || vue.pnj?.length
+        ? <SceneIllustree packId={aventure?.id} url={url} pnj={vue.pnj} />
+        : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
+      {vue.mode === 'region' && (url
+        ? <ImageReperes url={url} reperes={vue.reperes} grand={grand} />
         : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
       {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length || vue.image
         ? <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} label="Aperçu de la carte des joueurs" />

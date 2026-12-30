@@ -329,7 +329,7 @@ describe('PNJ hostile dès le départ', () => {
     expect(reprendreStatutsPnj(avH, r)).toBe(r);
     const remis = { ...r, pnj: { [chef.id]: { ...r.pnj[chef.id], statut: 'inconnu' as const } } };
     expect(reprendreStatutsPnj(avH, remis)).toBe(remis);
-    expect(reprendreStatutsPnj(avH, avec('mort')).pnj[chef.id].statut).toBe('mort');
+    expect(reprendreStatutsPnj(avH, avec('mort')).pnj[chef.id]).toMatchObject({ statut: 'hostile', situation: 'mort', connu: true });
   });
 });
 

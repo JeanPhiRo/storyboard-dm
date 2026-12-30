@@ -6,11 +6,14 @@ import { z } from './zod';
 
 const point = z.tuple([z.number(), z.number()]);
 
+// Relation avec le groupe. « captif », « en-fuite » et « mort » viennent des packs et parties d'avant la situation séparée :
+// changerStatutPnj et reprendreStatutsPnj les rangent dans la situation.
 export const StatutPnj = z.enum(['inconnu', 'rencontre', 'allie', 'captif', 'hostile', 'en-fuite', 'mort']);
+export const SituationPnj = z.enum(['libre', 'captif', 'en-fuite', 'mort']);
 export const StatutQuete = z.enum(['inconnue', 'connue', 'en-cours', 'terminee', 'echouee']);
 
 export const Effet = z.discriminatedUnion('type', [
-  z.looseObject({ type: z.literal('statutPnj'), pnj: z.string(), statut: StatutPnj }),
+  z.looseObject({ type: z.literal('statutPnj'), pnj: z.string(), statut: StatutPnj, situation: SituationPnj.optional() }),
   z.looseObject({ type: z.literal('statutQuete'), quete: z.string(), statut: StatutQuete }),
   z.looseObject({ type: z.literal('infoPnj'), pnj: z.string(), info: z.string() }),
   z.looseObject({ type: z.literal('px'), montant: z.number() }),
@@ -98,6 +101,13 @@ export const Carte = z.looseObject({
   decor: z.array(z.looseObject({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
 });
 
+/** Chiffres et identité d'un PNJ, réservés au MJ. « propose » : champs absents des livres. */
+export const FichePnj = z.looseObject({
+  race: z.string(), metier: z.string(), alignement: z.string(), arme: z.string(), ca: z.number(), pv: z.number(),
+  carac: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
+  source: z.string(), note: z.string().optional(), propose: z.array(z.enum(['alignement', 'arme', 'ca', 'pv', 'carac'])).optional(),
+});
+
 export const Pnj = z.looseObject({
   id: z.string(),
   nom: z.string(),
@@ -113,9 +123,12 @@ export const Pnj = z.looseObject({
   imageJoueurs: z.string().optional(),
   cadrage: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   statutInitial: StatutPnj.default('inconnu'),
+  situationInitiale: SituationPnj.optional(),
   infos: z.array(z.looseObject({ id: z.string(), texte: z.string() })).default([]),
   profil: z.string().optional(),
+  /** Présent : le PNJ est un pion dans les combats de ses étapes. Ses PV de référence sont dans la fiche. */
   pv: z.number().optional(),
+  fiche: FichePnj.optional(),
   /** Appartenance à une faction, réservée au MJ. « secret » : les habitants l'ignorent. */
   faction: z.looseObject({ id: z.string(), recrute: z.string().default(''), titre: z.string().default(''), secret: z.boolean().optional() }).optional(),
 });
@@ -259,5 +272,7 @@ export type Faction = z.infer<typeof Faction>;
 export type Objet = z.infer<typeof Objet>;
 export type Section = z.infer<typeof Section>;
 export type StatutPnj = z.infer<typeof StatutPnj>;
+export type SituationPnj = z.infer<typeof SituationPnj>;
+export type FichePnj = z.infer<typeof FichePnj>;
 export type StatutQuete = z.infer<typeof StatutQuete>;
 export type Point = [number, number];

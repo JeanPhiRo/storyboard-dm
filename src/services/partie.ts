@@ -1,5 +1,5 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
-import type { Aventure, Effet, Evenement, RepereRegion, Scene, StatutPnj, StatutQuete } from '../modele/pack';
+import type { Aventure, Effet, Evenement, RepereRegion, Scene, SituationPnj, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
@@ -18,9 +18,15 @@ export function nouvelId(prefixe: string): string {
   return `${prefixe}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }
 
+const SITUATIONS: StatutPnj[] = ['captif', 'en-fuite', 'mort'];
+/** Range une valeur de statut : relation d'un côté, situation de l'autre. */
+function ranger(statut: StatutPnj, relation: StatutPnj = 'inconnu'): { statut: StatutPnj; situation?: SituationPnj } {
+  return SITUATIONS.includes(statut) ? { statut: relation, situation: statut as SituationPnj } : { statut };
+}
+
 export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()): Partie {
   const pnj: Partie['pnj'] = {};
-  av.pnj.forEach((p) => { pnj[p.id] = { statut: p.statutInitial, infos: {}, notes: '', initial: p.statutInitial }; });
+  av.pnj.forEach((p) => { pnj[p.id] = { ...ranger(p.statutInitial), ...(p.situationInitiale && { situation: p.situationInitiale }), infos: {}, notes: '', initial: p.statutInitial }; });
   const quetes: Partie['quetes'] = {};
   av.quetes.forEach((q) => { quetes[q.id] = q.statutInitial; });
   const scenes: Partie['scenes'] = {};
@@ -226,12 +232,20 @@ export function reprendreZones(p: Partie): Partie {
   return { ...p, zonesParBouton: true, scenes: Object.fromEntries(Object.entries(p.scenes).map(([id, e]) => [id, { ...e, revelee: estRevelee(p, id) }])) };
 }
 
-/** Le statut de départ d'un PNJ a changé dans le pack : une partie commencée le reçoit une fois, si le MJ n'a pas touché au statut. */
+/** Le statut de départ d'un PNJ a changé dans le pack : une partie commencée le reçoit une fois, si le MJ n'a pas touché au statut.
+ * Une partie d'avant la situation séparée (statut « mort », « captif »…) est rangée au passage : ces PNJ étaient connus des joueurs. */
 export function reprendreStatutsPnj(av: Aventure, p: Partie): Partie {
   const changes = av.pnj.flatMap((x) => {
     const e = p.pnj[x.id];
-    if (!e || e.initial === x.statutInitial) return [];
-    return [[x.id, { ...e, initial: x.statutInitial, statut: e.statut === (e.initial ?? 'inconnu') ? x.statutInitial : e.statut }] as const];
+    if (!e) return [];
+    let r = e;
+    if (SITUATIONS.includes(r.statut)) {
+      const relation = [r.initial, x.statutInitial].find((s) => s && s !== 'inconnu' && !SITUATIONS.includes(s)) ?? 'rencontre';
+      r = { ...r, ...ranger(r.statut, relation), connu: true, initial: x.statutInitial };
+    }
+    if (r.initial !== x.statutInitial) r = { ...r, initial: x.statutInitial, ...(r.statut === (r.initial ?? 'inconnu') && ranger(x.statutInitial)) };
+    if (!r.situation && x.situationInitiale) r = { ...r, situation: r.statut === x.statutInitial ? x.situationInitiale : 'libre' };
+    return r === e ? [] : [[x.id, r] as const];
   });
   return changes.length ? { ...p, pnj: { ...p.pnj, ...Object.fromEntries(changes) } } : p;
 }
@@ -266,7 +280,29 @@ export function revelerScene(p: Partie, sceneId: string, revelee: boolean): Part
 
 export function changerStatutPnj(p: Partie, pnjId: string, statut: StatutPnj): Partie {
   const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
-  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, statut } } };
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, ...ranger(statut, actuel.statut) } } };
+}
+
+export function changerSituationPnj(p: Partie, pnjId: string, situation: SituationPnj): Partie {
+  const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, situation } } };
+}
+
+/** Les joueurs connaissent-ils ce PNJ ? Un PNJ hostile dès le départ de l'aventure ne l'est pas encore. */
+export function pnjConnu(p: Partie, pnjId: string | undefined): boolean {
+  const e = pnjId ? p.pnj[pnjId] : undefined;
+  return !!e && (!!e.connu || e.situation === 'mort' || (e.statut !== 'inconnu' && !(e.statut === 'hostile' && e.initial === 'hostile')));
+}
+
+export const PNJ_A_L_ECRAN = 3;
+export const pnjMontre = (p: Partie, pnjId: string): boolean => p.ecran.mode === 'illustration' && !p.ecran.boutique && !!p.ecran.pnj?.includes(pnjId);
+
+/** Montre un PNJ à droite de l'illustration, ou le retire. Au-delà de trois, le plus ancien s'en va. */
+export function basculerPnjEcran(av: Aventure, p: Partie, pnjId: string): Partie {
+  if (pnjMontre(p, pnjId)) return { ...p, ecran: { ...p.ecran, pnj: p.ecran.pnj!.filter((x) => x !== pnjId) } };
+  const dejaLa = p.ecran.mode === 'illustration' && !p.ecran.boutique;
+  const ecran = dejaLa ? p.ecran : ecranPour(av, p, 'illustration');
+  return { ...p, ecran: { ...ecran, pnj: [...(ecran.pnj ?? []), pnjId].slice(-PNJ_A_L_ECRAN) } };
 }
 
 export function basculerInfoPnj(p: Partie, pnjId: string, infoId: string, maintenant = Date.now()): Partie {
@@ -286,6 +322,11 @@ export function choisirStatutPnj(p: Partie, pnj: { id: string; nom: string }, st
   return journaliser(changerStatutPnj(p, pnj.id, statut), 'note', `${pnj.nom} : statut « ${libelle} ».`, maintenant);
 }
 
+export function choisirSituationPnj(p: Partie, pnj: { id: string; nom: string }, situation: SituationPnj, libelle: string, maintenant = Date.now()): Partie {
+  if ((p.pnj[pnj.id]?.situation ?? 'libre') === situation) return p;
+  return journaliser(changerSituationPnj(p, pnj.id, situation), 'note', `${pnj.nom} : situation « ${libelle} ».`, maintenant);
+}
+
 export function choisirStatutQuete(p: Partie, quete: { id: string; titre: string }, statut: StatutQuete, libelle: string, maintenant = Date.now()): Partie {
   if (p.quetes[quete.id] === statut) return p;
   return journaliser(changerStatutQuete(p, quete.id, statut), 'note', `Quête « ${quete.titre} » : ${libelle.toLowerCase()}.`, maintenant);
@@ -295,7 +336,10 @@ export const ORDRE_QUETE: StatutQuete[] = ['inconnue', 'connue', 'en-cours', 'te
 
 function appliquerEffet(av: Aventure, p: Partie, ef: Effet, maintenant: number): Partie {
   switch (ef.type) {
-    case 'statutPnj': return changerStatutPnj(p, ef.pnj, ef.statut);
+    case 'statutPnj': {
+      const r = changerStatutPnj(p, ef.pnj, ef.statut);
+      return ef.situation ? changerSituationPnj(r, ef.pnj, ef.situation) : r;
+    }
     case 'statutQuete': return changerStatutQuete(p, ef.quete, ef.statut);
     case 'infoPnj': {
       const deja = p.pnj[ef.pnj]?.infos[ef.info];

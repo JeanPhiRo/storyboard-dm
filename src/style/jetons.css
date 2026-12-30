@@ -534,24 +534,49 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-rang { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 8px; border: 0; border-radius: var(--r-12); background: none; text-align: left; }
 .pnj-rang:hover { background: color-mix(in srgb, var(--creux) 55%, transparent); }
 .pnj-rang[aria-current='true'] { background: linear-gradient(90deg, var(--or) 3px, var(--creux) 3px); border-radius: 0 var(--r-12) var(--r-12) 0; }
-.pnj-rang.mort { opacity: 0.55; }
+.pnj-rang.mort { opacity: 0.7; }
 .pnj-rang .fiche-portrait, .pnj-initiales { flex: 0 0 42px; height: 42px; border-radius: 50%; }
 .pnj-initiales { display: grid; place-items: center; background: var(--creux); border: 1px solid var(--bordure-ctrl); font-family: var(--titre); font-size: 15px; }
-/* Même couleur de cadre que la fiche : rouge pour une créature, vert pour les autres */
-.pnj-rang .fiche-portrait, .pnj-rang .pnj-initiales { border: 2px solid #a8483c; }
-.pnj-rang.civil .fiche-portrait, .pnj-rang.civil .pnj-initiales { border-color: #5f8f52; }
+/* Cadre selon la relation avec le groupe : gris inconnu, or rencontré, vert allié, rouge hostile */
+.relation-inconnu { --cadre: #8b8f99; --cadre-ombre: #4a4d56; }
+.relation-rencontre { --cadre: #d4a94f; --cadre-ombre: #6d5220; }
+.relation-allie { --cadre: #6aa35b; --cadre-ombre: #2f552a; }
+.relation-hostile { --cadre: #c04c3f; --cadre-ombre: #5e2320; }
+.pnj-rang .fiche-portrait, .pnj-rang .pnj-initiales { border: 3px solid var(--cadre); }
+.pnj-rang.mort .fiche-portrait img, .pnj-portrait.mort img { filter: grayscale(1) contrast(0.95) brightness(0.8); }
+.pnj-rang-texte .pnj-a-l-ecran { color: var(--encre); font-size: 13px; line-height: inherit; }
+.pnj-tri { display: flex; align-items: center; justify-content: space-between; margin-top: -6px; }
+.pnj-tri .segment button { min-height: 32px; padding: 4px 14px; font-size: 14px; }
 .pnj-rang-texte { min-width: 0; display: flex; flex-direction: column; }
 .pnj-rang-texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pnj-rang-texte strong { font-size: 14px; line-height: 20px; }
 .principal.pnj-fiche { padding: 14px 24px 10px; gap: 12px; }
 .pnj-tete { display: flex; gap: 20px; }
-.pnj-portrait.sans-image { flex: 0 0 96px; height: 96px; border-radius: var(--r-14); display: grid; place-items: center; background: var(--creux); border: 2px solid #8f3d33; font-family: var(--titre); font-size: 34px; color: var(--encre-douce); }
+.pnj-portrait.sans-image { flex: 0 0 96px; height: 96px; border-radius: var(--r-14); display: grid; place-items: center; background: var(--creux); border: 3px solid var(--cadre); font-family: var(--titre); font-size: 34px; color: var(--encre-douce); }
 .pnj-presentation { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .pnj-nom { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .pnj-nom h1.t { margin: 0; }
 .pnj-statut { flex: 0 0 140px; width: 140px; min-height: 40px; padding: 6px 10px; font-weight: 600; }
 .pnj-statut option { color: var(--encre); }
+.pnj-choix { display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+.pnj-choix .pnj-statut { flex-basis: 122px; width: 122px; }
+.pnj-choix .btn { min-height: 40px; white-space: nowrap; }
+.pnj-portrait { position: relative; }
+.pnj-situation { position: absolute; right: 7px; bottom: 7px; padding: 4px 12px; border-radius: 8px 0; background: rgba(16,17,22,0.86); color: #EEEAE0; font-family: var(--titre); font-size: 17px; line-height: 22px; }
+.sans-image .pnj-situation { right: 0; bottom: 0; padding: 1px 8px; font-size: 14px; }
 .pnj-liens { gap: 8px; }
+.pnj-chiffree { display: flex; flex-direction: column; gap: 8px; padding: 10px 16px; border: 1px solid var(--bordure); border-radius: var(--r-14); background: var(--surface); }
+.pnj-chiffree dl { margin: 0; display: grid; }
+.pnj-chiffree dt { font-size: 12px; line-height: 16px; color: var(--encre-douce); }
+.pnj-chiffree dd { margin: 0; }
+.pnj-identite { grid-template-columns: 0.7fr 1.2fr 0.9fr 1.7fr; gap: 14px; }
+.pnj-identite dd { font-weight: 600; font-size: 15px; line-height: 20px; }
+.pnj-chiffres { grid-template-columns: repeat(8, minmax(0, 1fr)); padding-top: 8px; border-top: 1px solid var(--bordure); text-align: center; }
+.pnj-chiffres > div + div { border-left: 1px solid var(--bordure); }
+.pnj-chiffres dd { font-size: 20px; line-height: 26px; }
+.pnj-chiffres small { font-size: 13px; color: var(--encre-douce); }
+.pnj-chiffres .fort dd { color: var(--or); font-weight: 700; }
+.pnj-etoile { color: var(--arcane); }
 .pnj-corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .pnj-corps.sans-infos { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .pnj-colonne { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
@@ -569,11 +594,9 @@ button.entete-etape:hover { background: var(--creux); }
 .principal.bete-fiche { padding: 14px 24px 16px; gap: 12px; }
 .bete-tete { display: flex; gap: 20px; flex-shrink: 0; }
 .bete-image { flex: 0 0 178px; height: 230px; padding: 7px; border-radius: var(--r-14); background: radial-gradient(circle at 50% 45%, #a8483c 0, #6e2a26 60%, #4a1f20 100%); }
-.bete-image.civil { background: radial-gradient(circle at 50% 45%, #5f8f52 0, #355a30 60%, #233d22 100%); }
-.pnj-portrait.sans-image.civil { border-color: #5f8f52; }
 .bete-image img { display: block; width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
 /* Fiche d'un PNJ : le cadre suit la forme du portrait, en hauteur ou carré. */
-.bete-image.pnj-portrait { flex: 0 0 auto; }
+.bete-image.pnj-portrait { flex: 0 0 auto; background: radial-gradient(circle at 50% 45%, var(--cadre) 0, var(--cadre) 55%, var(--cadre-ombre) 100%); }
 .bete-image.pnj-portrait img { width: auto; max-width: 260px; }
 .bete-presentation { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
 .bete-presentation h1.t { margin: 0; }
@@ -766,3 +789,21 @@ details.suivi-groupe > summary { cursor: pointer; }
 .vitrine.reduite ul { column-gap: 14px; margin-top: 2px; }
 .vitrine.reduite li { grid-template-columns: minmax(0, 1fr) auto; gap: 6px; font-size: 8px; line-height: 10px; }
 .vitrine.reduite small, .vitrine.reduite .vitrine-poids, .vitrine.reduite .vitrine-stock { display: none; }
+
+/* Écran des joueurs et aperçu : le lieu, et les PNJ montrés dans une colonne à droite */
+.scene-illustree { position: absolute; inset: 0; overflow: hidden; container-type: size; }
+.scene-illustree.sans-lieu { background: #1E2029; }
+.scene-fond { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(2cqw) brightness(0.45); transform: scale(1.1); }
+.scene-lieu { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.avec-pnj .scene-lieu { inset: 4cqh auto auto 2cqw; width: auto; height: auto; max-width: 70cqw; max-height: 74cqh; border-radius: 1cqw; box-shadow: 0 1cqw 3cqw rgba(0,0,0,0.6); }
+.scene-pnj { position: absolute; z-index: 1; right: 2cqw; top: 4cqh; bottom: 4cqh; width: 24cqw; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2cqh; }
+.scene-pnj figure { margin: 0; padding: 0.6cqw; border-radius: 0.9cqw; background: linear-gradient(160deg, #e3c27a, #8a6a2f); box-shadow: 0 0.9cqw 2.6cqw rgba(0,0,0,0.6); }
+.scene-pnj img { display: block; max-width: 22cqw; max-height: 60cqh; border-radius: 0.5cqw; }
+.scene-pnj.n2 img { max-height: 36cqh; }
+.scene-pnj.n3 img { max-height: 22.5cqh; }
+.scene-pnj figcaption { padding: 0.6cqh 0 0; text-align: center; font-family: var(--titre); font-size: 3.2cqh; line-height: 1.2; color: #1d160a; }
+.scene-pnj.n3 figcaption { font-size: 2.6cqh; }
+/* Lieu sans illustration : les PNJ prennent le milieu de l'écran */
+.sans-lieu .scene-pnj { inset: 5cqh 4cqw 26cqh; width: auto; flex-direction: row; gap: 3cqw; }
+.sans-lieu .scene-pnj img { max-width: 27cqw; max-height: 58cqh; }
+.sans-lieu .scene-pnj figcaption { font-size: 3.2cqh; }
