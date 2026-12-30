@@ -94,6 +94,8 @@ export interface Combat {
   termine?: boolean;
   /** Combat terminé rouvert parce que de nouveaux ennemis arrivent. */
   renforts?: boolean;
+  /** Jet de Discrétion des ennemis en embuscade, gardé le temps de la préparation. */
+  surprise?: { de: number; bonus: number; total: number };
   round: number;
   actif: number;
   combattants: Combattant[];

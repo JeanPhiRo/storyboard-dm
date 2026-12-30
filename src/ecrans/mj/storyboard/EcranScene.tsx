@@ -82,7 +82,7 @@ export function EcranScene() {
 
       <aside className="cote">
         <ApercuJoueurs />
-        <OuvrirPlateau scene={scene.id} or />
+        <OuvrirPlateau scene={scene.id} or etape />
         {evenements.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2 className="t">Événements clefs</h2>

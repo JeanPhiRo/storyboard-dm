@@ -1,4 +1,5 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
+import type { JetDiscretion } from './des';
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, EtatEnnemi, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { habitantsDe } from './habitants';
@@ -339,6 +340,13 @@ export function devoilerCarte(av: Aventure, p: Partie, sceneId: string): Partie 
   return zonesVoisines(av, sceneId).length > 0 ? p : revelerScene(p, sceneId, true);
 }
 
+/** Combat prêt à être préparé, où un compagnon entre là où il est, à côté du groupe, et non là où le pack l'avait placé. */
+export function preparerAvecCompagnons(av: Aventure, p: Partie, sceneId: string): Combat {
+  const combat = preparerCombat(av, p, sceneId);
+  const amis = habitantsDe(av, p, sceneId).filter((h) => h.compagnon);
+  return { ...combat, combattants: combat.combattants.map((c) => { const h = amis.find((x) => c.camp === 'pnj' && x.pnj.id === c.pnj); return h ? { ...c, x: h.x, y: h.y } : c; }) };
+}
+
 /** Ouvre la préparation du combat d'une scène. Le plateau n'est jamais montré d'office aux joueurs : le MJ l'affiche lui-même.
  * S'ils voyaient déjà une carte, elle laisse place à l'illustration, sauf si c'est celle du combat : elle reste, avec les seuls pions du groupe.
  * Exception : une étape sans aucune image à montrer affiche sa carte (rue du village). */
@@ -347,16 +355,31 @@ export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Par
   const r = passerEnCours(av, devoilerCarte(av, viderPlateau(av, p), sceneId), sceneId);
   const ecran: Partie['ecran'] = montreSaCarte(av, r, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId }
     : r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran;
-  const combat = preparerCombat(av, r, sceneId);
-  // Un compagnon entre au combat là où il est, à côté du groupe, et non là où le pack l'avait placé.
-  const amis = habitantsDe(av, r, sceneId).filter((h) => h.compagnon);
-  const combattants = combat.combattants.map((c) => { const h = amis.find((x) => c.camp === 'pnj' && x.pnj.id === c.pnj); return h ? { ...c, x: h.x, y: h.y } : c; });
-  return { ...r, sceneCourante: sceneId, combat: { ...combat, combattants }, ecran };
+  return { ...r, sceneCourante: sceneId, combat: preparerAvecCompagnons(av, r, sceneId), ecran };
+}
+
+/** Discrétion des ennemis debout : celle du moins discret, car c'est lui qui trahit l'embuscade. Sans compétence notée, le modificateur de Dextérité. */
+export function discretionDe(av: Aventure, c: Combat): { bonus: number; nom: string } | undefined {
+  const tous = c.combattants.filter((x) => x.camp === 'monstre' && x.pv > 0).flatMap((x) => {
+    const m = profilDe(av, x);
+    if (!m) return [];
+    const notee = /Discrétion\s*([+\-−–]?)\s*(\d+)/.exec(m.details ?? '');
+    return [{ nom: m.nom, bonus: notee ? (notee[1] === '' || notee[1] === '+' ? 1 : -1) * +notee[2] : Math.floor(((m.carac[1] ?? 10) - 10) / 2) }];
+  });
+  return tous.length > 0 ? tous.reduce((a, b) => (b.bonus < a.bonus ? b : a)) : undefined;
+}
+
+/** Surprend chaque personnage dont la Perception passive est inférieure au jet ; à égalité, il a vu venir. Les autres combattants ne changent pas. */
+export function surprendre(p: Partie, c: Combat, surprise: JetDiscretion): Combat {
+  return { ...c, surprise, combattants: c.combattants.map((x) => {
+    const pj = x.camp === 'pj' ? p.personnages.find((k) => k.id === x.ref) : undefined;
+    return pj ? { ...x, surpris: pj.perception < surprise.total || undefined } : x;
+  }) };
 }
 
 /** Fin de la préparation : tri par initiative et premier tour. */
 export function commencerCombat(c: Combat): Combat {
-  const { preparation: _p, reprise, renforts: _r, ...reste } = c;
+  const { preparation: _p, reprise, renforts: _r, surprise: _s, ...reste } = c;
   const combattants = trier(c.combattants);
   // Préparation rouverte en plein combat : le round et le tour reprennent où ils en étaient.
   if (reprise) return oublierCible({ ...reste, combattants, actif: Math.max(0, combattants.findIndex((x) => x.id === reprise)) });
@@ -660,7 +683,8 @@ export function ouvrirRenforts(av: Aventure, p: Partie, sceneId: string): Partie
 /** Abandonne la préparation. Pour des renforts, le plateau du combat terminé revient, et l'étape reste terminée. */
 export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const c = p.combat;
-  if (!c?.renforts) return { ...p, combat: null };
+  // Les pions déplacés pendant la préparation restent où ils sont, si le groupe était déjà sur la carte.
+  if (!c?.renforts) return { ...(c && placesDuGroupe(av, p, c.scene) ? garderPlaces(av, p, c.scene, pionsDuGroupe(c)) : p), combat: null };
   const scenes = { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' as const } };
   const avant = p.bilans?.[c.scene]?.plateau;
   // Le groupe a pu bouger depuis ce combat : il reste où il était en dernier.
