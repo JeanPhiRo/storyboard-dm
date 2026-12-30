@@ -9,7 +9,7 @@ const point = z.tuple([z.number(), z.number()]);
 // Relation avec le groupe. « captif », « en-fuite » et « mort » viennent des packs et parties d'avant la situation séparée :
 // changerStatutPnj et reprendreStatutsPnj les rangent dans la situation.
 export const StatutPnj = z.enum(['inconnu', 'rencontre', 'allie', 'captif', 'hostile', 'en-fuite', 'mort']);
-export const SituationPnj = z.enum(['libre', 'captif', 'en-fuite', 'mort']);
+export const SituationPnj = z.enum(['libre', 'avec-le-groupe', 'captif', 'en-fuite', 'mort']);
 export const StatutQuete = z.enum(['inconnue', 'connue', 'en-cours', 'terminee', 'echouee']);
 
 export const Effet = z.discriminatedUnion('type', [
@@ -55,6 +55,8 @@ export const Scene = z.looseObject({
   // Onglets « Réservé au MJ » placés avant la page de l'étape (contexte, chapitre), qui devient l'onglet « L'histoire ». Texte modifié : <étape>/presentation/<id>.
   presentation: z.array(z.looseObject({ id: z.string(), titre: z.string(), texte: z.string() })).optional(),
   encadres: z.array(z.string()).default([]),
+  /** Titre de chaque encadré à lire, dans le même ordre. */
+  titresEncadres: z.array(z.string()).optional(),
   notes: z.string().default(''),
   creatures: z.array(z.looseObject({
     monstre: z.string(), nombre: z.number(), note: z.string().optional(),

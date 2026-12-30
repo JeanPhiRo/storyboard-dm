@@ -5,14 +5,15 @@ import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj, StatutQuete } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
+import { PORTRAITS_MAX, basculerPortrait, portraitsVus } from '../../../services/habitants';
 import { imagePnj } from '../../../services/diffusion';
-import { PNJ_A_L_ECRAN, basculerInfoPnj, basculerPnjEcran, choisirSituationPnj, choisirStatutPnj, pnjConnu, pnjMontre, sceneEnCours } from '../../../services/partie';
+import { basculerInfoPnj, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { CadreFaction, ListeFactions, PageFaction } from './Factions';
 import { Portrait, mod, signe } from '../bestiaire/EcranBestiaire';
 
 const LIBELLE_PNJ: Partial<Record<StatutPnj, string>> = { rencontre: 'Rencontré', allie: 'Allié', hostile: 'Hostile', inconnu: 'Inconnu' };
-const LIBELLE_SITUATION: Record<SituationPnj, string> = { libre: 'Libre', captif: 'Captif', 'en-fuite': 'En fuite', mort: 'Mort' };
-const COULEUR_PNJ: Partial<Record<StatutPnj, string>> = { inconnu: 'var(--encre-douce)', rencontre: 'var(--or)', allie: 'var(--soin)', hostile: 'var(--danger)' };
+const LIBELLE_SITUATION: Record<SituationPnj, string> = { libre: 'Libre', 'avec-le-groupe': 'Avec le groupe', captif: 'Captif', 'en-fuite': 'En fuite', mort: 'Mort' };
+export const COULEUR_PNJ: Partial<Record<StatutPnj, string>> = { inconnu: 'var(--encre-douce)', rencontre: 'var(--or)', allie: 'var(--soin)', hostile: 'var(--danger)' };
 const RELATIONS = Object.keys(LIBELLE_PNJ) as StatutPnj[];
 const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
 
@@ -25,7 +26,7 @@ export function statutEcrit(e?: Etat): string {
   return `${LIBELLE_PNJ[e?.statut ?? 'inconnu']}${s ? ` · ${LIBELLE_SITUATION[s]}` : ''}`;
 }
 /** Couleur du cadre selon la relation ; un mort passe en noir et blanc. */
-const cadre = (e?: Etat) => `relation-${e?.statut ?? 'inconnu'} ${situationDe(e) === 'mort' ? 'mort' : ''}`;
+export const cadre = (e?: Etat) => `relation-${e?.statut ?? 'inconnu'} ${situationDe(e) === 'mort' ? 'mort' : ''}`;
 
 const LIBELLE_QUETE: Record<StatutQuete, string> = { inconnue: 'inconnue', connue: 'connue', 'en-cours': 'en cours', terminee: 'terminée', echouee: 'échouée' };
 
@@ -33,7 +34,7 @@ function initiales(nom: string) { return nom.split(/\s+/).slice(0, 2).map((m) =>
 const lieu = (s: Scene) => (s.numero !== undefined ? `Zone ${s.numero}` : s.titre);
 
 /** Vignette de la liste : le visage du PNJ, sinon celui de sa créature, sinon ses initiales. */
-function Vignette({ aventure, pnj }: { aventure: Aventure; pnj: Pnj }) {
+export function Vignette({ aventure, pnj }: { aventure: Aventure; pnj: Pnj }) {
   const profil = aventure.monstres.find((m) => m.id === pnj.profil);
   const m = pnj.illustration ? { illustration: pnj.illustration, portrait: pnj.cadrage }
     : profil ?? (pnj.portrait ? { illustration: pnj.portrait, portrait: pnj.cadrage } : undefined);
@@ -86,7 +87,8 @@ export function EcranPnj() {
   const groupes: [string, Pnj[]][] = tri === 'statut' ? RELATIONS.map((s) => [`${LIBELLE_PNJ[s]}s`, liste.filter((p) => etat(p).statut === s)]) : [['Dans cette étape', liste.filter(ici)], [aventure.pnj.some(ici) ? 'Les autres' : 'Tous les PNJ', liste.filter((p) => !ici(p))]];
   const scenesDe = (p: Pnj) => aventure.scenes.filter((s) => s.pnj.includes(p.id));
   const ep = etat(pnj);
-  const montre = pnjMontre(partie, pnj.id);
+  const portraits = portraitsVus(aventure, partie);
+  const montre = portraits.some((x) => x.id === pnj.id);
   const profil = aventure.monstres.find((m) => m.id === pnj.profil);
   const pv = pnj.pv ?? profil?.pv;
   const laFaction = aventure.factions?.find((f) => f.id === faction);
@@ -119,7 +121,7 @@ export function EcranPnj() {
                   <Vignette aventure={aventure} pnj={p} />
                   <span className="pnj-rang-texte">
                     <strong>{p.nom}</strong>
-                    <span className="petit doux"><span style={{ color: COULEUR_PNJ[e.statut] }}>{LIBELLE_PNJ[e.statut]}</span>{pnjMontre(partie, p.id) && <> · <strong className="pnj-a-l-ecran">À l’écran</strong></>}{situation && ` · ${LIBELLE_SITUATION[situation]}`}{ou && ` · ${ou}`}</span>
+                    <span className="petit doux"><span style={{ color: COULEUR_PNJ[e.statut] }}>{LIBELLE_PNJ[e.statut]}</span>{portraits.some((x) => x.id === p.id) && <> · <strong className="pnj-a-l-ecran">À l’écran</strong></>}{situation && ` · ${LIBELLE_SITUATION[situation]}`}{ou && ` · ${ou}`}</span>
                   </span>
                 </button>
               );
@@ -146,8 +148,8 @@ export function EcranPnj() {
                   onChange={(e) => { const v = e.target.value as SituationPnj; maj((_, p) => choisirSituationPnj(p, pnj, v, LIBELLE_SITUATION[v])); }}>
                   {(Object.keys(LIBELLE_SITUATION) as SituationPnj[]).map((s) => <option key={s} value={s}>{LIBELLE_SITUATION[s]}</option>)}
                 </select>
-                {imagePnj(aventure, pnj) && <button className={`btn petit ${montre ? 'or' : ''}`} title={montre ? undefined : pnjConnu(partie, pnj.id) ? `Portrait à droite du lieu, ${PNJ_A_L_ECRAN} PNJ au plus` : 'Portrait à droite du lieu, sans son nom : les joueurs ne le connaissent pas encore'}
-                  onClick={() => maj((av, p) => basculerPnjEcran(av, p, pnj.id))}>{montre ? 'Retirer de l’écran' : 'Montrer aux joueurs'}</button>}
+                {imagePnj(aventure, pnj) && <button className={`btn petit ${montre ? 'or' : ''}`} title={montre ? undefined : `Portrait à droite du lieu, sans son nom. ${PORTRAITS_MAX} PNJ au plus`}
+                  onClick={() => maj((av, p) => basculerPortrait(av, p, pnj.id))}>{montre ? 'Retirer de l’écran' : 'Montrer aux joueurs'}</button>}
               </div>
             </div>
             {pnj.description && <Md texte={pnj.description} />}

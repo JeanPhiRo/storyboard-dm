@@ -285,24 +285,13 @@ export function changerStatutPnj(p: Partie, pnjId: string, statut: StatutPnj): P
 
 export function changerSituationPnj(p: Partie, pnjId: string, situation: SituationPnj): Partie {
   const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
-  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, situation } } };
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, situation, visible: undefined, place: undefined } } };
 }
 
 /** Les joueurs connaissent-ils ce PNJ ? Un PNJ hostile dès le départ de l'aventure ne l'est pas encore. */
 export function pnjConnu(p: Partie, pnjId: string | undefined): boolean {
   const e = pnjId ? p.pnj[pnjId] : undefined;
   return !!e && (!!e.connu || e.situation === 'mort' || (e.statut !== 'inconnu' && !(e.statut === 'hostile' && e.initial === 'hostile')));
-}
-
-export const PNJ_A_L_ECRAN = 3;
-export const pnjMontre = (p: Partie, pnjId: string): boolean => p.ecran.mode === 'illustration' && !p.ecran.boutique && !!p.ecran.pnj?.includes(pnjId);
-
-/** Montre un PNJ à droite de l'illustration, ou le retire. Au-delà de trois, le plus ancien s'en va. */
-export function basculerPnjEcran(av: Aventure, p: Partie, pnjId: string): Partie {
-  if (pnjMontre(p, pnjId)) return { ...p, ecran: { ...p.ecran, pnj: p.ecran.pnj!.filter((x) => x !== pnjId) } };
-  const dejaLa = p.ecran.mode === 'illustration' && !p.ecran.boutique;
-  const ecran = dejaLa ? p.ecran : ecranPour(av, p, 'illustration');
-  return { ...p, ecran: { ...ecran, pnj: [...(ecran.pnj ?? []), pnjId].slice(-PNJ_A_L_ECRAN) } };
 }
 
 export function basculerInfoPnj(p: Partie, pnjId: string, infoId: string, maintenant = Date.now()): Partie {

@@ -804,9 +804,20 @@ details.suivi-groupe > summary { cursor: pointer; }
 .scene-pnj img { display: block; max-width: 22cqw; max-height: 60cqh; border-radius: 0.5cqw; }
 .scene-pnj.n2 img { max-height: 36cqh; }
 .scene-pnj.n3 img { max-height: 22.5cqh; }
-.scene-pnj figcaption { padding: 0.6cqh 0 0; text-align: center; font-family: var(--titre); font-size: 3.2cqh; line-height: 1.2; color: #1d160a; }
-.scene-pnj.n3 figcaption { font-size: 2.6cqh; }
 /* Lieu sans illustration : les PNJ prennent le milieu de l'écran */
 .sans-lieu .scene-pnj { inset: 5cqh 4cqw 26cqh; width: auto; flex-direction: row; gap: 3cqw; }
 .sans-lieu .scene-pnj img { max-width: 27cqw; max-height: 58cqh; }
-.sans-lieu .scene-pnj figcaption { font-size: 3.2cqh; }
+
+.plateau-onglets { padding: 10px 12px; }
+.plateau-pnj { border-radius: 0; border-bottom: 0; border-right: 0; }
+.plateau-pnj.ici { background: var(--action); border-left: 3px solid var(--or); }
+.plateau-ramener { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--or); font-size: 13px; text-decoration: underline; cursor: pointer; }
+
+/* Étape : PNJ présents et leurs paroles */
+.pnj-rang.present { padding: 6px 0; }
+.pnj-rang.present:hover { background: none; }
+.pnj-rang.present .pnj-rang-texte { flex: 1; }
+.present-vu { display: flex; align-items: center; gap: 6px; color: var(--soin); text-align: right; }
+.present-vu.cache { color: var(--arcane); }
+.paroles { display: flex; flex-direction: column; gap: 8px; }
+.paroles h3.t { margin: 0; font-size: 17px; line-height: 24px; color: var(--or); }

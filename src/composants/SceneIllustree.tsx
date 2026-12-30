@@ -11,7 +11,7 @@ export function SceneIllustree({ packId, url, pnj = [], lecture }: { packId?: st
       {url && <><img className="scene-fond" src={url} alt="" aria-hidden /><img className="scene-lieu" data-pointeur src={url} alt="" /></>}
       {pnj.length > 0 && (
         <div className={`scene-pnj n${pnj.length}`}>
-          {pnj.map((q) => <figure key={q.image}>{images[q.image] && <img src={images[q.image]} alt={q.nom ?? 'Personnage inconnu'} />}{q.nom && <figcaption>{q.nom}</figcaption>}</figure>)}
+          {pnj.map((q) => <figure key={q.image}>{images[q.image] && <img src={images[q.image]} alt="" />}</figure>)}
         </div>
       )}
     </div>

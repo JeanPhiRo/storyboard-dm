@@ -4,11 +4,12 @@ import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import {
-  ajouterObjet, annulerEvenement, basculerInfoPnj, changerStatutScene, repereVisible, realiserEvenement,
+  ajouterObjet, annulerEvenement, changerStatutScene, repereVisible, realiserEvenement,
 } from '../../../services/partie';
 import { bilanDe, creaturesDe } from '../../../services/combat';
 import { OuvrirPlateau, resumeBilan } from '../combat/communs';
-import { statutEcrit } from '../pnj/EcranPnj';
+import { presentsDe } from '../../../services/habitants';
+import { Paroles, PnjPresents } from './PnjDuLieu';
 import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { AfficherBoutique, PanneauBoutique } from './PanneauBoutique';
@@ -36,6 +37,7 @@ export function EcranScene() {
   const vitrine = boutique && choisi === 'boutique';
   const fiche = presentation.find((x) => x.id === choisi);
   const onglets = [...presentation.map((x) => [x.id, x.titre]), ['lieu', presentation.length > 0 ? 'L’histoire' : 'Le lieu'], ...(boutique ? [['boutique', 'Boutique']] : [])];
+  const presents = presentsDe(aventure, partie, scene.id);
   const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
   const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
   const creatures = creaturesDe(aventure, partie, scene.id);
@@ -84,42 +86,18 @@ export function EcranScene() {
         {scene.encadres.map((t, i) => (
           <section key={`${scene.id}-${i}`} className="carte lire">
             <TexteModifiable original={t} modifie={textes[`${scene.id}/lire/${i}`]} enregistrer={(v) => ecrireTexte(`${scene.id}/lire/${i}`, v)}
-              titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
+              titre={<><div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>{scene.titresEncadres?.[i] && <h2 className="t" style={{ fontSize: 22 }}>{scene.titresEncadres[i]}</h2>}</>} />
           </section>
         ))}
+
+        <PnjPresents key={`${scene.id}-pnj`} aventure={aventure} partie={partie} scene={scene} presents={presents} />
 
         <section key={`${scene.id}-notes`} className="carte style-lire">
             <TexteModifiable original={scene.notes ?? ''} modifie={textes[`${scene.id}/notes`]} enregistrer={(v) => ecrireTexte(`${scene.id}/notes`, v)}
               titre={<h2 className="t">Notes MJ</h2>} />
         </section>
 
-        {(scene.dialogues.length > 0 || scene.pnj.length > 0) && (
-          <section className="carte">
-            <h2 className="t">Dialogues et PNJ</h2>
-            <div className="grille2">
-              {scene.pnj.map((id) => {
-                const pnj = aventure.pnj.find((x) => x.id === id);
-                if (!pnj) return null;
-                const ep = partie.pnj[id];
-                return (
-                  <div key={id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    <button className="btn petit" style={{ alignSelf: 'flex-start' }} onClick={() => aller('pnj', { pnj: id })}>{pnj.nom} · {statutEcrit(ep)}</button>
-                    {scene.dialogues.filter((d) => d.pnj === id).map((d, i) => (
-                      <div key={i} className="tuile"><span className="t" style={{ fontSize: 16 }}>« {d.texte} »</span>{d.quand && <div className="petit doux">{d.quand}</div>}</div>
-                    ))}
-                    {pnj.infos.length > 0 && <div className="lab">Informations à révéler</div>}
-                    {pnj.infos.map((inf) => (
-                      <label key={inf.id} className="coche">
-                        <input type="checkbox" checked={!!ep?.infos[inf.id]} onChange={() => maj((_, p) => basculerInfoPnj(p, id, inf.id))} />
-                        <span className="petit">{inf.texte}</span>
-                      </label>
-                    ))}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        )}
+        <Paroles aventure={aventure} partie={partie} scene={scene} presents={presents} />
         <section className="carte">
           <h2 className="t">Mes notes</h2>
           <textarea className="champ" value={partie.notes[scene.id] ?? ''} placeholder="Ce qui s’est passé ici, idées, rappels…"

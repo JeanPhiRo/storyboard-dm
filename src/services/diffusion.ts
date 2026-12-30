@@ -3,10 +3,11 @@
 import type { Aventure, Carte, Pnj, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { estRevelee, pnjConnu, repereVisible, quartierDevoile } from './partie';
+import { estRevelee, repereVisible, quartierDevoile } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
+import { habitantsVus, portraitsVus } from './habitants';
 import { dansLeNoir, enPreparation } from './ennemis';
 import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
 
@@ -30,8 +31,8 @@ export interface VueJoueurs {
   surtitre: string;
   titre: string;
   image?: string;
-  /** À droite de l'illustration. Sans nom tant que les joueurs ne connaissent pas ce PNJ. */
-  pnj?: { nom?: string; image: string }[];
+  /** Portraits à droite de l'illustration, sans nom. */
+  pnj?: { image: string }[];
   reperes: { id: string; numero: number; libelle: string; x: number; y: number }[];
   carte?: {
     largeur: number;
@@ -42,6 +43,8 @@ export interface VueJoueurs {
     decor: Carte['decor'];
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
+  /** Village : PNJ que le MJ montre. */
+  habitants?: ReturnType<typeof habitantsVus>;
   pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean }[];
   /** Hors combat, ou combat terminé alors que le groupe est passé à une autre étape : la carte montre tout ce qui est dévoilé. */
   explore?: boolean;
@@ -69,11 +72,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     if (!scene && av.titresIntro && (p.ecran.illustrationDe ?? sceneId) === 'intro') { vue.surtitre = av.titresIntro.surtitre; vue.titre = av.titresIntro.titre; }
     const source = p.ecran.illustrationDe ?? sceneId;
     vue.image = source === 'intro' ? chapitre?.illustration : av.scenes.find((s) => s.id === source)?.illustration;
-    vue.pnj = (p.ecran.pnj ?? []).flatMap((id) => {
-      const q = av.pnj.find((x) => x.id === id);
-      const image = q && imagePnj(av, q);
-      return image ? [{ nom: pnjConnu(p, id) ? q.nom : undefined, image }] : [];
-    });
+    vue.pnj = portraitsVus(av, p).flatMap((q) => { const image = imagePnj(av, q); return image ? [{ image }] : []; });
   }
   if (p.ecran.mode === 'region') {
     vue.titre = 'La région';
@@ -100,6 +99,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       if (scene?.carte === carte.id && estRevelee(p, scene.id)) {
         vue.decors = decorsDe(av, p, scene.id).map(({ nom: _nom, ...d }) => d);
       }
+      if (carte.village && scene) vue.habitants = habitantsVus(av, p, scene.id);
       const surCarte = (id: string | undefined) => av.scenes.find((s) => s.id === id)?.carte === carte.id;
       const combatIci = surCarte(p.combat?.scene);
       // Une créature dans une zone encore cachée n'est jamais envoyée, même si le MJ l'a rendue visible.

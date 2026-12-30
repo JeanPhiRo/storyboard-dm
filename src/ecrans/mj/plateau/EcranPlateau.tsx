@@ -1,10 +1,13 @@
 // Écran du plateau : la carte entière avec ses pions et, si elle a des zones, celles que le MJ dévoile aux joueurs.
 // Accessible aussi pendant un combat, qui reprend ensuite au même tour.
+import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { bilanDe, enAttente, libelle, ouvrirPreparation, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { deplacerPion, explorationDe } from '../../../services/exploration';
 import { faireVenir, remettreSurLaCarte, retires } from '../../../services/ennemis';
 import { allerEtape, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
+import { habitantsDe, montrerSurCarte, ramenerHabitant } from '../../../services/habitants';
+import { COULEUR_PNJ, Vignette, cadre, statutEcrit } from '../pnj/EcranPnj';
 import { Oeil, Plateau } from '../combat/communs';
 
 /** Statut d'un quartier du village. */
@@ -12,6 +15,8 @@ const STATUT = { 'non-visitee': ' · non visité', 'en-cours': ' · en cours', v
 
 export function EcranPlateau() {
   const { aventure, partie, maj, aller } = useMagasin();
+  const [onglet, setOnglet] = useState<'quartiers' | 'pnj'>('quartiers');
+  const [choisi, setChoisi] = useState<string>();
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   if (!aventure || !partie || !scene) return null;
   // Une ligne par zone : deux lieux du même quartier la partagent.
@@ -20,6 +25,7 @@ export function EcranPlateau() {
   const ouvrirEtape = (id: string) => { maj((av, p) => allerEtape(av, p, id)); aller('storyboard'); };
   const plateau = explorationDe(aventure, partie, scene.id);
   const combat = partie.combat && !partie.combat.termine ? partie.combat : null;
+  const habitants = habitantsDe(aventure, partie, scene.id).sort((a, b) => Number(b.compagnon) - Number(a.compagnon) || a.pnj.nom.localeCompare(b.pnj.nom, 'fr'));
   const enJeu = !!combat && !plateau.termine;
   const attente = enAttente(aventure, enJeu ? partie : viderPlateau(aventure, partie), scene.id).filter((e) => e.pion.camp === 'monstre');
   const partis = retires(aventure, partie, scene.id).length;
@@ -39,8 +45,26 @@ export function EcranPlateau() {
       </div>
       <div className="combat-zone">
         {zones.length > 0 && <section className={`plateau-zones ${enJeu ? 'large' : ''}`} aria-label="Zones de la carte">
-          <div className="lab">{village ? 'Quartiers' : 'Zones et ennemis'}</div>
-          {zones.map((z) => {
+          {habitants.length === 0 ? <div className="lab">{village ? 'Quartiers' : 'Zones et ennemis'}</div>
+            : <div className="segment-plein plateau-onglets"><div className="segment" role="group" aria-label="Voir">
+              <button aria-pressed={onglet === 'quartiers'} onClick={() => setOnglet('quartiers')}>Quartiers</button>
+              <button aria-pressed={onglet === 'pnj'} onClick={() => setOnglet('pnj')}>PNJ</button>
+            </div></div>}
+          {onglet === 'pnj' && habitants.map((h) => {
+            const e = partie.pnj[h.pnj.id];
+            return (
+              <div key={h.pnj.id} ref={h.pnj.id === choisi ? (el) => el?.scrollIntoView({ block: 'nearest' }) : undefined} className={`plateau-zone plateau-pnj pnj-rang ${cadre(e)} ${h.montre && !h.dansLOmbre ? '' : 'cachee'} ${h.pnj.id === choisi ? 'ici' : ''}`}>
+                <Vignette aventure={aventure} pnj={h.pnj} />
+                <span className="plateau-zone-nom">
+                  <button type="button" className="lien-quartier" title="Ouvrir sa fiche" onClick={() => aller('pnj', { pnj: h.pnj.id })}>{h.pnj.nom}</button>
+                  <span className="petit"><Oeil cache={!h.montre || h.dansLOmbre} /> {h.dansLOmbre ? 'Quartier caché' : h.montre ? 'Visible' : 'Caché'}<span style={{ color: COULEUR_PNJ[e?.statut ?? 'inconnu'] }}>· {h.compagnon ? 'Avec le groupe' : statutEcrit(e)}</span></span>
+                  {h.deplace && <button type="button" className="plateau-ramener" onClick={() => maj((_, p) => ramenerHabitant(p, h.pnj.id))}>{h.compagnon ? 'Ramener au groupe' : 'Ramener chez lui'}</button>}
+                </span>
+                <button className={`btn petit ${h.montre ? '' : 'contour-or'}`} aria-label={`${h.montre ? 'Cacher' : 'Montrer'} ${h.pnj.nom}`} onClick={() => { setChoisi(h.pnj.id); maj((_, p) => montrerSurCarte(p, h, !h.montre)); }}>{h.montre ? 'Cacher' : 'Montrer'}</button>
+              </div>
+            );
+          })}
+          {onglet === 'quartiers' && zones.map((z) => {
             const vue = quartierDevoile(aventure, partie, z.id);
             const lieux = quartierDe(aventure, z.id);
             const nom = lieux.map((l) => l.titre).join(' et ');
@@ -56,7 +80,7 @@ export function EcranPlateau() {
             );
           })}
         </section>}
-        <Plateau combat={plateau} actif={actif?.id} exploration={(id, x, y) => maj((av, p) => deplacerPion(av, p, scene.id, id, x, y))} ouvrirZone={village ? ouvrirEtape : undefined} />
+        <Plateau combat={plateau} actif={actif?.id} exploration={(id, x, y) => maj((av, p) => deplacerPion(av, p, scene.id, id, x, y))} ouvrirZone={village ? ouvrirEtape : undefined} habitants={habitants} habitantChoisi={choisi} choisirHabitant={(id) => { setChoisi(id); setOnglet('pnj'); }} />
       </div>
     </main>
   );

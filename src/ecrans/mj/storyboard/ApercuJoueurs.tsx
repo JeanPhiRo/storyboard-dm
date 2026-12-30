@@ -6,7 +6,7 @@ import { useImage, useImages } from '../../../etat/images';
 import { vueJoueurs } from '../../../services/diffusion';
 import { versContenu } from '../../../services/pointeur';
 import { BoutonsEcran, ModesEcran } from '../Cadre';
-import { CarteZones, cadreJoueurs } from '../../../composants/CarteZones';
+import { CarteZones, cadreJoueurs, visagesJoueurs } from '../../../composants/CarteZones';
 import { ListeBoutique } from '../../../composants/ListeBoutique';
 import { SceneIllustree } from '../../../composants/SceneIllustree';
 import { ImageReperes } from '../../../composants/ImageReperes';
@@ -20,6 +20,7 @@ export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: P
   const url = useImage(aventure?.id, vue?.image);
   const decors = vue?.decors ?? [];
   const imagesDecors = useImages(aventure?.id, decors.map((d) => d.image));
+  const imagesHabitants = useImages(aventure?.id, (vue?.habitants ?? []).flatMap((h) => h.image ?? []));
   const racine = useRef<HTMLDivElement>(null);
   const [survol, setSurvol] = useState(false);
   if (!vue) return null;
@@ -40,7 +41,7 @@ export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: P
         ? <ImageReperes url={url} reperes={vue.reperes} grand={grand} />
         : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
       {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length || vue.image
-        ? <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} label="Aperçu de la carte des joueurs" />
+        ? <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} visages={visagesJoueurs(vue, imagesHabitants)} label="Aperçu de la carte des joueurs" />
         : <div className="vide petit">Rien de révélé sur cette carte.</div>)}
       <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{!vue.boutique && vue.titre}</div>
       {survol && actif && <div style={{ position: 'absolute', right: 10, top: 8, fontSize: 12, color: 'var(--or)', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>Les joueurs voient ton pointeur</div>}

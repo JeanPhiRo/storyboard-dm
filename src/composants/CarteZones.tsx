@@ -17,6 +17,13 @@ export interface PionDessin { id: string; court: string; camp: Camp; x: number; 
   /** Ennemi de la carte qui ne participe pas au combat en cours. */
   attente?: boolean; }
 
+/** PNJ sur la carte d'un village : son visage dans un rond. */
+export interface VisageDessin { id: string; x: number; y: number; url?: string; initiales?: string; cadrage?: { x: number; y: number; taille: number }; couleur: string; nom?: string; cache?: boolean; choisi?: boolean }
+
+/** Visages des PNJ que voient les joueurs : jamais de nom. */
+export const visagesJoueurs = (vue: VueJoueurs, images: Record<string, string>): VisageDessin[] => (vue.habitants ?? []).map((h, i) =>
+  ({ id: String(i), x: h.x, y: h.y, url: images[h.image ?? ''], initiales: '?', cadrage: h.cadrage, couleur: h.compagnon ? '#6FCF97' : '#F0B35A' }));
+
 /** Portée normale du tireur sélectionné. `genee` : un ennemi au contact donne un désavantage à tous ses tirs. */
 export interface PorteeDessin { x: number; y: number; r: number; genee: boolean }
 
@@ -35,6 +42,7 @@ interface Props {
   grille?: boolean;
   numeros?: boolean;
   pions?: PionDessin[];
+  visages?: VisageDessin[];
   decors?: DecorPose[];
   decorChoisi?: string;
   deplacerDecor?: (id: string, x: number, y: number) => void;
@@ -54,7 +62,7 @@ interface Props {
   reperes?: { taille: [number, number]; grand?: boolean; etendue?: Etendue };
 }
 
-export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], visages = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -190,6 +198,23 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           <line x1={debut[0]} y1={debut[1]} x2={fin[0]} y2={fin[1]} stroke={couleur} strokeWidth={2 * trait} />
         </g>
       ))}
+      {visages.map((v) => {
+        const R = r * 1.55, corps = R * 0.62;
+        return (
+          <g key={v.id} className="visage" transform={`translate(${v.x} ${v.y})`} style={{ cursor: deplacer ? 'grab' : undefined }}
+            onPointerDown={(e) => { if (e.button !== 0) return; if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = v.id; setCadreGele(cadre); } depart.current = { id: v.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
+            {v.choisi && <circle r={R + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={2 * trait} />}
+            <circle r={R} fill="#1E2029" />
+            {v.url && <foreignObject x={-R} y={-R} width={2 * R} height={2 * R} opacity={v.cache ? 0.6 : 1} pointerEvents="none">
+              <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', filter: v.cache ? 'saturate(0.35)' : undefined }}>
+                <img src={v.url} alt="" style={v.cadrage ? { position: 'absolute', left: '50%', top: '50%', maxWidth: 'none', width: `${100 / v.cadrage.taille}%`, transform: `translate(${-v.cadrage.x * 100}%, ${-v.cadrage.y * 100}%)` } : { width: '100%' }} />
+              </div></foreignObject>}
+            {!v.url && <text textAnchor="middle" dominantBaseline="central" fontSize={R * 0.8} fontWeight={600} fill="#EEEAE0" pointerEvents="none">{v.initiales}</text>}
+            <circle r={R} fill="transparent" stroke={v.couleur} strokeWidth={3 * trait} strokeDasharray={v.cache ? `${4 * trait} ${3.5 * trait}` : undefined} />
+            {v.nom && <text textAnchor="middle" y={R + corps * 1.05} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill="#EEEAE0" stroke="#15161C" strokeWidth={corps / 4} paintOrder="stroke" pointerEvents="none">{v.nom}</text>}
+          </g>
+        );
+      })}
       {pions.map((p) => (
         <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.attente ? 0.75 : p.cache ? 0.8 : p.ko ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}

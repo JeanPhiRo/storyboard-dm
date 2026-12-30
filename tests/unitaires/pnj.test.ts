@@ -5,7 +5,9 @@ import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
-import { basculerPnjEcran, changerSituationPnj, changerStatutPnj, choisirSituationPnj, creerPartie, ecranPour, passerEnCours, pnjConnu, pnjMontre, realiserEvenement, reprendreStatutsPnj } from '../../src/services/partie';
+import { changerSituationPnj, changerStatutPnj, choisirSituationPnj, creerPartie, ecranPour, passerEnCours, pnjConnu, realiserEvenement, reprendreStatutsPnj } from '../../src/services/partie';
+
+import { basculerPortrait, deplacerHabitant, habitantsDe, montrerPresent, montrerSurCarte, portraitsVus, presentsDe, ramenerHabitant } from '../../src/services/habitants';
 
 const base = Aventure.parse(demo);
 const meunier = 'pnj-meunier', forgeronne = 'pnj-forgeronne';
@@ -49,26 +51,90 @@ describe('statut et situation', () => {
 describe('PNJ montrés aux joueurs', () => {
   it('trois au plus, le plus ancien s’en va, et chacun se retire', () => {
     let p = neuve();
-    for (const id of [meunier, forgeronne, 'pnj-3', 'pnj-4']) p = basculerPnjEcran(av, p, id);
+    for (const id of [meunier, forgeronne, 'pnj-3', 'pnj-4']) p = basculerPortrait(av, p, id);
     expect(p.ecran.pnj).toEqual([forgeronne, 'pnj-3', 'pnj-4']);
-    p = basculerPnjEcran(av, p, 'pnj-3');
+    p = basculerPortrait(av, p, 'pnj-3');
     expect(vueJoueurs(av, p).pnj?.map((q) => q.image)).toEqual(['pnj-forgeronne.webp', 'pnj-4.webp']);
   });
-  it('cache le nom d’un inconnu, et n’envoie jamais la fiche ni la situation', () => {
-    const p = changerSituationPnj(basculerPnjEcran(av, basculerPnjEcran(av, neuve(), forgeronne), meunier), meunier, 'captif');
+  it('n’envoie ni nom, ni fiche, ni situation', () => {
+    const p = changerSituationPnj(basculerPortrait(av, basculerPortrait(av, changerStatutPnj(neuve(), meunier, 'allie'), forgeronne), meunier), meunier, 'captif');
     const vue = vueJoueurs(av, p);
-    expect(vue.pnj).toEqual([{ nom: undefined, image: 'pnj-forgeronne.webp' }, { nom: 'Le meunier', image: 'pnj-meunier.webp' }]);
-    for (const secret of ['forgeronne"', 'Fléau', 'Neutre', 'captif', 'carac']) expect(JSON.stringify(vue)).not.toContain(secret);
-    expect(vueJoueurs(av, changerStatutPnj(p, forgeronne, 'rencontre')).pnj?.[0].nom).toBe('La forgeronne');
+    expect(vue.pnj).toEqual([{ image: 'pnj-forgeronne.webp' }, { image: 'pnj-meunier.webp' }]);
+    for (const secret of ['forgeronne"', 'Le meunier', 'Fléau', 'Neutre', 'captif', 'carac']) expect(JSON.stringify(vue)).not.toContain(secret);
   });
   it('quitte la carte pour l’illustration, et tout autre écran ou lieu retire les PNJ', () => {
-    const p = basculerPnjEcran(av, { ...neuve(), ecran: { mode: 'carte' } }, meunier);
-    expect([p.ecran.mode, pnjMontre(p, meunier)]).toEqual(['illustration', true]);
+    const p = basculerPortrait(av, { ...neuve(), ecran: { mode: 'carte' } }, meunier);
+    expect([p.ecran.mode, portraitsVus(av, p).some((x) => x.id === meunier)]).toEqual(['illustration', true]);
     expect(ecranPour(av, p, 'carte').pnj).toBeUndefined();
     expect(passerEnCours(av, p, 'h-forge').ecran.pnj).toBeUndefined();
   });
   it('survit à la sauvegarde', async () => {
-    const p = changerSituationPnj(basculerPnjEcran(av, neuve(), meunier), meunier, 'mort');
+    const p = changerSituationPnj(basculerPortrait(av, neuve(), meunier), meunier, 'mort');
     expect((await lireSauvegarde(await exporterPartie(p, []))).partie).toEqual(p);
+  });
+});
+
+describe('PNJ présents dans un lieu et sur la carte du village', () => {
+  const ouvert = (p: Partie): Partie => passerEnCours(av, p, 'h-forge');
+  const present = (p: Partie, scene: string) => presentsDe(av, p, scene).map((x) => x.id);
+  const surCarte = (p: Partie, id = forgeronne) => habitantsDe(av, p, 'h-pont').find((h) => h.pnj.id === id);
+  const illustre = (p: Partie, scene: string): Partie => ({ ...p, ecran: { mode: 'illustration', scene } });
+  const carte = (p: Partie): Partie => ({ ...p, ecran: { mode: 'carte', scene: 'h-forge' } });
+
+  it('un habitant est caché, puis montré à côté de l’illustration et sur la carte d’un même geste', () => {
+    let p = ouvert(neuve());
+    expect(surCarte(p)).toMatchObject({ montre: false, compagnon: false });
+    expect(vueJoueurs(av, carte(p)).habitants).toEqual([]);
+    p = montrerPresent(p, forgeronne, true);
+    expect(vueJoueurs(av, illustre(p, 'h-forge')).pnj).toEqual([{ image: 'pnj-forgeronne.webp' }]);
+    expect(vueJoueurs(av, illustre(p, 'h-pont')).pnj).toEqual([]);
+    const vus = vueJoueurs(av, carte(p)).habitants!;
+    expect(vus).toHaveLength(1);
+    expect(JSON.stringify(vus)).not.toMatch(/forgeronne"|La forgeronne/);
+    p = montrerPresent(p, forgeronne, false);
+    expect([vueJoueurs(av, carte(p)).habitants, vueJoueurs(av, illustre(p, 'h-forge')).pnj]).toEqual([[], []]);
+  });
+  it('montré dans un quartier encore caché, il n’est pas envoyé', () => {
+    const p = montrerPresent(neuve(), forgeronne, true);
+    expect(surCarte(p)).toMatchObject({ montre: true, dansLOmbre: true });
+    expect(vueJoueurs(av, { ...p, ecran: { mode: 'carte', scene: 'h-pont' } }).habitants).toEqual([]);
+  });
+  it('un compagnon est sur la carte et présent partout ; son portrait reste au choix, et on peut l’isoler', () => {
+    let p = changerSituationPnj(ouvert(neuve()), meunier, 'avec-le-groupe');
+    expect([present(p, 's1'), present(p, 'h-pont'), present(p, 'h-forge')]).toEqual([[meunier], [meunier], [forgeronne, meunier]]);
+    expect(vueJoueurs(av, carte(p)).habitants).toHaveLength(1);
+    expect(vueJoueurs(av, illustre(p, 'h-pont')).pnj).toEqual([]);
+    p = montrerPresent(p, meunier, true);
+    expect(vueJoueurs(av, illustre(p, 'h-pont')).pnj).toHaveLength(1);
+    p = montrerSurCarte(p, surCarte(p, meunier)!, false);
+    expect([vueJoueurs(av, carte(p)).habitants, vueJoueurs(av, illustre(p, 'h-pont')).pnj]).toEqual([[], []]);
+    p = montrerSurCarte(p, surCarte(p, meunier)!, true);
+    expect(vueJoueurs(av, carte(p)).habitants).toHaveLength(1);
+  });
+  it('mort, captif ou en fuite : plus au village', () => {
+    for (const s of ['mort', 'captif', 'en-fuite'] as const) {
+      const p = changerSituationPnj(montrerPresent(ouvert(neuve()), forgeronne, true), forgeronne, s);
+      expect([present(p, 'h-forge'), surCarte(p), vueJoueurs(av, illustre(p, 'h-forge')).pnj]).toEqual([[], undefined, []]);
+    }
+    expect(present(changerSituationPnj(neuve(), meunier, 'captif'), 's2')).toEqual([meunier]);
+    expect(present(changerSituationPnj(neuve(), meunier, 'mort'), 's2')).toEqual([]);
+  });
+  it('déplacé dans un autre quartier, il y est présent ; ramené, il rentre chez lui', () => {
+    const p = deplacerHabitant(ouvert(neuve()), forgeronne, 'hameau', 50, 100);
+    expect([present(p, 'h-pont'), present(p, 'h-forge')]).toEqual([[forgeronne], []]);
+    const r = ramenerHabitant(p, forgeronne);
+    expect([present(r, 'h-pont'), present(r, 'h-forge')]).toEqual([[], [forgeronne]]);
+  });
+  it('trois portraits au plus, et la fiche retire aussi celui montré depuis le lieu', () => {
+    let p = montrerPresent(illustre(ouvert(neuve()), 'h-forge'), forgeronne, true);
+    for (const id of [meunier, 'pnj-3', 'pnj-4']) p = basculerPortrait(av, p, id);
+    expect(vueJoueurs(av, p).pnj).toHaveLength(3);
+    p = basculerPortrait(av, montrerPresent(illustre(ouvert(neuve()), 'h-forge'), forgeronne, true), forgeronne);
+    expect(portraitsVus(av, p)).toEqual([]);
+    expect(p.pnj[forgeronne].visible).toBeUndefined();
+  });
+  it('place et choix du MJ survivent à la sauvegarde', async () => {
+    const p = deplacerHabitant(montrerPresent(neuve(), forgeronne, true), forgeronne, 'hameau', 50, 100);
+    expect((await lireSauvegarde(await exporterPartie(p, []))).partie.pnj[forgeronne]).toMatchObject({ visible: true, place: { carte: 'hameau', x: 50, y: 100 } });
   });
 });
