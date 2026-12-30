@@ -4,7 +4,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { bilanDe, enAttente, libelle, ouvrirPreparation, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { deplacerPion, explorationDe } from '../../../services/exploration';
 import { faireVenir, remettreSurLaCarte, retires } from '../../../services/ennemis';
-import { allerEtape, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
+import { allerEtape, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
 import { Oeil, Plateau } from '../combat/communs';
 
 /** Statut d'un quartier du village. */
@@ -14,7 +14,8 @@ export function EcranPlateau() {
   const { aventure, partie, maj, aller } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   if (!aventure || !partie || !scene) return null;
-  const zones = zonesVoisines(aventure, scene.id);
+  // Une ligne par zone : deux lieux du même quartier la partagent.
+  const zones = zonesVoisines(aventure, scene.id).filter((z) => quartierDe(aventure, z.id)[0].id === z.id);
   const village = aventure.cartes.find((c) => c.id === scene.carte && c.village);
   const ouvrirEtape = (id: string) => { maj((av, p) => allerEtape(av, p, id)); aller('storyboard'); };
   const plateau = explorationDe(aventure, partie, scene.id);
@@ -28,7 +29,7 @@ export function EcranPlateau() {
       <div className="combat-tete">
         <div><div className="lab">{scene.groupe ?? 'Plateau'}</div><h1 className="t">{enJeu
           ? <>{actif ? <>Round <span className="n">{combat.round}</span> · au tour de {libelle(actif)}</> : 'Combat en préparation'}</>
-          : village ? <>{village.titre} <span className="petit doux">Quartiers dévoilés : {zones.filter((z) => zoneDevoilee(partie, z.id)).length} sur {zones.length}</span></>
+          : village ? <>{village.titre} <span className="petit doux">Quartiers dévoilés : {zones.filter((z) => quartierDevoile(aventure, partie, z.id)).length} sur {zones.length}</span></>
           : scene.numero !== undefined ? <>Zone {scene.numero} <span className="petit doux">{scene.titre}</span></> : scene.titre}</h1></div>
         {!enJeu && plateau.combattants.some((c) => c.camp !== 'pj') && <button className="btn" title="Ceux du combat terminé. Les pions des joueurs et les ennemis des autres zones restent sur la carte" onClick={() => maj(retirerEnnemis)}>Retirer les ennemis</button>}
         {!enJeu && partis > 0 && <button className="btn" title="Ils reviennent là où ils étaient" onClick={() => maj((av, p) => remettreSurLaCarte(av, p, scene.id))}>Remettre {partis > 1 ? `les ${partis} ennemis retirés` : 'l’ennemi retiré'}</button>}
@@ -40,15 +41,17 @@ export function EcranPlateau() {
         {zones.length > 0 && <section className={`plateau-zones ${enJeu ? 'large' : ''}`} aria-label="Zones de la carte">
           <div className="lab">{village ? 'Quartiers' : 'Zones et ennemis'}</div>
           {zones.map((z) => {
-            const vue = zoneDevoilee(partie, z.id);
-            const la = attente.filter((e) => e.ici === z.id);
+            const vue = quartierDevoile(aventure, partie, z.id);
+            const lieux = quartierDe(aventure, z.id);
+            const nom = lieux.map((l) => l.titre).join(' et ');
+            const la = attente.filter((e) => lieux.some((l) => l.id === e.ici));
             return (
-              <div key={z.id} className={`plateau-zone ${vue ? '' : 'cachee'} ${z.id === scene.id ? 'ici' : ''}`}>
+              <div key={z.id} className={`plateau-zone ${vue ? '' : 'cachee'} ${lieux.some((l) => l.id === scene.id) ? 'ici' : ''}`}>
                 {!village && <span className="n">{z.numero}</span>}
-                <span className="plateau-zone-nom">{village ? <button type="button" className="lien-quartier" title="Ouvrir l’étape, sans rien dévoiler aux joueurs" onClick={() => ouvrirEtape(z.id)}>{z.titre}</button> : <strong>{z.titre}</strong>}<span className="petit"><Oeil cache={!vue} /> {vue ? 'Visible' : village ? 'Caché' : 'Cachée'}{village ? STATUT[partie.scenes[z.id]?.statut ?? 'non-visitee'] : partie.scenes[z.id]?.statut === 'en-cours' ? ' · en cours' : ''}{la.length > 0 && <span className="plateau-zone-ennemis" title={la.map((e) => libelle(e.pion)).join(', ')}>· {la.length} ennemi{la.length > 1 ? 's' : ''}</span>}</span></span>
+                <span className="plateau-zone-nom">{village ? lieux.map((l) => <button key={l.id} type="button" className="lien-quartier" title="Ouvrir l’étape, sans rien dévoiler aux joueurs" onClick={() => ouvrirEtape(l.id)}>{l.titre}{lieux.length > 1 && <span className="petit doux">{STATUT[partie.scenes[l.id]?.statut ?? 'non-visitee']}</span>}</button>) : <strong>{z.titre}</strong>}<span className="petit"><Oeil cache={!vue} /> {vue ? 'Visible' : village ? 'Caché' : 'Cachée'}{village ? (lieux.length > 1 ? '' : STATUT[partie.scenes[z.id]?.statut ?? 'non-visitee']) : partie.scenes[z.id]?.statut === 'en-cours' ? ' · en cours' : ''}{la.length > 0 && <span className="plateau-zone-ennemis" title={la.map((e) => libelle(e.pion)).join(', ')}>· {la.length} ennemi{la.length > 1 ? 's' : ''}</span>}</span></span>
                 {enJeu && la.length > 0 && <button className="btn petit alerte" aria-label={`Faire venir les ennemis de la zone ${z.numero}`} title="Ils entrent dans l’initiative là où ils sont, cachés aux joueurs"
                   onClick={() => maj((av, p) => faireVenir(av, p, la.map((e) => e.pion.id)))}>Faire venir</button>}
-                <button className={`btn petit ${vue ? '' : 'contour-or'}`} aria-label={`${vue ? 'Recacher' : 'Dévoiler'} ${village ? z.titre : `la zone ${z.numero}`}`} onClick={() => maj((_, p) => revelerScene(p, z.id, !vue))}>{vue ? 'Recacher' : 'Dévoiler'}</button>
+                <button className={`btn petit ${vue ? '' : 'contour-or'}`} aria-label={`${vue ? 'Recacher' : 'Dévoiler'} ${village ? nom : `la zone ${z.numero}`}`} onClick={() => maj((av, p) => revelerQuartier(av, p, z.id, !vue))}>{vue ? 'Recacher' : 'Dévoiler'}</button>
               </div>
             );
           })}

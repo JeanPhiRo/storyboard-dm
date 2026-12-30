@@ -8,7 +8,7 @@ import { ennemisDeCarte, ouvrirPreparation } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { revenirAuVillage } from '../../src/services/exploration';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
-import { allerEtape, creerPartie, ecranPour, illustrationPour, retourVillage, revelerScene } from '../../src/services/partie';
+import { allerEtape, creerPartie, ecranPour, illustrationPour, quartierDevoile, retourVillage, revelerQuartier, revelerScene } from '../../src/services/partie';
 
 const av = Aventure.parse(demo);
 const forge = av.boutiques![0];
@@ -96,6 +96,17 @@ describe('village', () => {
     expect(vueJoueurs(illustre, entree)).toMatchObject({ mode: 'illustration', image: 'images/forge.jpg' });
     expect(revenirAuVillage(illustre, entree, 'h-forge').ecran).toEqual({ mode: 'carte', scene: 'h-forge' });
     expect(revenirAuVillage(illustre, { ...entree, ecran: { mode: 'noir' } }, 'h-forge').ecran.mode).toBe('noir');
+  });
+  it('dévoile et recache d’un coup deux lieux du même quartier, avec leurs deux noms', () => {
+    const forge = av.scenes.find((s) => s.id === 'h-forge')!;
+    const commun = { ...av, scenes: [...av.scenes, { ...forge, id: 'h-mairie', titre: 'La mairie' }] };
+    const noms = (q: Partie) => vueJoueurs(commun, q).carte?.zones.map((z) => z.nom);
+    const p = revelerQuartier(commun, arrivee(), 'h-mairie', true);
+    expect(noms(p)).toEqual(['Le pont', 'La forge', 'La mairie']);
+    expect(noms(revelerQuartier(commun, p, 'h-forge', false))).toEqual(['Le pont']);
+    // Partie d'avant la réunion des deux quartiers : un seul était dévoilé.
+    const ancienne = revelerScene(arrivee(), 'h-forge', true);
+    expect([quartierDevoile(commun, ancienne, 'h-mairie'), noms(ancienne)]).toEqual([true, ['Le pont', 'La forge', 'La mairie']]);
   });
   it('ne pose pas les habitants en pions sur la carte du village', () => {
     const solide = { ...av, pnj: av.pnj.map((x) => ({ ...x, pv: 9 })) };

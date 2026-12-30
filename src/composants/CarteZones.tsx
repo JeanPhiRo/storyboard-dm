@@ -77,7 +77,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
   const visibles = zones.filter((z) => z.etat !== 'cachee');
   const clipId = `clip-${label.replace(/\W/g, '')}`;
 
-  function pointSvg(e: React.PointerEvent): [number, number] {
+  function pointSvg(e: React.MouseEvent): [number, number] {
     const el = svg.current;
     if (!el) return [0, 0];
     const pt = el.createSVGPoint();
@@ -90,6 +90,12 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
   function position(e: React.PointerEvent): [number, number] {
     const [x, y] = pointSvg(e);
     return [Math.round(x / pas - 0.5) * pas + pas / 2, Math.round(y / pas - 0.5) * pas + pas / 2];
+  }
+  // Deux lieux dans un même quartier : le clic ouvre celui dont le nom est le plus proche.
+  function viser(e: React.MouseEvent, z: ZoneDessin): string {
+    const [x, y] = pointSvg(e);
+    const loin = (k: ZoneDessin) => Math.hypot((k.etiquette?.[0] ?? 0) - x, (k.etiquette?.[1] ?? 0) - y);
+    return zones.filter((k) => String(k.points) === String(z.points)).reduce((a, b) => (loin(b) < loin(a) ? b : a)).id;
   }
   const lacher = () => { if (glisse.current && depart.current?.bouge) poser?.(glisse.current); glisse.current = null; objet.current = null; depart.current = null; setCadreGele(undefined); };
 
@@ -146,11 +152,11 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       ))}
       {!imageFond && surZone && zones.map((z) => (
         <polygon key={`c-${z.id}`} points={z.points.join(' ')} fill="transparent" stroke={z.etat === 'courante' ? '#D4B26A' : 'none'} strokeWidth={3}
-          style={{ cursor: 'pointer' }} onClick={() => surZone(z.id)} />
+          style={{ cursor: 'pointer' }} onClick={(e) => surZone(viser(e, z))} />
       ))}
       {zones.some((z) => z.voilee) && <defs><pattern id={`${clipId}-v`} width={pas / 3} height={pas / 3} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width={pas / 3} height={pas / 3} fill="#15161C" fillOpacity="0.62" /><line x1="0" y1="0" x2="0" y2={pas / 3} stroke="#A99BFF" strokeOpacity="0.4" strokeWidth={pas / 12} /></pattern></defs>}
-      {zones.filter((z) => z.voilee).map((z) => <polygon key={`v-${z.id}`} points={z.points.join(' ')} fill={`url(#${clipId}-v)`} stroke="#A99BFF" strokeWidth={pas / 18} strokeDasharray={`${pas / 5} ${pas / 8}`} pointerEvents="none" />)}
+      {zones.filter((z, i) => z.voilee && zones.findIndex((k) => String(k.points) === String(z.points)) === i).map((z) => <polygon key={`v-${z.id}`} points={z.points.join(' ')} fill={`url(#${clipId}-v)`} stroke="#A99BFF" strokeWidth={pas / 18} strokeDasharray={`${pas / 5} ${pas / 8}`} pointerEvents="none" />)}
       {numeros && zones.filter((z) => z.numero !== undefined).map((z) => {
         const cx = z.points.reduce((a, p) => a + p[0], 0) / z.points.length;
         const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;

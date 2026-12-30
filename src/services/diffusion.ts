@@ -3,7 +3,7 @@
 import type { Aventure, Carte, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { estRevelee, repereVisible, zoneDevoilee } from './partie';
+import { estRevelee, repereVisible, quartierDevoile } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
@@ -81,7 +81,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       vue.titre = carte.titre;
       const toutes = av.scenes.filter((s) => s.carte === carte.id && s.zone);
       const zones = toutes
-        .filter((s) => zoneDevoilee(p, s.id))
+        .filter((s) => quartierDevoile(av, p, s.id))
         .map((s) => ({ id: s.id, points: s.zone as Point[], ...(carte.village && { nom: s.titreJoueurs ?? s.titre, etiquette: s.etiquette }) }));
       vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, village: carte.village, zones, decor: carte.decor };
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.

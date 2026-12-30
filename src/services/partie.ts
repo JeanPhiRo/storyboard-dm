@@ -175,11 +175,11 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
   const zones = zonesVoisines(av, sceneId);
   // Au village, un clic sur la carte ouvre une étape sans rien dévoiler : seule l'arrivée le fait.
   const village = av.cartes.some((c) => c.village && c.id === zones[0]?.carte) && zones.some((s) => zoneDevoilee(p, s.id));
-  if (zones.length > 0 && !village && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerScene(r, sceneId, true);
+  if (zones.length > 0 && !village && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerQuartier(av, r, sceneId, true);
   // Dans le village, entrer dans un quartier dévoilé montre son image, même si les joueurs regardaient la carte. Encore caché, il ne montre rien.
   const quartier = av.scenes.find((s) => s.id === sceneId);
   if (quartier?.illustration && av.cartes.some((c) => c.village && c.id === quartier.carte)) {
-    return { ...r, ecran: zoneDevoilee(r, sceneId) ? ecranPour(av, r, 'illustration', sceneId) : { mode: 'carte', scene: sceneId } };
+    return { ...r, ecran: quartierDevoile(av, r, sceneId) ? ecranPour(av, r, 'illustration', sceneId) : { mode: 'carte', scene: sceneId } };
   }
   return { ...r, ecran: montreSaCarte(av, p, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId } : ecranPour(av, r, 'illustration', sceneId) };
 }
@@ -202,6 +202,18 @@ export function zonesVoisines(av: Aventure, sceneId: string | undefined): Scene[
   const scene = av.scenes.find((s) => s.id === sceneId);
   return scene?.zone && scene.carte ? av.scenes.filter((s) => s.carte === scene.carte && s.zone) : [];
 }
+
+/** Étapes qui partagent le quartier de celle-ci, elle comprise : même carte, même contour. Il se dévoile d'un coup, avec tous ses noms. */
+export function quartierDe(av: Aventure, sceneId: string): Scene[] {
+  const zones = zonesVoisines(av, sceneId);
+  const contour = String(zones.find((s) => s.id === sceneId)?.zone);
+  return zones.filter((s) => String(s.zone) === contour);
+}
+
+export const quartierDevoile = (av: Aventure, p: Partie, sceneId: string): boolean => quartierDe(av, sceneId).some((s) => zoneDevoilee(p, s.id));
+
+export const revelerQuartier = (av: Aventure, p: Partie, sceneId: string, revelee: boolean): Partie =>
+  quartierDe(av, sceneId).reduce((r, s) => revelerScene(r, s.id, revelee), p);
 
 /** Les joueurs regardent-ils déjà la carte de cette scène ? Elle reste alors affichée, d'une zone à l'autre ou à l'arrivée d'un combat. */
 export function carteDejaAffichee(av: Aventure, p: Partie, sceneId: string): boolean {
