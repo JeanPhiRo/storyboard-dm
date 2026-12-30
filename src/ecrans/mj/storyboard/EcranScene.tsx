@@ -109,7 +109,7 @@ export function EcranScene() {
 
       <aside className="cote">
         <ApercuJoueurs />
-        <OuvrirPlateau scene={scene.id} or />
+        <OuvrirPlateau scene={scene.id} or etape />
         <section className="carte" style={{ padding: '14px 16px' }}>
           <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20 }}>Musique</h2><CommandesLecteur /></div>
           {musiques.length === 0

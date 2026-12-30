@@ -17,6 +17,7 @@ const combat = z.looseObject({
   reprise: texte.optional(),
   termine: z.boolean().optional(),
   renforts: z.boolean().optional(),
+  surprise: z.looseObject({ de: entier, bonus: nombre, total: nombre }).optional(),
   round: entier,
   actif: entier,
   combattants: z.array(z.looseObject({

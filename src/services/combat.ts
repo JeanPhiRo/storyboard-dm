@@ -1,4 +1,5 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
+import type { JetDiscretion } from './des';
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, EtatEnnemi, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, noterPxDonnes, passerEnCours, revelerScene, seanceCourante, zonesVoisines } from './partie';
@@ -350,9 +351,28 @@ export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Par
   return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran };
 }
 
+/** Discrétion des ennemis debout : celle du moins discret, car c'est lui qui trahit l'embuscade. Sans compétence notée, le modificateur de Dextérité. */
+export function discretionDe(av: Aventure, c: Combat): { bonus: number; nom: string } | undefined {
+  const tous = c.combattants.filter((x) => x.camp === 'monstre' && x.pv > 0).flatMap((x) => {
+    const m = profilDe(av, x);
+    if (!m) return [];
+    const notee = /Discrétion\s*([+\-−–]?)\s*(\d+)/.exec(m.details ?? '');
+    return [{ nom: m.nom, bonus: notee ? (notee[1] === '' || notee[1] === '+' ? 1 : -1) * +notee[2] : Math.floor(((m.carac[1] ?? 10) - 10) / 2) }];
+  });
+  return tous.length > 0 ? tous.reduce((a, b) => (b.bonus < a.bonus ? b : a)) : undefined;
+}
+
+/** Surprend chaque personnage dont la Perception passive est inférieure au jet ; à égalité, il a vu venir. Les autres combattants ne changent pas. */
+export function surprendre(p: Partie, c: Combat, surprise: JetDiscretion): Combat {
+  return { ...c, surprise, combattants: c.combattants.map((x) => {
+    const pj = x.camp === 'pj' ? p.personnages.find((k) => k.id === x.ref) : undefined;
+    return pj ? { ...x, surpris: pj.perception < surprise.total || undefined } : x;
+  }) };
+}
+
 /** Fin de la préparation : tri par initiative et premier tour. */
 export function commencerCombat(c: Combat): Combat {
-  const { preparation: _p, reprise, renforts: _r, ...reste } = c;
+  const { preparation: _p, reprise, renforts: _r, surprise: _s, ...reste } = c;
   const combattants = trier(c.combattants);
   // Préparation rouverte en plein combat : le round et le tour reprennent où ils en étaient.
   if (reprise) return oublierCible({ ...reste, combattants, actif: Math.max(0, combattants.findIndex((x) => x.id === reprise)) });
@@ -674,7 +694,8 @@ export function ouvrirRenforts(av: Aventure, p: Partie, sceneId: string): Partie
 /** Abandonne la préparation. Pour des renforts, le plateau du combat terminé revient, et l'étape reste terminée. */
 export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const c = p.combat;
-  if (!c?.renforts) return { ...p, combat: null };
+  // Les pions déplacés pendant la préparation restent où ils sont, si le groupe était déjà sur la carte.
+  if (!c?.renforts) return { ...(c && placesDuGroupe(av, p, c.scene) ? garderPlaces(av, p, c.scene, pionsDuGroupe(c)) : p), combat: null };
   const scenes = { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' as const } };
   const avant = p.bilans?.[c.scene]?.plateau;
   // Le groupe a pu bouger depuis ce combat : il reste où il était en dernier.

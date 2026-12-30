@@ -1,7 +1,7 @@
 // Écran du plateau : la carte d'une étape, avec le groupe seul ou avec le combat qui s'y joue.
 import type { Aventure } from '../modele/pack';
 import type { Combat, Partie } from '../modele/partie';
-import { garderPlaces, pionsDuGroupe, preparerCombat, viderPlateau } from './combat';
+import { annulerPreparation, bilanDe, enAttente, garderPlaces, pionsDuGroupe, preparerCombat, viderPlateau } from './combat';
 import { memeCarte } from './partie';
 
 /** Pions de la carte de cette scène : ceux du combat qui s'y joue ou s'y est terminé, sinon le groupe seul,
@@ -35,6 +35,19 @@ export function ouvrirPlateau(av: Aventure, p: Partie, scene: string): Partie {
   // Les pions d'un combat terminé ailleurs sont rangés ; ses renforts les retrouveront.
   const range = viderPlateau(av, r);
   return garderPlaces(av, range, scene, pionsDuGroupe(explorationDe(av, range, scene)));
+}
+
+/** Bouton « Ouvrir le plateau » d'une étape. Des ennemis debout y attendent : la préparation du combat s'ouvre aussitôt. Sinon, ou si un combat se joue déjà, le plateau.
+ * Rien ne change chez les joueurs : ni leur écran, ni ce qui est dévoilé. */
+export function entrerEtape(av: Aventure, p: Partie, scene: string): Partie {
+  const c = p.combat;
+  // Préparation d'une autre étape où rien n'a été saisi : elle ne bloque pas la suite de l'exploration.
+  const vierge = c?.preparation && !c.reprise && !c.renforts && !c.surprise && c.scene !== scene && c.combattants.every((x) => x.camp !== 'pj' || x.init === 0);
+  const r = ouvrirPlateau(av, vierge ? annulerPreparation(av, p) : p, scene);
+  if ((r.combat && !r.combat.termine) || bilanDe(r, scene)) return r;
+  const range = viderPlateau(av, r);
+  if (!enAttente(av, range, scene).some((e) => e.ici === scene && e.pion.camp === 'monstre')) return r;
+  return { ...range, sceneCourante: scene, combat: preparerCombat(av, range, scene) };
 }
 
 export function deplacerPion(av: Aventure, p: Partie, scene: string, id: string, x: number, y: number): Partie {

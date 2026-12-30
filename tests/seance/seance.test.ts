@@ -107,7 +107,15 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: /^Préparer le combat/ }).click();
   await page.getByLabel('Initiative de Aria').fill('30');
   await page.getByLabel('Initiative de Bram').fill('29');
+  // Le jet de surprise coche les cases, que le MJ peut corriger ; un détour par le storyboard ne perd rien
+  await page.getByRole('button', { name: 'Lancer la surprise' }).click();
+  await page.getByRole('button', { name: 'Relancer la surprise' }).waitFor();
+  await page.getByLabel('Aria est surpris').uncheck();
   await page.getByLabel('Bram est surpris').check();
+  await page.getByRole('button', { name: 'Retour au storyboard' }).click();
+  await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
+  expect(await page.getByLabel('Initiative de Aria').inputValue()).toBe('30');
+  expect(await page.getByLabel('Bram est surpris').isChecked()).toBe(true);
   await page.getByRole('button', { name: 'Commencer le combat' }).click();
   const tour = page.locator('.combat-tete h1');
   await expect.poll(() => tour.innerText()).toContain('au tour de Aria');
