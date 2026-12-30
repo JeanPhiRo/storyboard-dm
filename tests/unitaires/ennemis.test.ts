@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
-import { annulerPreparation, chasseDe, commencerCombat, creaturesDe, enAttente, lettreDe, majCombattant, modifierPv, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, sortirDuCombat, terminerCombat, viderPlateau } from '../../src/services/combat';
+import { annulerPreparation, chasseDe, commencerCombat, enAttente, lettreDe, majCombattant, modifierPv, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, sortirDuCombat, terminerCombat, viderPlateau } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { coderVus, faireVenir, poserEnnemi, remettreSurLaCarte, reprendreEnnemis, retirerDeLaCarte, retires } from '../../src/services/ennemis';
 import { deplacerPion, ouvrirPlateau } from '../../src/services/exploration';
@@ -74,8 +74,7 @@ describe('ennemis de toute la carte', () => {
     expect(ici(p, 's1')).toEqual([B]);
     const pv = av.monstres[0].pv;
     expect(monstres(ouvrirPreparation(av, p, 's1'))).toMatchObject([{ id: B, pv: pv - 1 }]);
-    expect(creaturesDe(av, p, 's1')).toEqual([]);
-    expect(creaturesDe(av, p, 's2')).toMatchObject([{ nombre: 5, tues: 1 }]);
+    expect(chasseDe(av, p, rat)).toMatchObject([{ scene: { id: 's2' }, prevus: 5, tues: 1 }]);
     expect(chasseDe(av, p, rat).reduce((n, c) => n + c.prevus, 0)).toBe(5);
   });
   it('les renforts d’un combat terminé n’y ramènent pas un survivant tué ailleurs', () => {

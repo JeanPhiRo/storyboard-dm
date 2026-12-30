@@ -54,6 +54,9 @@ async function poste(): Promise<{ contexte: BrowserContext; page: Page }> {
 
 const menu = (page: Page, nom: string) => page.locator('.barre-icones').getByRole('button', { name: nom, exact: true }).click();
 
+/** Montre l'illustration de l'étape aux joueurs, ou sa carte si elle n'a pas d'image. */
+const montrer = (page: Page) => page.locator('.haut-etape').getByRole('button', { name: /^Afficher/ }).click();
+
 /** Le menu et la colonne des étapes sont fermés à l'ouverture d'une partie ; le bouton de l'en-tête les ouvre. */
 async function ouvrirMenu(page: Page) {
   const bouton = page.getByRole('button', { name: 'Ouvrir le menu' });
@@ -93,13 +96,20 @@ it('mène une séance du pack à la restauration', async () => {
   await page.locator('input[type=file][accept*="image"]').setInputFiles(image);
   await page.getByRole('button', { name: 'Utiliser cette image' }).click();
 
-  // L'écran des joueurs suit l'étape choisie par le MJ
+  // L'écran des joueurs ne suit pas l'étape du MJ : c'est le bouton de l'en-tête qui montre l'illustration
   await menu(page, 'Storyboard');
   const [joueurs] = await Promise.all([contexte.waitForEvent('page'), page.getByRole('button', { name: 'Ouvrir l’écran joueurs' }).click()]);
   await page.getByRole('button', { name: 'Suivante' }).click();
+  await page.getByRole('button', { name: 'Afficher l’illustration' }).waitFor();
+  const musiqueEtape = page.getByRole('group', { name: 'Musique', exact: true });
+  await musiqueEtape.getByRole('button', { name: 'Lecture' }).click();
+  await musiqueEtape.getByRole('button', { name: 'Pause' }).click();
+  expect(await joueurs.getByText('L’escalier').count()).toBe(0);
+  await montrer(page);
   await joueurs.getByText('L’escalier').first().waitFor();
   await expect.poll(() => joueurs.locator('img[data-pointeur]').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1);
   await page.getByRole('button', { name: 'Suivante' }).click();
+  await montrer(page);
   await joueurs.getByText('Le nid').first().waitFor();
 
   // Le combat : trois rats à 7 PV, 25 PX chacun
@@ -140,6 +150,7 @@ it('mène une séance du pack à la restauration', async () => {
   await ouvrirMenu(page);
   await menu(page, 'Storyboard');
   await page.getByRole('button', { name: 'Suivante' }).click();
+  await montrer(page);
   await joueurs.getByText('Le pont').first().waitFor();
   expect(await joueurs.getByText('La forge').count()).toBe(0);
   // Contexte et chapitre d'abord, réservés au MJ ; la page de l'étape est l'onglet « L'histoire »

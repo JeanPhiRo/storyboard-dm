@@ -172,8 +172,7 @@ export function montreSaCarte(av: Aventure, p: Partie, sceneId: string): boolean
   return !!s && !s.illustration && av.cartes.some((c) => c.id === s.carte) && (!!s.libre || !imageDuChapitre(av, p, sceneId));
 }
 
-/** L'étape devient « en cours ». Au moment du passage seulement, l'écran des joueurs montre son illustration ;
- * si elle l'était déjà, rien ne change à l'écran (les choix du MJ restent en place). */
+/** L'étape devient « en cours ». L'écran des joueurs ne change pas : le MJ affiche lui-même l'illustration (voir `ecranEtape`). */
 export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { forcer?: boolean; garderTerminee?: boolean } = {}): Partie {
   if (p.scenes[sceneId]?.statut === 'en-cours' && !opts.forcer) return p;
   let r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
@@ -182,15 +181,21 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
   // Au village, un clic sur la carte ouvre une étape sans rien dévoiler : seule l'arrivée le fait.
   const village = av.cartes.some((c) => c.village && c.id === zones[0]?.carte) && zones.some((s) => zoneDevoilee(p, s.id));
   if (zones.length > 0 && !village && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerQuartier(av, r, sceneId, true);
-  // Dans le village, entrer dans un quartier dévoilé montre son image, même si les joueurs regardaient la carte. Encore caché, il ne montre rien.
-  const quartier = av.scenes.find((s) => s.id === sceneId);
-  if (quartier?.illustration && av.cartes.some((c) => c.village && c.id === quartier.carte)) {
-    return { ...r, ecran: quartierDevoile(av, r, sceneId) ? ecranPour(av, r, 'illustration', sceneId) : { mode: 'carte', scene: sceneId } };
-  }
-  return { ...r, ecran: montreSaCarte(av, p, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId } : ecranPour(av, r, 'illustration', sceneId) };
+  // La carte déjà montrée suit le groupe d'une zone à l'autre. Sinon, l'étape affichée est notée, pour ne pas suivre celle du MJ.
+  if (carteDejaAffichee(av, p, sceneId)) return { ...r, ecran: { mode: 'carte', scene: sceneId } };
+  return p.ecran.scene || p.ecran.mode === 'noir' || p.ecran.mode === 'region' ? r : { ...r, ecran: { ...p.ecran, scene: p.sceneCourante } };
 }
 
-/** Précédente / Suivante / retour à l'étape en cours : l'étape visée devient en cours et est affichée. */
+/** Bouton d'une étape : son illustration, ou sa carte si elle n'a pas d'image à montrer. */
+export const ecranEtape = (av: Aventure, p: Partie, sceneId: string): Partie['ecran'] => ecranPour(av, p, montreSaCarte(av, p, sceneId) ? 'carte' : 'illustration', sceneId);
+
+/** Les joueurs voient-ils déjà ce que montre ce bouton ? */
+export function etapeAffichee(av: Aventure, p: Partie, sceneId: string): boolean {
+  if (p.ecran.boutique) return false;
+  return montreSaCarte(av, p, sceneId) ? carteDejaAffichee(av, p, sceneId) : p.ecran.mode === 'illustration' && (p.ecran.scene ?? p.sceneCourante) === sceneId;
+}
+
+/** Précédente / Suivante / retour à l'étape en cours : l'étape visée devient en cours et s'ouvre chez le MJ. */
 export function allerEtape(av: Aventure, p: Partie, sceneId: string): Partie {
   // Quitter l'introduction en cours pour la suite : elle est terminée (les autres étapes quittées restent « visitées »).
   if (sceneId !== 'intro' && sceneEnCours(p) === 'intro') p = { ...p, scenes: { ...p.scenes, intro: { ...p.scenes.intro, terminee: true } } };

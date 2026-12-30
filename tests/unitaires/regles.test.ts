@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { annulerPreparation, apparenceDe, chasseDe, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { ecranEtape, etapeAffichee } from '../../src/services/partie';
+import { annulerPreparation, apparenceDe, chasseDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
@@ -427,21 +428,25 @@ describe('Une seule scène en cours', () => {
   });
 });
 
-describe('Illustration montrée au passage d’une étape', () => {
-  it('montre l’illustration de l’étape, sinon celle de la dernière étape terminée, une seule fois', async () => {
-    const { passerEnCours, changerStatutScene } = await import('../../src/services/partie');
+describe('Illustration montrée par son bouton', () => {
+  it('changer d’étape ne touche pas à l’écran des joueurs ; le bouton montre l’image de l’étape, sinon la dernière du chapitre', () => {
     const [a, b2] = av.scenes;
-    const avI = { ...av, scenes: av.scenes.map((s) => (s.id === a.id ? { ...s, illustration: 'a.jpg' } : { ...s, illustration: undefined })) };
-    let p = creerPartie(avI, 'x', T);
-    expect(p.ecran).toEqual({ mode: 'illustration', scene: 'intro' });
-    p = passerEnCours(avI, p, a.id);
-    expect(p.ecran.scene).toBe(a.id);
-    expect(vueJoueurs(avI, p).image).toBe('a.jpg');
-    p = { ...p, ecran: { mode: 'noir' } };
-    expect(passerEnCours(avI, p, a.id).ecran.mode).toBe('noir'); // déjà en cours : rien ne change
-    p = passerEnCours(avI, changerStatutScene(p, a.id, 'videe'), b2.id);
-    expect(p.ecran.illustrationDe).toBe(a.id);
-    expect(vueJoueurs(avI, p).image).toBe('a.jpg');
+    const avI = { ...av, scenes: av.scenes.map((s) => (s.id === a.id ? { ...s, illustration: 'a.jpg' } : { ...s, illustration: undefined, ...(s.id === b2.id && { carte: undefined, zone: undefined }) })) };
+    const montrer = (q: Partie, id: string): Partie => ({ ...q, ecran: ecranEtape(avI, q, id) });
+    let p = allerEtape(avI, creerPartie(avI, 'x', T), a.id);
+    expect([p.sceneCourante, p.ecran, etapeAffichee(avI, p, a.id)]).toEqual([a.id, { mode: 'illustration', scene: 'intro' }, false]);
+    p = montrer(p, a.id);
+    expect([vueJoueurs(avI, p).image, etapeAffichee(avI, p, a.id)]).toEqual(['a.jpg', true]);
+    p = allerEtape(avI, p, b2.id);
+    expect([p.ecran.scene, etapeAffichee(avI, p, b2.id)]).toEqual([a.id, false]);
+    p = montrer(p, b2.id);
+    expect([p.ecran.illustrationDe, vueJoueurs(avI, p).image, etapeAffichee(avI, p, b2.id)]).toEqual([a.id, 'a.jpg', true]);
+    expect(allerEtape(avI, { ...p, ecran: { mode: 'noir' } }, a.id).ecran.mode).toBe('noir');
+  });
+  it('un écran qui ne nomme pas son étape reste sur celle que les joueurs voyaient', () => {
+    const [a, b2] = av.scenes;
+    const p = { ...allerEtape(av, creerPartie(av, 'x', T), a.id), ecran: { mode: 'illustration' as const } };
+    expect(allerEtape(av, p, b2.id).ecran).toEqual({ mode: 'illustration', scene: a.id });
   });
 });
 
@@ -503,10 +508,10 @@ describe('après le combat', () => {
     expect(bilanDe({ ...vide, bilans: undefined, pxGroupeDonnes: undefined, pxDonnes: { 'combat:s2': 30 } }, 's2')).toEqual({ parPj: 30, px: 60 });
     expect(bilanDe(avecGroupe(), 's2')).toBeUndefined();
   });
-  it('la liste des créatures suit les renforts et les morts, plateau vidé ou non', () => {
+  it('le compte des créatures suit les renforts et les morts, plateau vidé ou non', () => {
     const { p } = fini();
     const m = av.scenes.find((x) => x.id === 's2')!.creatures[0].monstre;
-    const compte = (q: Partie) => creaturesDe(av, q, 's2').filter((x) => x.monstre === m).map((x) => [x.nombre, x.tues]);
+    const compte = (q: Partie) => chasseDe(av, q, m).filter((x) => x.scene.id === 's2').map((x) => [x.prevus, x.tues]);
     const [[n, tues]] = compte(p);
     expect(compte(avecGroupe())).toEqual([[n, 0]]);
     expect(tues).toBe(1);

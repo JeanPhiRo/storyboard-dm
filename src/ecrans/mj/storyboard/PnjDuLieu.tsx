@@ -2,7 +2,7 @@
 import { useMagasin } from '../../../etat/magasin';
 import type { Aventure, Pnj, Scene } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
-import { habitantsDe, montrerPresent } from '../../../services/habitants';
+import { habitantsDe, montrerPresent, portraitsVus } from '../../../services/habitants';
 import { basculerInfoPnj } from '../../../services/partie';
 import { Oeil } from '../combat/communs';
 import { COULEUR_PNJ, Vignette, cadre, statutEcrit } from '../pnj/EcranPnj';
@@ -15,9 +15,12 @@ export function PnjPresents({ aventure, partie, scene, presents }: Props) {
   const village = aventure.cartes.find((c) => c.id === scene.carte)?.village;
   if (presents.length === 0 && scene.pnj.length === 0 && !village) return null;
   const surCarte = habitantsDe(aventure, partie, scene.id);
+  const aLImage = portraitsVus(aventure, partie).map((x) => x.id);
   /** Ce que les joueurs voient de lui. */
   const vu = (id: string) => {
     const image = !!partie.pnj[id]?.visible, h = surCarte.find((x) => x.pnj.id === id), carte = !!h?.montre && !h.dansLOmbre;
+    // Son portrait accompagne l'illustration de ce lieu : tant que les joueurs regardent autre chose, il attend.
+    if (image && !carte && !aLImage.includes(id)) return 'Visible avec l’illustration';
     if (image && !h) return village ? 'Image' : 'Visible';
     if (image) return carte ? 'Image et carte' : 'Image, et carte une fois le quartier dévoilé';
     return carte ? 'Carte seulement' : 'Caché';

@@ -8,7 +8,7 @@ import { ennemisDeCarte, ouvrirPreparation } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { revenirAuVillage } from '../../src/services/exploration';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
-import { allerEtape, creerPartie, ecranPour, illustrationPour, quartierDevoile, retourVillage, revelerQuartier, revelerScene } from '../../src/services/partie';
+import { allerEtape, creerPartie, ecranEtape, ecranPour, illustrationPour, quartierDevoile, retourVillage, revelerQuartier, revelerScene } from '../../src/services/partie';
 
 const av = Aventure.parse(demo);
 const forge = av.boutiques![0];
@@ -67,7 +67,8 @@ describe('boutique', () => {
 });
 
 describe('village', () => {
-  const arrivee = () => allerEtape(av, neuve(), 'h-pont');
+  // Le MJ montre la carte, qui reste ensuite à l'écran.
+  const arrivee = (): Partie => { const p = allerEtape(av, neuve(), 'h-pont'); return { ...p, ecran: ecranEtape(av, p, 'h-pont') }; };
   it('ne montre que le quartier d’arrivée, puis ceux que le MJ dévoile', () => {
     const p = arrivee();
     expect(vueJoueurs(av, p).carte?.zones.map((z) => z.nom)).toEqual(['Le pont']);
@@ -78,7 +79,10 @@ describe('village', () => {
   });
   it('ramène au village depuis un lieu ou depuis l’affrontement', () => {
     expect(['h-forge', 'h-bagarre', 's2'].map((id) => retourVillage(av, id))).toEqual(['h-forge', 'h-pont', undefined]);
-    expect(allerEtape(av, arrivee(), 'h-bagarre').ecran).toEqual({ mode: 'carte', scene: 'h-bagarre' });
+    const p = allerEtape(av, arrivee(), 'h-bagarre');
+    expect(p.ecran).toEqual({ mode: 'carte', scene: 'h-pont' });
+    // Sans image à elle, l'étape propose sa carte.
+    expect(ecranEtape(av, p, 'h-bagarre')).toEqual({ mode: 'carte', scene: 'h-bagarre' });
   });
   it('ne reprend jamais l’image d’un lieu du chapitre précédent, même en préparant le combat', () => {
     const illustre = { ...av, scenes: av.scenes.map((s) => (s.id === 's2' ? { ...s, illustration: 'images/grotte.jpg' } : s)) };
@@ -86,13 +90,15 @@ describe('village', () => {
     expect(illustrationPour(illustre, p, 'h-bagarre')).toBe('intro');
     expect(ouvrirPreparation(illustre, p, 'h-bagarre').ecran).toEqual({ mode: 'carte', scene: 'h-bagarre' });
   });
-  it('montre l’image d’un lieu dévoilé, rien d’un lieu caché, puis la carte au retour', () => {
+  it('entrer dans un lieu laisse la carte ; le bouton montre son image, puis la carte revient au retour', () => {
     const illustre = { ...av, scenes: av.scenes.map((s) => (s.id === 'h-forge' ? { ...s, illustration: 'images/forge.jpg' } : s)) };
     const p = arrivee();
     const cachee = allerEtape(illustre, p, 'h-forge');
     expect(cachee.ecran.mode).toBe('carte');
     expect(JSON.stringify(vueJoueurs(illustre, cachee))).not.toContain('forge');
-    const entree = allerEtape(illustre, revelerScene(p, 'h-forge', true), 'h-forge');
+    const dedans = allerEtape(illustre, revelerScene(p, 'h-forge', true), 'h-forge');
+    expect(dedans.ecran).toEqual({ mode: 'carte', scene: 'h-forge' });
+    const entree = { ...dedans, ecran: ecranEtape(illustre, dedans, 'h-forge') };
     expect(vueJoueurs(illustre, entree)).toMatchObject({ mode: 'illustration', image: 'images/forge.jpg' });
     expect(revenirAuVillage(illustre, entree, 'h-forge').ecran).toEqual({ mode: 'carte', scene: 'h-forge' });
     expect(revenirAuVillage(illustre, { ...entree, ecran: { mode: 'noir' } }, 'h-forge').ecran.mode).toBe('noir');

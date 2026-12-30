@@ -10,7 +10,7 @@ import { changerSituationPnj, changerStatutPnj, choisirSituationPnj, creerPartie
 import { basculerPortrait, deplacerHabitant, habitantsDe, montrerPresent, montrerSurCarte, portraitsVus, presentsDe, ramenerHabitant } from '../../src/services/habitants';
 import { ouvrirPreparation, preparerCombat } from '../../src/services/combat';
 import { explorationDe, ouvrirPlateau } from '../../src/services/exploration';
-import { revelerScene } from '../../src/services/partie';
+import { ecranEtape, revelerScene } from '../../src/services/partie';
 
 const base = Aventure.parse(demo);
 const meunier = 'pnj-meunier', forgeronne = 'pnj-forgeronne';
@@ -65,11 +65,12 @@ describe('PNJ montrés aux joueurs', () => {
     expect(vue.pnj).toEqual([{ image: 'pnj-forgeronne.webp' }, { image: 'pnj-meunier.webp' }]);
     for (const secret of ['forgeronne"', 'Le meunier', 'Fléau', 'Neutre', 'captif', 'carac']) expect(JSON.stringify(vue)).not.toContain(secret);
   });
-  it('quitte la carte pour l’illustration, et tout autre écran ou lieu retire les PNJ', () => {
+  it('quitte la carte pour l’illustration, et tout autre écran les retire', () => {
     const p = basculerPortrait(av, { ...neuve(), ecran: { mode: 'carte' } }, meunier);
     expect([p.ecran.mode, portraitsVus(av, p).some((x) => x.id === meunier)]).toEqual(['illustration', true]);
     expect(ecranPour(av, p, 'carte').pnj).toBeUndefined();
-    expect(passerEnCours(av, p, 'h-forge').ecran.pnj).toBeUndefined();
+    expect(passerEnCours(av, p, 'h-forge').ecran.pnj).toEqual([meunier]);
+    expect(ecranEtape(av, p, 'h-forge').pnj).toBeUndefined();
   });
   it('survit à la sauvegarde', async () => {
     const p = changerSituationPnj(basculerPortrait(av, neuve(), meunier), meunier, 'mort');

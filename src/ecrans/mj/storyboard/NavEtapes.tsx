@@ -1,5 +1,5 @@
-// Dans l'en-tête : étape précédente ou suivante, à partir de celle en cours, puis retour au storyboard. Changer d'étape applique son illustration
-// sur l'écran des joueurs et, si de la musique joue et que l'étape en prévoit une, change de morceau.
+// Dans l'en-tête : étape précédente ou suivante, à partir de celle en cours, puis retour au storyboard. L'écran des joueurs ne change pas.
+// Si de la musique joue et que l'étape en prévoit une, change de morceau.
 import { useMagasin } from '../../../etat/magasin';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';

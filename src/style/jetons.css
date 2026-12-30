@@ -150,13 +150,10 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .fiche-mini .n, .fiche-mini .t { font-size: 24px; line-height: 30px; color: var(--or); }
 
 /* Petite pastille de caractéristique (créatures d'une scène) */
-.pastille-stat { display: inline-flex; align-items: baseline; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--surface); border: 1px solid var(--bordure); font-weight: 700; font-size: 14px; }
-.pastille-stat .lab { font-size: 10px; letter-spacing: 0.5px; }
 
 /* Colonne de droite du storyboard */
 .segment-plein .segment { display: flex; width: 100%; }
 .segment-plein .segment button { flex: 1; padding: 0 6px; }
-.liste-musique { flex: 1; min-width: 0; min-height: 34px; padding: 6px 10px; font-size: 13px; background: var(--fond); border-color: var(--bordure); }
 .btn.compact { white-space: nowrap; padding: 0 8px; font-size: 12px; min-height: 30px; }
 
 /* Accueil : parties en cours et packs d'aventure */
@@ -401,12 +398,18 @@ button.entete-etape:hover { background: var(--creux); }
 .colonne-legende:first-child { border-top: 0; border-bottom: 1px solid var(--bordure); }
 .colonne-legende > span { display: flex; align-items: center; gap: 8px; }
 
-.principal > .ligne.fin > .segment { flex-shrink: 0; }
+/* En-tête d'une étape : la musique et les statuts passent sous le titre quand la place manque */
+.haut-etape { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+.haut-etape-titre { flex: 1 1 380px; min-width: 0; display: flex; align-items: center; gap: 12px; }
+.haut-etape-titre > div:last-child { min-width: 0; }
+.haut-etape-commandes { flex: none; margin-left: auto; display: grid; grid-template-columns: auto auto; align-items: center; gap: 8px 12px; }
+.haut-etape-commandes .lecteur { padding: 0; }
+.haut-etape-commandes > .btn { grid-column: 2; }
+.haut-etape-commandes > .btn.montree { opacity: 1; color: var(--soin); border-color: var(--soin); }
 .cote .btn.compact { padding: 0 6px; }
 @media (max-width: 1440px) {
   .colonne-etapes ~ .principal { padding: 20px; }
   .colonne-etapes ~ .principal h1.t { font-size: 24px; line-height: 30px; }
-  .colonne-etapes ~ .principal > .ligne.fin > .segment button { padding: 0 9px; }
 }
 
 /* Arbre à plier et déplier */

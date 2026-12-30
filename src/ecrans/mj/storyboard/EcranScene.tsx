@@ -1,4 +1,4 @@
-// Écran MJ d'une scène ou d'une salle : encadrés, notes, créatures, dialogues, événements, trésor, carte.
+// Écran MJ d'une scène ou d'une salle : encadrés, PNJ, notes, dialogues, événements, trésor.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
@@ -6,26 +6,17 @@ import { TexteModifiable } from '../../../composants/TexteModifiable';
 import {
   ajouterObjet, annulerEvenement, changerStatutScene, repereVisible, realiserEvenement,
 } from '../../../services/partie';
-import { bilanDe, creaturesDe } from '../../../services/combat';
-import { OuvrirPlateau, resumeBilan } from '../combat/communs';
+import { OuvrirPlateau } from '../combat/communs';
 import { presentsDe } from '../../../services/habitants';
 import { Paroles, PnjPresents } from './PnjDuLieu';
-import { Portrait } from '../bestiaire/EcranBestiaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { AfficherBoutique, PanneauBoutique } from './PanneauBoutique';
-import { Miniature } from './Miniature';
-import { StatutsEtape } from './StatutsEtape';
-
-import { CommandesLecteur } from '../musique/Lecteur';
-import { choisir } from '../../../services/ambiances';
-import { jouerMusique, useMusiques } from '../../../etat/musiques';
-import type { TypeMusique } from '../../../modele/partie';
+import { EnteteEtape } from './EnteteEtape';
 
 
 export function EcranScene() {
   const [onglet, setOnglet] = useState<{ scene: string; id: string }>();
-  const { aventure, partie, maj, aller, ambiances, changerAmbiances } = useMagasin();
-  const musiques = useMusiques((s) => s.musiques);
+  const { aventure, partie, maj } = useMagasin();
   const textes = useMagasin((s) => s.textes);
   const ecrireTexte = useMagasin((s) => s.ecrireTexte);
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
@@ -40,29 +31,12 @@ export function EcranScene() {
   const presents = presentsDe(aventure, partie, scene.id);
   const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
   const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
-  const creatures = creaturesDe(aventure, partie, scene.id);
-  const resteAVaincre = creatures.some((c) => c.tues < c.nombre);
-  const totalPx = creatures.reduce((s, c) => s + c.nombre * (aventure.monstres.find((m) => m.id === c.monstre)?.px ?? 0), 0);
-  const nbPj = Math.max(1, partie.seances[partie.seances.length - 1].presents.length || partie.personnages.length);
-
-  // Pendant l'arrivée de renforts, le combat a repris : son bilan attend la fin.
-  const enCombat = partie.combat?.scene === scene.id && !partie.combat.termine;
-  const bilan = enCombat ? undefined : bilanDe(partie, scene.id);
-  const choixMusique = ambiances[scene.id] ?? {};
-  const associer = (t: TypeMusique, id: string) =>
-    changerAmbiances((a) => choisir(a, [scene.id], t, id));
 
   return (
     <>
       <main className="principal">
-        <div className="ligne fin" style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
-          <Miniature sceneId={scene.id} />
-          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-            <div className="lab">{scene.groupe ?? chapitre?.titre}</div>
-            <h1 className="t">{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} - </span>}{scene.titre}</h1>
-          </div>
-          <StatutsEtape sceneId={scene.id} />
-        </div>
+        <EnteteEtape sceneId={scene.id} surtitre={scene.groupe ?? chapitre?.titre}
+          titre={<>{scene.numero !== undefined && <span style={{ color: 'var(--or)' }}>{scene.numero} - </span>}{scene.titre}</>} />
 
         {onglets.length > 1 && <div className="onglets">
           {onglets.map(([id, titre]) => <button key={id} className="puce" aria-pressed={id === choisi} onClick={() => setOnglet({ scene: scene.id, id })}>{titre}</button>)}
@@ -109,52 +83,6 @@ export function EcranScene() {
       <aside className="cote">
         <ApercuJoueurs />
         <OuvrirPlateau scene={scene.id} or />
-        <section className="carte" style={{ padding: '14px 16px' }}>
-          <div className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}><h2 className="t" style={{ flex: 1, fontSize: 20 }}>Musique</h2><CommandesLecteur /></div>
-          {musiques.length === 0
-            ? <span className="doux petit">Ajoute d’abord des morceaux dans l’écran Musiques et illustrations (menu de gauche).</span>
-            : (['ambiance', 'combat'] as TypeMusique[]).map((t) => (
-              <div key={t} className="ligne" style={{ gap: 8, flexWrap: 'nowrap' }}>
-                <span className="lab" style={{ width: 70 }}>{t === 'ambiance' ? 'Ambiance' : 'Combat'}</span>
-                <select className="champ liste-musique" value={choixMusique[t] ?? ''} onChange={(e) => associer(t, e.target.value)} aria-label={`Musique ${t}`}>
-                  <option value="">Aucune</option>
-                  {musiques.filter((m) => m.type === t || m.id === choixMusique[t]).map((m) => <option key={m.id} value={m.id}>{m.titre}</option>)}
-                </select>
-                <button className="btn petit" disabled={!choixMusique[t]} onClick={() => jouerMusique(choixMusique[t])} aria-label={`Jouer la musique ${t}`}>▶</button>
-              </div>
-            ))}
-          {scene.creatures.length > 0 && musiques.length > 0 && <span className="petit doux">La musique de combat se lance avec le bouton « Musique » de l’écran Combat.</span>}
-        </section>
-        {(scene.creatures.length > 0 || creatures.length > 0 || bilan) && (
-          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <h2 className="t">Créatures</h2>
-            {bilan && <div className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilan)}</span></div>}
-            {creatures.length === 0 && !bilan && <span className="petit doux">Parties se battre dans une autre zone.</span>}
-            {creatures.map((c, i) => {
-              const m = aventure.monstres.find((x) => x.id === c.monstre);
-              return (
-                <button key={i} className="tuile" style={{ border: 0, textAlign: 'left', display: 'flex', flexDirection: 'column', gap: 6 }} onClick={() => aller('bestiaire', { monstre: c.monstre })} title="Ouvrir la fiche du bestiaire">
-                  <span className="ligne" style={{ flexWrap: 'nowrap', gap: 10 }}>
-                    {m && <Portrait packId={aventure.id} m={m} />}
-                    <span style={{ flex: 1 }}><span className="n" style={{ fontSize: 22, color: 'var(--or)' }}>{c.nombre} × </span><strong>{m?.nom ?? c.monstre}</strong>
-                      {c.tues > 0 && <span className="petit doux" style={{ display: 'block' }}>{c.tues === c.nombre ? (c.nombre > 1 ? 'Tous tués' : 'Tué') : `${c.tues} tué${c.tues > 1 ? 's' : ''}, ${c.nombre - c.tues} en vie`}</span>}</span>
-                  </span>
-                  {m && (
-                    <span className="ligne" style={{ gap: 6 }}>
-                      <span className="pastille-stat"><span className="lab">CA</span> {m.ca}</span>
-                      <span className="pastille-stat"><span className="lab">PV</span> {m.pv}</span>
-                      <span className="pastille-stat" title={chapitre?.px === 'jalons' ? 'À titre indicatif : ce chapitre donne les PX par étapes' : undefined}><span className="lab">PX</span> {m.px}{chapitre?.px === 'jalons' ? '*' : ''}</span>
-                    </span>
-                  )}
-                  {c.note && <span className="petit doux">{c.note}</span>}
-                </button>
-              );
-            })}
-            {totalPx > 0 && resteAVaincre && (chapitre?.px === 'jalons'
-              ? <span className="petit doux">* À titre indicatif : ce chapitre donne les PX aux étapes de l’histoire, pas par monstre.</span>
-              : <span className="petit doux">Total si tous vaincus : {totalPx} PX, soit {Math.floor(totalPx / nbPj)} par personnage.</span>)}
-          </section>
-        )}
         {evenements.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2 className="t">Événements clefs</h2>

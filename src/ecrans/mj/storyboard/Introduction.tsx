@@ -5,8 +5,7 @@ import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { ajouterObjet } from '../../../services/partie';
 import { ApercuJoueurs } from './ApercuJoueurs';
-import { Miniature } from './Miniature';
-import { StatutsEtape } from './StatutsEtape';
+import { EnteteEtape } from './EnteteEtape';
 
 export function Introduction() {
   const { aventure, partie, maj, textes, ecrireTexte } = useMagasin();
@@ -18,11 +17,7 @@ export function Introduction() {
   return (
     <>
       <main className="principal">
-        <div className="ligne fin" style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
-          <Miniature sceneId="intro" />
-          <div style={{ flex: '1 1 240px', minWidth: 0 }}><div className="lab">Avant la première scène</div><h1 className="t">Introduction de l’aventure</h1></div>
-          <StatutsEtape sceneId="intro" />
-        </div>
+        <EnteteEtape sceneId="intro" surtitre="Avant la première scène" titre="Introduction de l’aventure" />
         <div className="onglets" role="tablist">
           {sections.map((x, i) => (
             <button key={x.id} role="tab" className="puce" aria-selected={i === onglet} aria-pressed={i === onglet} onClick={() => setOnglet(i)}>{x.titre}</button>
