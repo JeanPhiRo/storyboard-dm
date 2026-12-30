@@ -44,10 +44,12 @@ export function revenirAuVillage(av: Aventure, p: Partie, quartier: string): Par
   return enCombat || p.ecran.mode === 'noir' || p.ecran.mode === 'region' ? r : { ...r, ecran: { mode: 'carte', scene: r.sceneCourante } };
 }
 
-/** Bouton « Ouvrir le plateau » d'une étape. Des ennemis debout y attendent : la préparation du combat s'ouvre aussitôt. Sinon, ou si un combat se joue déjà, le plateau.
+/** Bouton « Ouvrir le plateau » d'une étape. Des ennemis debout y attendent : la préparation du combat s'ouvre aussitôt. Sinon, le plateau.
+ * Un combat se joue déjà, à cette étape ou à une autre : on y retourne, rien ne bouge.
  * Rien ne change chez les joueurs : ni leur écran, ni ce qui est dévoilé. */
 export function entrerEtape(av: Aventure, p: Partie, scene: string): Partie {
   const c = p.combat;
+  if (c && !c.preparation && !c.termine) return p;
   // Préparation d'une autre étape où rien n'a été saisi : elle ne bloque pas la suite de l'exploration.
   const vierge = c?.preparation && !c.reprise && !c.renforts && !c.surprise && c.scene !== scene && c.combattants.every((x) => x.camp !== 'pj' || x.init === 0);
   const r = ouvrirPlateau(av, vierge ? annulerPreparation(av, p) : p, scene);

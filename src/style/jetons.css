@@ -337,6 +337,8 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .barre-icones { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; background: var(--surface); border-right: 1px solid var(--bordure); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .barre-icone { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: var(--r-12); background: none; color: var(--encre-douce); }
 .barre-icone:hover { background: var(--creux); color: var(--encre); }
+/* Volume vertical, le plus fort en haut : la barre est trop étroite pour un curseur couché. */
+.volume-debout { flex: none; writing-mode: vertical-lr; direction: rtl; width: 20px; height: 84px; margin: 2px 0 6px; accent-color: var(--or); cursor: pointer; }
 .barre-icone.combat-musique { color: var(--encre); }
 .barre-icone.combat-musique.joue, .barre-icone[aria-current='page'] { background: var(--creux); color: var(--or); }
 .en-combat .principal.combat { top: 0; height: 100vh; padding: 8px 12px 10px; max-width: none; }

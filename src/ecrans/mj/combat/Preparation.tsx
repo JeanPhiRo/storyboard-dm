@@ -4,7 +4,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { armeDe, attaquesDe, changerArme, commencerCombat, fixerCa, fixerPvDepart, majCombattant, reporterDansFiche } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
 import { JetSurprise } from './JetSurprise';
-import { BoutonOeil, chiffres, COULEUR, FenetreAjout, majCombat, OuvrirPlateau, Plateau } from './communs';
+import { BoutonOeil, chiffres, COULEUR, FenetreAjout, majCombat, OuvrirPlateau, Plateau, RetourStoryboard } from './communs';
 
 function Nombre({ c, libelle, valeur, changer, premier, vide }: { c: Combattant; libelle: string; valeur: number; changer: (n: number) => void; premier?: boolean; vide?: boolean }) {
   return (
@@ -15,7 +15,7 @@ function Nombre({ c, libelle, valeur, changer, premier, vide }: { c: Combattant;
 }
 
 export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: string; annuler: () => void }) {
-  const { aventure, partie, maj, aller } = useMagasin();
+  const { aventure, partie, maj } = useMagasin();
   const [ajout, setAjout] = useState(false);
   if (!aventure || !partie) return null;
   const pjs = combat.combattants.filter((c) => c.camp === 'pj');
@@ -27,8 +27,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
       <form className="combat-prepa" onSubmit={(e) => { e.preventDefault(); majCombat(commencerCombat); }}>
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">{combat.renforts ? 'Des renforts arrivent' : 'Préparer le combat'}</h1></div>
-          <button type="button" className="btn" title="La préparation est gardée : reviens par le menu Combat"
-            onClick={() => { maj((_, p) => ({ ...p, sceneCourante: combat.scene })); aller('storyboard'); }}>Retour au storyboard</button>
+          <RetourStoryboard scene={combat.scene} titre="La préparation est gardée : reviens par le menu Combat" />
           <OuvrirPlateau scene={combat.scene} />
           {!combat.reprise && <button type="button" className="btn" title="Abandonner cette préparation : ce qui est saisi est perdu" onClick={annuler}>Annuler</button>}
           <button type="submit" className="btn or grand">{combat.reprise ? 'Reprendre le combat' : 'Commencer le combat'}</button>

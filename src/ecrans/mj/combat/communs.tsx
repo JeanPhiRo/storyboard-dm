@@ -96,8 +96,14 @@ export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
   );
 }
 
-/** Mène à l'écran du plateau : dévoiler ou recacher des zones, sans rien changer au combat ni à l'écran des joueurs. */
-/** `etape` : depuis le storyboard, où des ennemis présents mènent droit à la préparation du combat. */
+/** Ramène à l'étape du combat. Rien n'est perdu : le combat ou sa préparation reste comme il est. */
+export function RetourStoryboard({ scene, titre }: { scene: string; titre: string }) {
+  const { maj, aller } = useMagasin();
+  return <button type="button" className="btn" title={titre} onClick={() => { maj((_, p) => ({ ...p, sceneCourante: scene })); aller('storyboard'); }}>Retour au storyboard</button>;
+}
+
+/** Mène à l'écran du plateau : dévoiler ou recacher des zones, sans rien changer au combat ni à l'écran des joueurs.
+ * `etape` : depuis le storyboard, un combat en cours s'ouvre directement, et des ennemis présents mènent droit à la préparation. */
 export function OuvrirPlateau({ scene, or, etape }: { scene: string; or?: boolean; etape?: boolean }) {
   const { aventure, maj, aller } = useMagasin();
   if (!aventure || !memeCarte(aventure, scene, scene)) return null;
@@ -105,7 +111,7 @@ export function OuvrirPlateau({ scene, or, etape }: { scene: string; or?: boolea
     onClick={() => {
       maj((av, p) => (etape ? entrerEtape : ouvrirPlateau)(av, p, scene));
       const c = useMagasin.getState().partie?.combat;
-      aller(etape && c?.preparation && c.scene === scene ? 'combat' : 'plateau');
+      aller(etape && c && (c.preparation ? c.scene === scene : !c.termine) ? 'combat' : 'plateau');
     }}>Ouvrir le plateau</button>;
 }
 

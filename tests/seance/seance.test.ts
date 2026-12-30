@@ -131,6 +131,12 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => tour.innerText()).toContain('au tour de Aria');
   await page.getByRole('button', { name: 'Tour suivant' }).click();
   await expect.poll(() => tour.innerText()).toContain('au tour de Ra');
+  // Le volume se règle depuis le combat ; un détour par le storyboard revient au même tour
+  await page.getByLabel('Volume', { exact: true }).fill('0.3');
+  await page.getByRole('button', { name: 'Retour au storyboard' }).click();
+  expect(await page.getByLabel('Volume', { exact: true }).inputValue()).toBe('0.3');
+  await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
+  await expect.poll(() => tour.innerText()).toContain('au tour de Ra');
   for (const rat of ['Ra', 'Rb', 'Rc']) {
     await page.getByTitle(`Voir la fiche de ${rat}`, { exact: true }).click();
     await page.getByLabel(`Points de vie à retirer ou à rendre à ${rat}`).fill('7');

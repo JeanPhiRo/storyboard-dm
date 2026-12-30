@@ -1,4 +1,4 @@
-// Barre d'icônes du combat : démarre ou arrête la musique de combat de la scène. Sans musique prévue, propose d'en choisir une.
+// Barre d'icônes du combat : démarre ou arrête la musique de combat de la scène, et règle le volume (le même que dans le storyboard). Sans musique prévue, propose d'en choisir une.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { jouerMusique, useLecteur, useMusiques } from '../../../etat/musiques';
@@ -23,6 +23,8 @@ export function BoutonMusique({ sceneId }: { sceneId: string }) {
           <circle cx="13" cy="13" r="11.5" />{joue ? <rect x="9" y="9" width="8" height="8" rx="1" fill="currentColor" stroke="none" /> : <path d="M10.5 8v10l8-5z" fill="currentColor" stroke="none" />}
         </svg>
       </button>
+      <input type="range" className="volume-debout" min={0} max={1} step={0.05} value={lecteur.volume} aria-label="Volume" title={`Volume : ${Math.round(lecteur.volume * 100)} %`}
+        onChange={(e) => audio.volume(Number(e.target.value))} />
       {choix && <ChoixMusique sceneId={sceneId} fermer={() => setChoix(false)} />}
     </>
   );

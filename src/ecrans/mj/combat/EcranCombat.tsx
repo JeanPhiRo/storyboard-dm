@@ -7,7 +7,7 @@ import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
-import { ChoixCible, majCombat, OuvrirPlateau, Plateau, resumeBilan } from './communs';
+import { ChoixCible, majCombat, OuvrirPlateau, Plateau, resumeBilan, RetourStoryboard } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
 import { JetAttaque } from './JetAttaque';
@@ -113,6 +113,7 @@ export function EcranCombat() {
       <main className="principal combat">
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
+          <RetourStoryboard scene={combat.scene} titre="Revenir à l’étape de ce combat" />
           <OuvrirPlateau scene={combat.scene} />
           <button className="btn" title="Ceux de ce combat. Les pions des joueurs et les ennemis des autres zones restent sur la carte" onClick={() => maj(retirerEnnemis)}>Retirer les ennemis</button>
           <button className="btn" title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, combat.scene))}>Renforts</button>
@@ -150,6 +151,7 @@ export function EcranCombat() {
         {/* Avant le texte : cliqué à chaque tour, il ne doit pas bouger avec la longueur du nom. */}
         <button className="btn or grand" title="Touche ²" aria-keyshortcuts="²" onClick={() => majCombat(tourSuivant)}>Tour suivant</button>
         <div><div className="lab">{lieu}</div><h1 className="t">Round <span className="n">{combat.round}</span> · au tour de {actif ? libelle(actif) : '—'}</h1></div>
+        <RetourStoryboard scene={combat.scene} titre="Le combat reste au même round et au même tour : reviens par le menu Combat ou par « Ouvrir le plateau »" />
         <OuvrirPlateau scene={combat.scene} />
         <button className="btn" title="Ajouter un combattant, revoir initiatives, PV, CA et armes, sans perdre le tour en cours" onClick={() => majCombat(rouvrirPreparation)}>Préparer le combat</button>
         <button className="btn" onClick={() => setFenetre('fin')}>Terminer le combat</button>
