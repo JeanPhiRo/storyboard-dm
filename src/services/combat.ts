@@ -221,13 +221,19 @@ export function majCombattant(c: Combat, id: string, maj: Partial<Combattant>): 
 
 export function modifierPv(c: Combat, id: string, delta: number): Combat {
   const x = c.combattants.find((k) => k.id === id);
-  if (!x || (x.compte && x.pv === 0)) return c;
+  if (!x || (x.compte && x.pv === 0 && !x.assomme)) return c;
   const pv = Math.max(0, Math.min(x.pvMax, x.pv + delta));
   // Un personnage déjà à 0 PV qui prend des dégâts rate un jet contre la mort. Dès qu'il a des PV, ses jets sont oubliés.
   const jets = jetsDe(x);
   const jetsMort = pv > 0 || x.pv > 0 ? undefined
     : delta < 0 && x.camp === 'pj' ? { reussites: jets.reussites >= 3 ? 0 : jets.reussites, echecs: Math.min(3, jets.echecs + 1) } : x.jetsMort;
-  return majCombattant(c, id, { pv, jetsMort });
+  return majCombattant(c, id, { pv, jetsMort, ...(pv > 0 || delta < 0 ? { assomme: undefined } : {}) });
+}
+
+/** Ennemi à 0 PV : tué (d'office) ou assommé, au choix de celui qui l'a frappé au corps à corps. */
+export function assommer(c: Combat, id: string, oui: boolean): Combat {
+  const x = c.combattants.find((k) => k.id === id);
+  return x?.camp === 'monstre' && x.pv === 0 ? majCombattant(c, id, { assomme: oui || undefined }) : c;
 }
 
 export const jetsDe = (x: Combattant): JetsMort => x.jetsMort ?? { reussites: 0, echecs: 0 };
@@ -245,6 +251,13 @@ export function sortDe(x: Combattant): 'Mourant' | 'Stabilisé' | 'Mort' | undef
   if (x.camp !== 'pj' || x.pv > 0) return undefined;
   const { reussites, echecs } = jetsDe(x);
   return echecs >= 3 ? 'Mort' : reussites >= 3 ? 'Stabilisé' : 'Mourant';
+}
+
+/** États à écrire sous un pion. Un mort n'en a pas besoin : son pion est barré. « Invisible » (sort, potion) ne s'écrit pas sous un pion caché, pour ne pas confondre les deux. */
+export function etatsDuPion(x: Combattant): string[] {
+  if (x.camp !== 'pj' && x.pv === 0) return x.assomme ? ['Assommé'] : [];
+  const sort = sortDe(x);
+  return sort === 'Mort' ? [] : [...(sort ? [sort] : []), ...(x.surpris ? ['Surpris'] : []), ...x.etats.filter((e) => e !== 'Invisible' || !x.cache)];
 }
 
 /** Un personnage à 0 PV garde son tour, pour son jet contre la mort, tant qu'il n'est pas mort. */
@@ -321,7 +334,7 @@ export function fixerPvDepart(av: Aventure, p: Partie, c: Combat, id: string, pv
   if (!x) return c;
   const habituel = x.camp === 'pj' ? p.personnages.find((k) => k.id === x.ref)?.pvMax
     : Math.max(profilDe(av, x)?.pv ?? 0, av.pnj.find((k) => k.id === x.ref)?.pv ?? 0);
-  return majCombattant(c, id, { pv, pvMax: Math.max(habituel ?? 0, pv, 1), ...(pv > 0 ? { jetsMort: undefined } : {}) });
+  return majCombattant(c, id, { pv, pvMax: Math.max(habituel ?? 0, pv, 1), ...(pv > 0 ? { jetsMort: undefined, assomme: undefined } : {}) });
 }
 
 /** Reporte dans la fiche du personnage les PV et la CA de ce combat : ils deviennent ses valeurs par défaut. */
@@ -538,7 +551,7 @@ export function propositionPx(av: Aventure, p: Partie) {
   const c = p.combat;
   const scene = av.scenes.find((s) => s.id === c?.scene);
   const monstres = (c?.combattants ?? []).filter((x) => x.camp === 'monstre' && !x.compte)
-    .map((x) => ({ id: x.id, nom: libelle(x), px: profilDe(av, x)?.px ?? 0, vaincu: x.pv === 0 }));
+    .map((x) => ({ id: x.id, nom: libelle(x), px: profilDe(av, x)?.px ?? 0, vaincu: x.pv === 0, assomme: !!x.assomme }));
   return {
     monstres,
     nbPj: Math.max(1, (c?.combattants ?? []).filter((x) => x.camp === 'pj').length),
@@ -567,7 +580,7 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   const avant = bilanDe(p, c.scene);
   const compter = !avant || avant.tues !== undefined;
   const bilan: BilanCombat = {
-    ...(compter ? { tues: vaincus(c).length, monstres: c.combattants.filter((x) => x.camp === 'monstre').length } : {}),
+    ...(compter ? { tues: vaincus(c).filter((x) => !x.assomme).length, assommes: vaincus(c).filter((x) => x.assomme).length, monstres: c.combattants.filter((x) => x.camp === 'monstre').length } : {}),
     px: (avant?.px ?? 0) + (parPj > 0 ? groupe : 0), parPj: (avant?.parPj ?? 0) + parPj,
   };
   r = { ...r, bilans: { ...r.bilans, [c.scene]: bilan } };
@@ -600,7 +613,7 @@ export function chasseDe(av: Aventure, p: Partie, monstre: string): Chasse[] {
     const groupes = scene.creatures.filter((c) => c.monstre === monstre);
     const note = groupes.map((c) => c.note).filter(Boolean).join(', ') || undefined;
     const memes = combattantsDe(av, p, scene.id).filter((x) => x.camp === 'monstre' && profilDe(av, x)?.id === monstre);
-    return memes.length ? [{ scene, prevus: memes.length, tues: memes.filter((x) => x.pv === 0).length, note, ...(pionsPerdus(p, scene.id) ? { perdu: true } : {}) }] : [];
+    return memes.length ? [{ scene, prevus: memes.length, tues: memes.filter((x) => x.pv === 0 && !x.assomme).length, note, ...(pionsPerdus(p, scene.id) ? { perdu: true } : {}) }] : [];
   });
 }
 
@@ -616,7 +629,7 @@ export function pionsDuGroupe(c: Combat): Record<string, { x: number; y: number 
 
 /** Un code numéroté est connu des joueurs ; un code provisoire ou le nom d'un PNJ reconnu n'est pas à retenir. */
 const etatDe = (c: Combattant): EtatEnnemi => ({
-  x: c.x, y: c.y, pv: c.pv, pvMax: c.pvMax, ca: c.ca, caCorrigee: c.caCorrigee, arme: c.arme, etats: c.etats, compte: c.compte,
+  x: c.x, y: c.y, pv: c.pv, pvMax: c.pvMax, ca: c.ca, caCorrigee: c.caCorrigee, arme: c.arme, etats: c.etats, compte: c.compte, assomme: c.assomme,
   code: /^[A-Z]\d+$/.test(c.court) ? c.court : undefined,
 });
 

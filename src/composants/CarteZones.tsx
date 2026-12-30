@@ -24,7 +24,7 @@ function Rond({ url, cadrage, R, terne }: { url: string; cadrage?: Cadrage; R: n
   );
 }
 
-export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean;
+export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; /** À 0 PV, mais vivant. */ assomme?: boolean; /** Écrits sous le pion. */ etats?: string[]; cache?: boolean; actif?: boolean; choisi?: boolean;
   /** Ennemi que le tireur sélectionné peut viser sans désavantage. */
   visable?: boolean;
   /** Ennemi de la carte qui ne participe pas au combat en cours. */
@@ -101,6 +101,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
     const f = de && vers && flecheVers(de, vers, r, (vers.actif || vers.choisi || vers.visable ? 8 : 3) * trait, liens.some(([c, d]) => c === b && d === a), pions.filter((p) => p !== de && p !== vers));
     return f ? [{ ...f, id: `${a}-${b}`, couleur: COULEUR[de.camp] }] : [];
   });
+  const etiquettes = placerEtats(pions, r, trait);
   const visibles = zones.filter((z) => z.etat !== 'cachee');
   const clipId = `clip-${label.replace(/\W/g, '')}`;
 
@@ -232,22 +233,46 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         );
       })}
       {pions.map((p) => (
-        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.attente ? 0.75 : p.cache ? 0.8 : p.ko ? 0.55 : 1}
+        <g key={p.id} transform={`translate(${p.x} ${p.y})`} opacity={p.attente ? 0.75 : p.cache ? 0.8 : p.ko && !p.assomme ? 0.55 : 1}
           style={{ cursor: deplacer ? 'grab' : undefined }}
           onPointerDown={(e) => { if (e.button !== 0) return; if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = p.id; setCadreGele(cadre); } depart.current = { id: p.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
           {p.actif && <circle r={r + 5 * trait} fill="none" stroke="#D4B26A" strokeWidth={3 * trait} />}
           {p.choisi && !p.actif && <circle r={r + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={1.8 * trait} />}
           {p.visable && <circle r={r + 4.5 * trait} fill="none" stroke={TIR} strokeWidth={3 * trait} />}
-          <circle r={r} fill="#1E2029" stroke={p.attente ? '#A7A2B5' : COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
+          <circle r={r} fill="#1E2029" stroke={p.attente ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
           {p.url ? <g className="pion-visage"><Rond url={p.url} cadrage={p.cadrage} R={r} terne={p.cache} /><circle r={r} fill="none" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} pointerEvents="none" /></g>
-            : <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>}
-          {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
+            : <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill={p.assomme ? '#A8A49A' : '#EEEAE0'} pointerEvents="none">{p.court}</text>}
+          {p.ko && !p.assomme && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
+        </g>
+      ))}
+      {etiquettes.map(({ id, x, y, largeur, corps, ligne, lignes }) => (
+        <g key={`etat-${id}`} className="etat-pion" transform={`translate(${x} ${y})`} pointerEvents="none">
+          <rect x={-largeur / 2} y={0} width={largeur} height={lignes.length * ligne} rx={corps * 0.35} fill="#15161C" fillOpacity="0.88" />
+          {lignes.map((l, i) => <text key={l} y={(i + 0.5) * ligne} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill={l.endsWith('Assommé') ? '#A99BFF' : '#F0B35A'}>{l}</text>)}
         </g>
       ))}
       {fleches.map(({ id, pointe, couleur }) => <polygon key={id} className="fleche-cible" points={pointe.join(' ')} fill={couleur} stroke="#15161C" strokeWidth={1.2 * trait} strokeLinejoin="round" pointerEvents="none" />)}
     </svg>
     </>
   );
+}
+
+/** États écrits sous chaque pion, un par ligne. Place prise par un autre pion ou d'autres états : juste plus bas, sinon au-dessus,
+ * et le code du pion est alors rappelé pour qu'on ne les attribue pas au voisin. */
+function placerEtats(pions: PionDessin[], r: number, trait: number) {
+  const corps = r * 0.7, ligne = corps * 1.22;
+  const pris = pions.map((p) => ({ x0: p.x - r * 0.75, x1: p.x + r * 0.75, y0: p.y - r * 0.6, y1: p.y + r * 0.6 }));
+  return pions.filter((p) => p.etats?.length).sort((a, b) => a.y - b.y || a.x - b.x).map((p) => {
+    const boite = (lignes: string[]) => ({ lignes, h: lignes.length * ligne, largeur: Math.max(...lignes.map((l) => l.length)) * corps * 0.58 + corps * 0.6 });
+    const simple = boite(p.etats!), rappel = boite([`${p.court} : ${p.etats![0]}`, ...p.etats!.slice(1)]);
+    const dessous = p.y + r + (p.actif || p.choisi || p.visable ? 7 : 1.5) * trait, dessus = p.y - r - (p.actif || p.choisi || p.visable ? 7 : 1.5) * trait - simple.h;
+    // Plus bas que le pion du dessous, ses états sembleraient être ceux de ce voisin.
+    const voisin = pions.some((k) => Math.abs(k.x - p.x) < r * 1.5 && k.y > p.y && k.y - p.y < r * 3.5);
+    const places = [{ ...simple, y: dessous }, ...(voisin ? [] : [{ ...rappel, y: dessous + ligne }]), { ...rappel, y: dessus }, { ...rappel, y: dessus - ligne }];
+    const e = places.find(({ y, h, largeur }) => !pris.some((k) => k.x0 < p.x + largeur / 2 && k.x1 > p.x - largeur / 2 && k.y0 < y + h && k.y1 > y)) ?? places[0];
+    pris.push({ x0: p.x - e.largeur / 2, x1: p.x + e.largeur / 2, y0: e.y, y1: e.y + e.h });
+    return { ...e, id: p.id, x: p.x, corps, ligne };
+  });
 }
 
 /** Un nom long se coupe à l'espace le plus proche du milieu. */

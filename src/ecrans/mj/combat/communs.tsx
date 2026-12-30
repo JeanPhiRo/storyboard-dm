@@ -7,7 +7,7 @@ import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
-import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, enAttente, lettreDe, libelle, majCombattant, profilDe } from '../../../services/combat';
+import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, enAttente, etatsDuPion, lettreDe, libelle, majCombattant, profilDe } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
 import { faireVenir, poserEnnemi, retirerDeLaCarte } from '../../../services/ennemis';
 import { deplacerPion, entrerEtape, ouvrirPlateau } from '../../../services/exploration';
@@ -25,8 +25,8 @@ export function majCombat(f: (c: Combat) => Combat) {
 }
 
 /** « 3 monstres tués · 150 PX remportés » */
-export function resumeBilan({ tues, px }: BilanCombat): string {
-  return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, `${px} PX remportés`].filter(Boolean).join(' · ');
+export function resumeBilan({ tues, assommes, px }: BilanCombat): string {
+  return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, assommes ? `${assommes} assommé${assommes > 1 ? 's' : ''}` : '', `${px} PX remportés`].filter(Boolean).join(' · ');
 }
 
 export const chiffres = (s: string) => s.replace(/\D/g, '').slice(0, 3);
@@ -215,7 +215,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
       <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
       <CarteZones carte={carte} label="Plateau de combat" grille={!carte.village} reperes={carte.village ? undefined : { taille: [large, haut] }} surZone={ouvrirZone} imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: carte.village && s.id === combat.scene ? 'courante' as const : 'revelee' as const, ...(carte.village && { nom: s.titre, etiquette: s.etiquette }), numero: s.numero, voilee: !!aventure && !!partie && !quartierDevoile(aventure, partie, s.id) }))} numeros={!!exploration && !carte.village}
-        pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, cache: true, attente: enJeu, choisi: c.id === autre, ...visage(c) })), ...enScene.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id), ...visage(c) }))]}
+        pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, etats: etatsDuPion(c), cache: true, attente: enJeu, choisi: c.id === autre, ...visage(c) })), ...enScene.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id), ...visage(c) }))]}
         visages={habitants.map((h) => ({ id: h.pnj.id, x: h.x, y: h.y, url: visages[visageDe(aventure, h.pnj).image ?? ''], initiales: h.pnj.nom[0], cadrage: visageDe(aventure, h.pnj).cadrage, nom: carte.village ? h.pnj.nom.split(' ')[h.pnj.nom.startsWith('Sœur') ? 1 : 0] : undefined, cache: !h.montre || h.dansLOmbre, choisi: h.pnj.id === habitantChoisi,
           couleur: { allie: '#6FCF97', hostile: '#F2867E', rencontre: '#D4B26A' }[partie?.pnj[h.pnj.id]?.statut as 'allie'] ?? '#A7A2B5' }))}
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}

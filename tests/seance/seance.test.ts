@@ -142,9 +142,12 @@ it('mène une séance du pack à la restauration', async () => {
     await page.getByLabel(`Points de vie à retirer ou à rendre à ${rat}`).fill('7');
     await page.getByRole('button', { name: 'Dégâts' }).first().click();
   }
+  // Le dernier est assommé : à part des tués, mêmes PX, et son état s'écrit sous son pion
+  await page.getByRole('button', { name: 'Assommé', exact: true }).click();
+  await expect.poll(() => page.locator('.etat-pion').allTextContents().then((l) => l.join())).toContain('Assommé');
   await page.getByRole('button', { name: 'Terminer le combat' }).click();
   await page.getByRole('button', { name: 'Terminer et donner 75 PX' }).click();
-  await expect.poll(() => page.getByLabel('Bilan du combat').innerText()).toMatch(/3\s*sur 3/);
+  await expect.poll(() => page.getByLabel('Bilan du combat').innerText()).toMatch(/2\s*sur 3[^]*Assommés\s*1/i);
 
   // Un événement clef termine la quête et donne 50 PX à chacun
   await menu(page, 'Quêtes et groupe');

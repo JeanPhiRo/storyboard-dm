@@ -2,7 +2,7 @@
 // Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { apparenceDe, armeDe, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
+import { apparenceDe, armeDe, assommer, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat } from './communs';
@@ -86,6 +86,17 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
       {pj?.objectif && <div className="petit texte-libre"><span className="lab">Objectifs secondaires</span><br />{pj.objectif}</div>}
       {pj?.notes && <div className="petit texte-libre"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
       </div>}
+      {ennemi && c.pv === 0 && (
+        <div className="sort-ennemi" role="group" aria-label={`Sort de ${c.nom}`}>
+          <span className="lab">À 0 PV</span>
+          <span className="segment">
+            <button type="button" aria-pressed={!c.assomme} onClick={() => majCombat((k) => assommer(k, c.id, false))}>Tué</button>
+            <button type="button" className="assomme" aria-pressed={!!c.assomme} title="Possible seulement si le coup est porté au corps à corps" onClick={() => majCombat((k) => assommer(k, c.id, true))}>Assommé</button>
+          </span>
+          {c.assomme ? <button type="button" className="btn soin" title="Il reprend le combat à 1 PV" onClick={() => majCombat((k) => modifierPv(k, c.id, 1))}>Réveiller (1 PV)</button>
+            : <span className="petit doux">au corps à corps seulement</span>}
+        </div>
+      )}
       {sortDe(c) && <JetsContreLaMort c={c} />}
       <form className="combat-actions" onSubmit={(e) => { e.preventDefault(); if (n > 0) appliquer(-n); }}>
         <input className="champ" autoFocus={saisir} inputMode="numeric" aria-label={`Points de vie à retirer ou à rendre à ${c.nom}`} value={montant} onFocus={(e) => e.target.select()} onChange={(e) => setMontant(chiffres(e.target.value))} />

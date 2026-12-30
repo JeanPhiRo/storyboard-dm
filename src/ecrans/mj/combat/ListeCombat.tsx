@@ -12,7 +12,8 @@ export function ListeCombat({ combat, large, choisi, voir }: { combat: Combat; l
   useEffect(() => { rangActif.current?.scrollIntoView({ block: 'nearest' }); }, [actif?.id]);
   const cible = combat.combattants.find((x) => x.id === choisi)?.cible;
   const vaincu = (c: { camp: string; pv: number }) => c.pv === 0 && c.camp !== 'pj';
-  const vaincus = combat.combattants.filter(vaincu);
+  const vaincus = combat.combattants.filter((c) => vaincu(c) && !c.assomme);
+  const assommes = combat.combattants.filter((c) => vaincu(c) && c.assomme);
   return (
     <section className={`combat-liste ${large ? 'large' : ''}`} aria-label={fini ? 'Combattants du combat terminé' : 'Ordre d’initiative'}>
       <div className="combat-rang entete-liste">
@@ -43,8 +44,13 @@ export function ListeCombat({ combat, large, choisi, voir }: { combat: Combat; l
           </div>
         );
       })}
+      {assommes.length > 0 && (
+        <div className="combat-vaincus assommes"><span className="lab">Assommés</span>
+          {assommes.map((c) => <button key={c.id} className="pastille" title={fini ? 'Le montrer sur la carte' : 'Voir sa fiche, pour le réveiller'} onClick={() => voir(c.id)}>{c.nom}</button>)}
+        </div>
+      )}
       {vaincus.length > 0 && (
-        <div className="combat-vaincus"><span className="lab">Vaincus</span>
+        <div className="combat-vaincus"><span className="lab">Tués</span>
           {vaincus.map((c) => <button key={c.id} className="pastille doux" title={fini ? 'Le montrer sur la carte' : 'Voir sa fiche (un soin le remet dans le combat)'} onClick={() => voir(c.id)}>{c.nom}</button>)}
         </div>
       )}

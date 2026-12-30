@@ -9,9 +9,9 @@ import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
 import { estCompagnon, habitantsVus, portraitsVus, visageDuPion } from './habitants';
 import { dansLeNoir, enPreparation } from './ennemis';
-import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
+import { apparenceDe, armeDe, decorsDe, equipementDe, etatsDuPion } from './combat';
 
-export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'mort';
+export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'assomme' | 'mort';
 
 /** Ennemi révélé, tel que les joueurs le voient : jamais ses points de vie. `nom` : seulement un PNJ que les joueurs ont reconnu. */
 export interface EnnemiVu { id: string; code: string; nom?: string; image?: string; arme?: string; equipement: string[]; etats: string[]; statut: StatutVu }
@@ -22,6 +22,9 @@ export function statutVu({ pv, pvMax }: Pick<Combattant, 'pv' | 'pvMax'>): Statu
   const perdu = 1 - pv / pvMax;
   return perdu >= 0.75 ? 'chancelant' : perdu >= 0.25 ? 'blesse' : 'indemne';
 }
+
+/** Debout d'abord, puis les assommés, puis les morts. */
+const rang = (s: StatutVu) => (s === 'mort' ? 2 : s === 'assomme' ? 1 : 0);
 
 export interface VueJoueurs {
   packId: string;
@@ -45,7 +48,7 @@ export interface VueJoueurs {
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
   /** PNJ que le MJ montre : habitants du village, compagnons du groupe. */
   habitants?: ReturnType<typeof habitantsVus>;
-  pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; visage?: ReturnType<typeof visageDuPion> }[];
+  pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; assomme?: boolean; etats?: string[]; visage?: ReturnType<typeof visageDuPion> }[];
   /** Hors combat, ou combat terminé alors que le groupe est passé à une autre étape : la carte montre tout ce qui est dévoilé. */
   explore?: boolean;
   /** Rangés par code, les morts à la fin : l'ordre d'initiative n'est pas dévoilé. */
@@ -103,11 +106,11 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       const combatIci = surCarte(p.combat?.scene);
       // Une créature dans une zone encore cachée n'est jamais envoyée, même si le MJ l'a rendue visible.
       const masque = (c: Combattant) => c.cache || dansLeNoir(av, p, p.combat?.scene ?? sceneId, c);
-      const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, ...(c.camp === 'pnj' && { visage: visageDuPion(av, c) }) });
+      const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), ...(c.camp === 'pnj' && { visage: visageDuPion(av, c) }) });
       if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation(p.combat) : !!p.positions?.[carte.id])) {
-        // Exploration, ou combat qui se prépare : le groupe seul.
+        // Exploration, ou combat qui se prépare : le groupe seul, sans dire qui sera surpris.
         const { combattants } = combatIci && p.combat ? p.combat : explorationDe(av, p, (surCarte(sceneId) ? sceneId : av.scenes.find((s) => s.carte === carte.id)?.id) ?? '');
-        vue.pions = combattants.filter((c) => c.camp === 'pj' || (enPreparation(p.combat) && estCompagnon(p, c) && !c.cache)).map((c) => ({ ...pion(c), ko: false }));
+        vue.pions = combattants.filter((c) => c.camp === 'pj' || (enPreparation(p.combat) && estCompagnon(p, c) && !c.cache)).map((c) => ({ ...pion(c), ko: false, etats: c.etats }));
         vue.explore = true;
       }
       if (p.combat && !enPreparation(p.combat) && combatIci) {
@@ -117,9 +120,9 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !masque(c))
           .map((c) => {
             const m = apparenceDe(av, c), arme = armeDe(av, c)?.nom;
-            return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.imageJoueurs ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: statutVu(c) };
+            return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.imageJoueurs ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: c.pv === 0 && c.assomme ? 'assomme' as const : statutVu(c) };
           })
-          .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));
+          .sort((a, b) => rang(a.statut) - rang(b.statut) || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }
       // Hors du village, un compagnon n'apparaît qu'avec le groupe.
       if (scene && surCarte(scene.id) && (carte.village || vue.pions.some((x) => x.camp === 'pj'))) vue.habitants = habitantsVus(av, p, scene.id);

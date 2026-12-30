@@ -53,6 +53,8 @@ export interface Entree {
 export interface JetsMort { reussites: number; echecs: number }
 
 export interface Combattant {
+  /** Ennemi à 0 PV que l'on a choisi d'assommer : inconscient, stable. */
+  assomme?: boolean;
   id: string;
   /** Ce que montrent la liste et la carte : le nom d'un personnage ou d'un PNJ déjà rencontré, sinon un code (G1). */
   nom: string;
@@ -104,13 +106,13 @@ export interface Combat {
 }
 
 /** Ce qu'il reste d'un combat terminé. `tues` et `monstres` manquent pour les combats d'avant cette version. */
-export interface BilanCombat { tues?: number; monstres?: number; px: number; parPj: number;
+export interface BilanCombat { tues?: number; assommes?: number; monstres?: number; px: number; parPj: number;
   /** Les pions tels que laissés, pour faire arriver des renforts plus tard. */
   plateau?: Combat;
 }
 
 /** Ce qu'un ennemi garde hors d'un combat : ce qui a changé depuis le pack, là où il est maintenant. */
-export interface EtatEnnemi extends Partial<Pick<Combattant, 'x' | 'y' | 'pv' | 'pvMax' | 'ca' | 'caCorrigee' | 'arme' | 'etats' | 'compte'>> {
+export interface EtatEnnemi extends Partial<Pick<Combattant, 'x' | 'y' | 'pv' | 'pvMax' | 'ca' | 'caCorrigee' | 'arme' | 'etats' | 'compte' | 'assomme'>> {
   /** Code que les joueurs lui connaissent (G1). */
   code?: string;
   /** Scène de son dernier combat, qui n'est pas toujours celle où le pack le place. */

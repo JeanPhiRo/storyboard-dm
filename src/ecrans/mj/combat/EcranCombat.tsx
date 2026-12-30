@@ -124,6 +124,7 @@ export function EcranCombat() {
             {bilan && (
               <section className="combat-bilan" aria-label="Bilan du combat">
                 {bilan.tues !== undefined && <div><div className="lab">Monstres tués</div><span className="n">{bilan.tues}</span> <span className="petit doux">sur {bilan.monstres}</span></div>}
+                {!!bilan.assommes && <div><div className="lab">Assommés</div><span className="n" style={{ color: 'var(--arcane)' }}>{bilan.assommes}</span></div>}
                 <div><div className="lab">PX remportés</div><span className="n">{bilan.px}</span> <span className="petit doux">soit {bilan.parPj} par personnage</span></div>
               </section>
             )}

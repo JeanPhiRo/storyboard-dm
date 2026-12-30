@@ -19,7 +19,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
   const [ajout, setAjout] = useState(false);
   if (!aventure || !partie) return null;
   const pjs = combat.combattants.filter((c) => c.camp === 'pj');
-  // Tués avant l'arrivée des renforts : rien à préparer pour eux.
+  // Tués ou assommés avant l'arrivée des renforts : rien à préparer pour eux.
   const morts = combat.combattants.filter((c) => c.compte && c.pv === 0);
   const liste = [...pjs, ...combat.combattants.filter((c) => c.camp !== 'pj' && !morts.includes(c))];
   return (
@@ -64,7 +64,8 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
                 </div>
               );
             })}
-            {morts.length > 0 && <div className="combat-vaincus"><span className="lab">Déjà morts</span>{morts.map((c) => <span key={c.id} className="pastille doux">{c.nom}</span>)}</div>}
+            {morts.some((c) => c.assomme) && <div className="combat-vaincus assommes"><span className="lab">Assommés</span>{morts.filter((c) => c.assomme).map((c) => <span key={c.id} className="pastille">{c.nom}</span>)}</div>}
+            {morts.some((c) => !c.assomme) && <div className="combat-vaincus"><span className="lab">Déjà morts</span>{morts.filter((c) => !c.assomme).map((c) => <span key={c.id} className="pastille doux">{c.nom}</span>)}</div>}
             <button type="button" className="prepa-ajout" onClick={() => setAjout(true)}>+ Ajouter un combattant</button>
           </section>
           <Plateau combat={combat} />

@@ -827,3 +827,16 @@ details.suivi-groupe > summary { cursor: pointer; }
 .present-vu.cache { color: var(--arcane); }
 .paroles { display: flex; flex-direction: column; gap: 8px; }
 .paroles h3.t { margin: 0; font-size: 17px; line-height: 24px; color: var(--or); }
+
+/* Ennemi à 0 PV : tué ou assommé. */
+.sort-ennemi { display: flex; align-items: center; gap: 10px; min-height: 34px; white-space: nowrap; }
+.sort-ennemi .segment button { min-height: 32px; padding: 0 14px; }
+.sort-ennemi .segment button[aria-pressed='true'] { background: var(--danger); color: var(--sur-or); }
+.sort-ennemi .segment .assomme[aria-pressed='true'] { background: var(--arcane); }
+.sort-ennemi .btn { min-height: 32px; height: 32px; padding: 0 10px; }
+.combat-vaincus.assommes .lab { color: var(--arcane); }
+.combat-vaincus.assommes .pastille { text-decoration: none; color: var(--arcane); }
+.ennemis-vus .assomme { border-left-color: #A99BFF; }
+.ennemis-vus .assomme img { opacity: 0.6; }
+.ennemis-vus .assomme .ennemi-statut { padding: 1px 10px; border-radius: 999px; background: #A99BFF; color: #15161C; }
+.combat-colonne .combat-bilan { grid-auto-columns: auto; justify-content: space-between; } .combat-bilan > div { white-space: nowrap; }

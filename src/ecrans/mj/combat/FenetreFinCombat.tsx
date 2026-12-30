@@ -26,7 +26,7 @@ export function FenetreFinCombat({ fermer, valider }: { fermer: () => void; vali
         {prop.monstres.map((m) => (
           <label key={m.id} className="coche">
             <input type="checkbox" checked={coches.has(m.id)} onChange={() => basculer(m.id)} />
-            <span>{m.nom} <span className="doux">· {m.px} PX{m.vaincu ? '' : ' · encore debout (fuite, reddition ?)'}</span></span>
+            <span>{m.nom} <span className="doux">· {m.px} PX{m.assomme ? ' · assommé' : m.vaincu ? '' : ' · encore debout (fuite, reddition ?)'}</span></span>
           </label>
         ))}
       </div>
@@ -41,7 +41,7 @@ export function FenetreFinCombat({ fermer, valider }: { fermer: () => void; vali
         <input className="champ" style={{ width: 80 }} inputMode="numeric" value={force ?? String(calcule)} aria-label="PX par personnage" onChange={(e) => setForce(e.target.value.replace(/\D/g, ''))} />
       </div>
       {prop.jalons && <p className="petit doux" style={{ margin: 0 }}>Ce chapitre donne les PX aux étapes de l’histoire : aucun PX proposé pour les monstres.</p>}
-      <p className="petit doux" style={{ margin: 0 }}>Les monstres tués le restent. Tu pourras seulement faire arriver des renforts.</p>
+      <p className="petit doux" style={{ margin: 0 }}>Les monstres tués le restent, les assommés restent sur place. Tu pourras seulement faire arriver des renforts.</p>
     </Fenetre>
   );
 }
