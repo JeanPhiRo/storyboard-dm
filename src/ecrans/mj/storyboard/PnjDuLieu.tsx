@@ -18,7 +18,8 @@ export function PnjPresents({ aventure, partie, scene, presents }: Props) {
   /** Ce que les joueurs voient de lui. */
   const vu = (id: string) => {
     const image = !!partie.pnj[id]?.visible, h = surCarte.find((x) => x.pnj.id === id), carte = !!h?.montre && !h.dansLOmbre;
-    if (image) return !village || carte ? (village ? 'Image et carte' : 'Visible') : 'Image, et carte une fois le quartier dévoilé';
+    if (image && !h) return village ? 'Image' : 'Visible';
+    if (image) return carte ? 'Image et carte' : 'Image, et carte une fois le quartier dévoilé';
     return carte ? 'Carte seulement' : 'Caché';
   };
   return (

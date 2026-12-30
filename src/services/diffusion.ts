@@ -7,7 +7,7 @@ import { estRevelee, repereVisible, quartierDevoile } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
-import { habitantsVus, portraitsVus } from './habitants';
+import { estCompagnon, habitantsVus, portraitsVus, visageDuPion } from './habitants';
 import { dansLeNoir, enPreparation } from './ennemis';
 import { apparenceDe, armeDe, decorsDe, equipementDe } from './combat';
 
@@ -43,9 +43,9 @@ export interface VueJoueurs {
     decor: Carte['decor'];
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
-  /** Village : PNJ que le MJ montre. */
+  /** PNJ que le MJ montre : habitants du village, compagnons du groupe. */
   habitants?: ReturnType<typeof habitantsVus>;
-  pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean }[];
+  pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; visage?: ReturnType<typeof visageDuPion> }[];
   /** Hors combat, ou combat terminé alors que le groupe est passé à une autre étape : la carte montre tout ce qui est dévoilé. */
   explore?: boolean;
   /** Rangés par code, les morts à la fin : l'ordre d'initiative n'est pas dévoilé. */
@@ -99,21 +99,20 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       if (scene?.carte === carte.id && estRevelee(p, scene.id)) {
         vue.decors = decorsDe(av, p, scene.id).map(({ nom: _nom, ...d }) => d);
       }
-      if (carte.village && scene) vue.habitants = habitantsVus(av, p, scene.id);
       const surCarte = (id: string | undefined) => av.scenes.find((s) => s.id === id)?.carte === carte.id;
       const combatIci = surCarte(p.combat?.scene);
       // Une créature dans une zone encore cachée n'est jamais envoyée, même si le MJ l'a rendue visible.
       const masque = (c: Combattant) => c.cache || dansLeNoir(av, p, p.combat?.scene ?? sceneId, c);
-      const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0 });
+      const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, ...(c.camp === 'pnj' && { visage: visageDuPion(av, c) }) });
       if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation(p.combat) : !!p.positions?.[carte.id])) {
         // Exploration, ou combat qui se prépare : le groupe seul.
         const { combattants } = combatIci && p.combat ? p.combat : explorationDe(av, p, (surCarte(sceneId) ? sceneId : av.scenes.find((s) => s.carte === carte.id)?.id) ?? '');
-        vue.pions = combattants.filter((c) => c.camp === 'pj').map((c) => ({ ...pion(c), ko: false }));
+        vue.pions = combattants.filter((c) => c.camp === 'pj' || (enPreparation(p.combat) && estCompagnon(p, c) && !c.cache)).map((c) => ({ ...pion(c), ko: false }));
         vue.explore = true;
       }
       if (p.combat && !enPreparation(p.combat) && combatIci) {
         // Un personnage caché l'est pour les monstres : ses joueurs, eux, voient toujours son pion.
-        vue.pions = p.combat.combattants.filter((c) => c.camp === 'pj' || !masque(c)).map(pion);
+        vue.pions = p.combat.combattants.filter((c) => c.camp === 'pj' || (!masque(c) && !(p.combat?.termine && estCompagnon(p, c)))).map(pion);
         if (p.combat.termine) { if (aZones || sceneId !== p.combat.scene) vue.explore = true; }
         else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !masque(c))
           .map((c) => {
@@ -122,6 +121,8 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
           })
           .sort((a, b) => Number(a.statut === 'mort') - Number(b.statut === 'mort') || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }
+      // Hors du village, un compagnon n'apparaît qu'avec le groupe.
+      if (scene && surCarte(scene.id) && (carte.village || vue.pions.some((x) => x.camp === 'pj'))) vue.habitants = habitantsVus(av, p, scene.id);
     }
   }
   return vue;

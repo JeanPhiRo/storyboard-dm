@@ -1,5 +1,5 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
-import { deplacerHabitant, visageDe, type Habitant } from '../../../services/habitants';
+import { deplacerHabitant, estCompagnon, habitantsDe, visageDe, visageDuPion, type Habitant } from '../../../services/habitants';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { carteDejaAffichee, ecranPour, estRevelee, memeCarte, quartierDevoile, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
@@ -106,8 +106,8 @@ export function OuvrirPlateau({ scene, or }: { scene: string; or?: boolean }) {
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
  * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. Barre d'espace : pointeur chez les joueurs. */
-export function Plateau({ combat, actif, selection, choisir, exploration, ouvrirZone, habitants = [], habitantChoisi, choisirHabitant }: {
-  /** Village : PNJ à leur place. */
+export function Plateau({ combat, actif, selection, choisir, exploration, ouvrirZone, habitants: donnes, habitantChoisi, choisirHabitant }: {
+  /** PNJ à leur place : ceux du village, sinon les compagnons du groupe. */
   habitants?: Habitant[]; habitantChoisi?: string; choisirHabitant?: (id: string) => void;
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
   /** Écran du plateau : toute la carte, zones numérotées, et où ranger un pion déplacé. */
@@ -117,6 +117,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
 }) {
   const { aventure, partie, maj } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
+  const habitants = donnes ?? (aventure && partie ? habitantsDe(aventure, partie, combat.scene) : []);
   const zones = aventure ? zonesVoisines(aventure, combat.scene) : [];
   const affichee = !!aventure && !!partie && carteDejaAffichee(aventure, partie, combat.scene) && (zones.length > 0 || estRevelee(partie, combat.scene));
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
@@ -125,7 +126,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   const [large, haut] = useTaille(racine, !!carte);
   const [choisi, setChoisi] = useState<string>();
   // Les autres ennemis de la carte : à placer avant le combat, à faire venir pendant.
-  const attente = aventure && partie ? enAttente(aventure, partie, combat.scene) : [];
+  const attente = aventure && partie ? enAttente(aventure, partie, combat.scene).filter((e) => !estCompagnon(partie, e.pion)) : [];
   const [autre, setAutre] = useState<string>();
   const ailleurs = attente.find((e) => e.pion.id === autre);
   const enJeu = !combat.termine;
@@ -133,7 +134,10 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   const venuDe = useRef<string | null>(null);
   const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
   const urls = useImages(aventure?.id, decors.map((d) => d.image));
-  const visages = useImages(aventure?.id, habitants.flatMap((h) => visageDe(aventure!, h.pnj).image ?? []));
+  // Un compagnon hors combat n'a que son visage, à côté du groupe : le pion d'un combat terminé ne le double pas.
+  const enScene = combat.combattants.filter((c) => !(combat.termine && partie && estCompagnon(partie, c)));
+  const visages = useImages(aventure?.id, [...habitants.map((h) => visageDe(aventure!, h.pnj)), ...[...attente.map((e) => e.pion), ...enScene].map((c) => visageDuPion(aventure!, c))].flatMap((v) => v?.image ?? []));
+  const visage = (c: Combattant) => { const v = aventure && visageDuPion(aventure, c); return v ? { url: visages[v.image ?? ''], cadrage: v.cadrage } : {}; };
   // Vue choisie par le MJ ; sans elle, le cadrage automatique suit les pions.
   const [vue, setVue] = useState<VueCarte>();
   const prise = useRef<{ x: number; y: number; vue: VueCarte } | null>(null);
@@ -200,8 +204,8 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
       <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
       <CarteZones carte={carte} label="Plateau de combat" grille={!carte.village} reperes={carte.village ? undefined : { taille: [large, haut] }} surZone={ouvrirZone} imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: carte.village && s.id === combat.scene ? 'courante' as const : 'revelee' as const, ...(carte.village && { nom: s.titre, etiquette: s.etiquette }), numero: s.numero, voilee: !!aventure && !!partie && !quartierDevoile(aventure, partie, s.id) }))} numeros={!!exploration && !carte.village}
-        pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, cache: true, attente: enJeu, choisi: c.id === autre })), ...combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))]}
-        visages={habitants.map((h) => ({ id: h.pnj.id, x: h.x, y: h.y, url: visages[visageDe(aventure, h.pnj).image ?? ''], initiales: h.pnj.nom[0], cadrage: visageDe(aventure, h.pnj).cadrage, nom: h.pnj.nom.split(' ')[h.pnj.nom.startsWith('Sœur') ? 1 : 0], cache: !h.montre || h.dansLOmbre, choisi: h.pnj.id === habitantChoisi,
+        pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, cache: true, attente: enJeu, choisi: c.id === autre, ...visage(c) })), ...enScene.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id), ...visage(c) }))]}
+        visages={habitants.map((h) => ({ id: h.pnj.id, x: h.x, y: h.y, url: visages[visageDe(aventure, h.pnj).image ?? ''], initiales: h.pnj.nom[0], cadrage: visageDe(aventure, h.pnj).cadrage, nom: carte.village ? h.pnj.nom.split(' ')[h.pnj.nom.startsWith('Sœur') ? 1 : 0] : undefined, cache: !h.montre || h.dansLOmbre, choisi: h.pnj.id === habitantChoisi,
           couleur: { allie: '#6FCF97', hostile: '#F2867E', rencontre: '#D4B26A' }[partie?.pnj[h.pnj.id]?.statut as 'allie'] ?? '#A7A2B5' }))}
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}

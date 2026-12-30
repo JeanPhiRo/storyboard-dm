@@ -1,6 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, EtatEnnemi, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
+import { habitantsDe } from './habitants';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, pnjConnu, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé', 'Étourdi', 'Pétrifié', 'Assourdi', 'Invisible'];
@@ -32,7 +33,7 @@ export function dansZone([x, y]: Point, zone: Point[]): boolean {
 }
 
 /** Une position du pack est prise telle quelle, sauf si un personnage s'y trouve déjà ; une position calculée va sur la case libre la plus proche dans la zone. */
-function placeur(zone: Point[] | undefined, pas: number, occupees: Point[] = []) {
+export function placeur(zone: Point[] | undefined, pas: number, occupees: Point[] = []) {
   const cases: Point[] = [];
   // Par distance : la même case, écrite dans le pack ou calculée ici, diffère d'un arrondi.
   const prises: Point[] = [...occupees];
@@ -120,11 +121,13 @@ export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): Ennemi
     const [cx, cy] = centre(scene.zone);
     const placer = placeur(scene.zone, pas);
     const liste: EnnemiCarte[] = [];
+    // Un compagnon du groupe n'a pas à se cacher des joueurs, sauf choix du MJ.
+    const visible = (id: string | undefined) => !!id && p.pnj[id]?.situation === 'avec-le-groupe' && p.pnj[id].visible !== false;
     const ajouter = (rang: string, nouveau: Omit<Combattant, 'id' | 'init' | 'etats' | 'cache' | 'nom' | 'court' | 'x' | 'y'>, lettre: string, voulue: Point, duPack: boolean) => {
       const id = `${scene.id}/${rang}`;
       const { code, combat: _c, retire: _r, ...etat }: EtatEnnemi = p.ennemis?.[id] ?? {};
       const place = placer(voulue, duPack);
-      const pion: Combattant = { id, init: 0, etats: [], cache: true, ...nouveau, ...identite(p, pris, lettre, code, nouveau.nomPropre, nouveau.pnj), ...place, ...etat };
+      const pion: Combattant = { id, init: 0, etats: [], cache: !visible(nouveau.pnj), ...nouveau, ...identite(p, pris, lettre, code, nouveau.nomPropre, nouveau.pnj), ...place, ...etat };
       // Un pion jamais déplacé est dans sa zone d'origine, même si le pack le pose sur le bord.
       const ici = etat.x === undefined ? undefined : zones.find((s) => dansZone([pion.x, pion.y], s.zone as Point[]));
       liste.push({ pion, origine: scene.id, ici: ici?.id ?? scene.id });
@@ -344,7 +347,11 @@ export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Par
   const r = passerEnCours(av, devoilerCarte(av, viderPlateau(av, p), sceneId), sceneId);
   const ecran: Partie['ecran'] = montreSaCarte(av, r, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId }
     : r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran;
-  return { ...r, sceneCourante: sceneId, combat: preparerCombat(av, r, sceneId), ecran };
+  const combat = preparerCombat(av, r, sceneId);
+  // Un compagnon entre au combat là où il est, à côté du groupe, et non là où le pack l'avait placé.
+  const amis = habitantsDe(av, r, sceneId).filter((h) => h.compagnon);
+  const combattants = combat.combattants.map((c) => { const h = amis.find((x) => c.camp === 'pnj' && x.pnj.id === c.pnj); return h ? { ...c, x: h.x, y: h.y } : c; });
+  return { ...r, sceneCourante: sceneId, combat: { ...combat, combattants }, ecran };
 }
 
 /** Fin de la préparation : tri par initiative et premier tour. */

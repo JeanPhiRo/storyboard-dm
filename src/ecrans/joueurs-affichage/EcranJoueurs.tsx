@@ -4,7 +4,7 @@ import { versEcran, type Pointeur } from '../../services/pointeur';
 import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
 import { SceneIllustree } from '../../composants/SceneIllustree';
 import { oublierImages, urlImage, useImages } from '../../etat/images';
-import { CarteZones, visagesJoueurs, cadreJoueurs } from '../../composants/CarteZones';
+import { CarteZones, visagesJoueurs, imagesVisages, pionsJoueurs, cadreJoueurs } from '../../composants/CarteZones';
 import { etendueDes } from '../../services/cases';
 import { PanneauEnnemis } from '../../composants/PanneauEnnemis';
 import { useTaille } from '../../composants/useTaille';
@@ -50,7 +50,7 @@ export function EcranJoueurs() {
   const decors = vue?.decors ?? [];
   const imagesDecors = useImages(packId, decors.map((d) => d.image), lecture);
 
-  const imagesHabitants = useImages(packId, (vue?.habitants ?? []).flatMap((h) => h.image ?? []), lecture);
+  const imagesHabitants = useImages(packId, imagesVisages(vue ?? null), lecture);
   const ennemis = vue?.ennemis ?? [];
   const imagesEnnemis = useImages(packId, ennemis.flatMap((e) => e.image ?? []), lecture);
   // Place du panneau des ennemis, à droite du plateau (même largeur que dans la feuille de style).
@@ -78,7 +78,7 @@ export function EcranJoueurs() {
       {vue?.mode === 'carte' && vue.carte && (
         <>
           <div ref={carte} style={{ position: 'absolute', inset: `${hautCarte}px ${droite}px ${basCarte}px 32px` }}>
-            <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, (innerWidth - 32 - droite) / (innerHeight - hautCarte - basCarte))} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} visages={visagesJoueurs(vue, imagesHabitants)} reperes={vue.pions.length > 0 && !vue.carte.village ? { taille: tailleCarte, grand: true, etendue } : undefined} label="Carte explorée" />
+            <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, (innerWidth - 32 - droite) / (innerHeight - hautCarte - basCarte))} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={pionsJoueurs(vue, imagesHabitants)} visages={visagesJoueurs(vue, imagesHabitants)} reperes={vue.pions.length > 0 && !vue.carte.village ? { taille: tailleCarte, grand: true, etendue } : undefined} label="Carte explorée" />
           </div>
           <div style={{ position: 'absolute', left: 32, top: 24 }}>
             <div className="lab" style={{ color: '#D4B26A' }}>{vue.surtitre}</div>

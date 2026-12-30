@@ -11,18 +11,37 @@ import type { Etendue } from '../services/cases';
 export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat: 'revelee' | 'cachee' | 'courante'; /** Carte du MJ : zone que les joueurs ne voient pas encore. */ voilee?: boolean;
   /** Village : nom écrit sur la carte, à cet endroit. */
   nom?: string; etiquette?: Point; }
+type Cadrage = { x: number; y: number; taille: number };
+
+/** Image ronde, recadrée sur le visage. */
+function Rond({ url, cadrage, R, terne }: { url: string; cadrage?: Cadrage; R: number; terne?: boolean }) {
+  return (
+    <foreignObject x={-R} y={-R} width={2 * R} height={2 * R} opacity={terne ? 0.6 : 1} pointerEvents="none">
+      <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', filter: terne ? 'saturate(0.35)' : undefined }}>
+        <img src={url} alt="" style={cadrage ? { position: 'absolute', left: '50%', top: '50%', maxWidth: 'none', width: `${100 / cadrage.taille}%`, transform: `translate(${-cadrage.x * 100}%, ${-cadrage.y * 100}%)` } : { width: '100%' }} />
+      </div>
+    </foreignObject>
+  );
+}
+
 export interface PionDessin { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; cache?: boolean; actif?: boolean; choisi?: boolean;
   /** Ennemi que le tireur sélectionné peut viser sans désavantage. */
   visable?: boolean;
   /** Ennemi de la carte qui ne participe pas au combat en cours. */
-  attente?: boolean; }
+  attente?: boolean;
+  /** PNJ : son visage remplace son code. */
+  url?: string; cadrage?: Cadrage; }
 
 /** PNJ sur la carte d'un village : son visage dans un rond. */
-export interface VisageDessin { id: string; x: number; y: number; url?: string; initiales?: string; cadrage?: { x: number; y: number; taille: number }; couleur: string; nom?: string; cache?: boolean; choisi?: boolean }
+export interface VisageDessin { id: string; x: number; y: number; url?: string; initiales?: string; cadrage?: Cadrage; couleur: string; nom?: string; cache?: boolean; choisi?: boolean }
 
 /** Visages des PNJ que voient les joueurs : jamais de nom. */
 export const visagesJoueurs = (vue: VueJoueurs, images: Record<string, string>): VisageDessin[] => (vue.habitants ?? []).map((h, i) =>
   ({ id: String(i), x: h.x, y: h.y, url: images[h.image ?? ''], initiales: '?', cadrage: h.cadrage, couleur: h.compagnon ? '#6FCF97' : '#F0B35A' }));
+
+/** Images dont la carte des joueurs a besoin pour les visages. */
+export const imagesVisages = (vue: VueJoueurs | null): string[] => [...(vue?.habitants ?? []), ...(vue?.pions ?? []).map((x) => x.visage)].flatMap((h) => h?.image ?? []);
+export const pionsJoueurs = (vue: VueJoueurs, images: Record<string, string>): PionDessin[] => vue.pions.map(({ visage, ...x }) => ({ ...x, url: images[visage?.image ?? ''], cadrage: visage?.cadrage }));
 
 /** Portée normale du tireur sélectionné. `genee` : un ennemi au contact donne un désavantage à tous ses tirs. */
 export interface PorteeDessin { x: number; y: number; r: number; genee: boolean }
@@ -34,7 +53,7 @@ const TIR = '#6FC3F7';
 const COULEUR: Record<Camp, string> = { pj: '#6FCF97', monstre: '#F2867E', pnj: '#F0B35A' };
 
 interface Props {
-  carte: Pick<Carte, 'largeur' | 'hauteur' | 'taillecase' | 'decor'>;
+  carte: Pick<Carte, 'largeur' | 'hauteur' | 'taillecase' | 'decor' | 'village'>;
   zones: ZoneDessin[];
   imageFond?: string;
   /** Image montrable aux joueurs, limitée aux zones visibles s'il y en a. Sa grille est déjà dessinée. */
@@ -199,16 +218,13 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         </g>
       ))}
       {visages.map((v) => {
-        const R = r * 1.55, corps = R * 0.62;
+        const R = r * (carte.village ? 1.55 : 1.15), corps = R * 0.62;
         return (
           <g key={v.id} className="visage" transform={`translate(${v.x} ${v.y})`} style={{ cursor: deplacer ? 'grab' : undefined }}
             onPointerDown={(e) => { if (e.button !== 0) return; if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = v.id; setCadreGele(cadre); } depart.current = { id: v.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
             {v.choisi && <circle r={R + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={2 * trait} />}
             <circle r={R} fill="#1E2029" />
-            {v.url && <foreignObject x={-R} y={-R} width={2 * R} height={2 * R} opacity={v.cache ? 0.6 : 1} pointerEvents="none">
-              <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', filter: v.cache ? 'saturate(0.35)' : undefined }}>
-                <img src={v.url} alt="" style={v.cadrage ? { position: 'absolute', left: '50%', top: '50%', maxWidth: 'none', width: `${100 / v.cadrage.taille}%`, transform: `translate(${-v.cadrage.x * 100}%, ${-v.cadrage.y * 100}%)` } : { width: '100%' }} />
-              </div></foreignObject>}
+            {v.url && <Rond url={v.url} cadrage={v.cadrage} R={R} terne={v.cache} />}
             {!v.url && <text textAnchor="middle" dominantBaseline="central" fontSize={R * 0.8} fontWeight={600} fill="#EEEAE0" pointerEvents="none">{v.initiales}</text>}
             <circle r={R} fill="transparent" stroke={v.couleur} strokeWidth={3 * trait} strokeDasharray={v.cache ? `${4 * trait} ${3.5 * trait}` : undefined} />
             {v.nom && <text textAnchor="middle" y={R + corps * 1.05} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill="#EEEAE0" stroke="#15161C" strokeWidth={corps / 4} paintOrder="stroke" pointerEvents="none">{v.nom}</text>}
@@ -223,7 +239,8 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           {p.choisi && !p.actif && <circle r={r + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={1.8 * trait} />}
           {p.visable && <circle r={r + 4.5 * trait} fill="none" stroke={TIR} strokeWidth={3 * trait} />}
           <circle r={r} fill="#1E2029" stroke={p.attente ? '#A7A2B5' : COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
-          <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>
+          {p.url ? <g className="pion-visage"><Rond url={p.url} cadrage={p.cadrage} R={r} terne={p.cache} /><circle r={r} fill="none" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} pointerEvents="none" /></g>
+            : <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill="#EEEAE0" pointerEvents="none">{p.court}</text>}
           {p.ko && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>
       ))}

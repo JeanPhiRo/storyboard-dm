@@ -8,6 +8,9 @@ import { exporterPartie, lireSauvegarde } from '../../src/services/import-export
 import { changerSituationPnj, changerStatutPnj, choisirSituationPnj, creerPartie, ecranPour, passerEnCours, pnjConnu, realiserEvenement, reprendreStatutsPnj } from '../../src/services/partie';
 
 import { basculerPortrait, deplacerHabitant, habitantsDe, montrerPresent, montrerSurCarte, portraitsVus, presentsDe, ramenerHabitant } from '../../src/services/habitants';
+import { ouvrirPreparation, preparerCombat } from '../../src/services/combat';
+import { explorationDe, ouvrirPlateau } from '../../src/services/exploration';
+import { revelerScene } from '../../src/services/partie';
 
 const base = Aventure.parse(demo);
 const meunier = 'pnj-meunier', forgeronne = 'pnj-forgeronne';
@@ -136,5 +139,49 @@ describe('PNJ présents dans un lieu et sur la carte du village', () => {
   it('place et choix du MJ survivent à la sauvegarde', async () => {
     const p = deplacerHabitant(montrerPresent(neuve(), forgeronne, true), forgeronne, 'hameau', 50, 100);
     expect((await lireSauvegarde(await exporterPartie(p, []))).partie.pnj[forgeronne]).toMatchObject({ visible: true, place: { carte: 'hameau', x: 50, y: 100 } });
+  });
+});
+
+describe('compagnon sur une carte à cases', () => {
+  const pj = { id: 'a', nom: 'Aria' } as Partie['personnages'][number];
+  const avC = { ...av, pnj: av.pnj.map((x) => (x.id === meunier ? { ...x, pv: 4 } : x)) };
+  const depart = (): Partie => {
+    const n = creerPartie(avC, 'Test', 1);
+    const p = { ...n, personnages: [{ ...pj, pvMax: 10, ca: 12 } as typeof pj], seances: n.seances.map((s) => ({ ...s, presents: ['a'] })) };
+    return ouvrirPlateau(avC, passerEnCours(avC, p, 's1'), 's1');
+  };
+  const chezJoueurs = (p: Partie) => vueJoueurs(avC, { ...revelerScene(p, 's1', true), ecran: { mode: 'carte', scene: 's1' } });
+
+  it('libéré, il est à côté du groupe, sans nom, et se cache d’un geste', () => {
+    expect(habitantsDe(avC, depart(), 's1')).toEqual([]);
+    const p = changerSituationPnj(depart(), meunier, 'avec-le-groupe');
+    const [h] = habitantsDe(avC, p, 's1'), groupe = explorationDe(avC, p, 's1').combattants[0];
+    expect(h).toMatchObject({ compagnon: true, montre: true });
+    expect(Math.hypot(h.x - groupe.x, h.y - groupe.y)).toBeGreaterThan(5);
+    expect(Math.hypot(h.x - groupe.x, h.y - groupe.y)).toBeLessThan(45);
+    expect(chezJoueurs(p).habitants).toEqual([expect.objectContaining({ image: 'pnj-meunier.webp' })]);
+    expect(JSON.stringify(chezJoueurs(p).habitants)).not.toMatch(/meunier"|Le meunier/);
+    expect(chezJoueurs(montrerSurCarte(p, h, false)).habitants).toEqual([]);
+  });
+  it('au combat, son pion porte son visage et n’est pas doublé ; après, il revient au groupe', () => {
+    const p = changerSituationPnj(depart(), meunier, 'avec-le-groupe');
+    const combat = { ...preparerCombat(avC, p, 's2'), termine: false };
+    expect(combat.combattants.find((c) => c.pnj === meunier)).toMatchObject({ camp: 'pnj', cache: false });
+    const enCours = { ...revelerScene(p, 's2', true), combat };
+    expect(habitantsDe(avC, enCours, 's2')).toEqual([]);
+    const vue = vueJoueurs(avC, { ...enCours, ecran: { mode: 'carte', scene: 's2' } });
+    expect(vue.pions.find((x) => x.camp === 'pnj')?.visage?.image).toBe('pnj-meunier.webp');
+    const fini = { ...enCours, combat: { ...combat, preparation: undefined, termine: true } };
+    expect(habitantsDe(avC, fini, 's2')).toHaveLength(1);
+    expect(vueJoueurs(avC, { ...fini, ecran: { mode: 'carte', scene: 's2' } }).pions.filter((x) => x.camp === 'pnj')).toEqual([]);
+  });
+  it('entre au combat à sa place auprès du groupe', () => {
+    const p = changerSituationPnj(depart(), meunier, 'avec-le-groupe');
+    const [h] = habitantsDe(avC, p, 's2');
+    expect(ouvrirPreparation(avC, p, 's2').combat?.combattants.find((c) => c.pnj === meunier)).toMatchObject({ x: h.x, y: h.y });
+  });
+  it('prisonnier, son pion reste caché aux joueurs', () => {
+    const p = changerSituationPnj(depart(), meunier, 'captif');
+    expect(preparerCombat(avC, p, 's2').combattants.find((c) => c.pnj === meunier)?.cache).toBe(true);
   });
 });

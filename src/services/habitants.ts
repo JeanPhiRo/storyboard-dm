@@ -5,7 +5,7 @@
 // sauf un compagnon, qui est sur la carte sans que son portrait accompagne chaque lieu.
 import type { Aventure, Pnj, Point, Scene } from '../modele/pack';
 import type { Partie } from '../modele/partie';
-import { dansZone } from './combat';
+import { dansZone, placeur } from './combat';
 import { explorationDe } from './exploration';
 import { ecranPour, quartierDe, quartierDevoile, zonesVoisines } from './partie';
 
@@ -24,7 +24,7 @@ export interface Habitant {
 /** Captifs, fuyards et morts ne sont pas sur la carte. */
 export function habitantsDe(av: Aventure, p: Partie, sceneId: string): Habitant[] {
   const carte = av.cartes.find((c) => c.village && c.id === av.scenes.find((s) => s.id === sceneId)?.carte);
-  if (!carte) return [];
+  if (!carte) return compagnonsDe(av, p, sceneId);
   const zones = zonesVoisines(av, sceneId);
   const chef = explorationDe(av, p, sceneId).combattants.find((c) => c.camp === 'pj');
   const rang = new Map<string, number>();
@@ -53,6 +53,29 @@ export function habitantsDe(av: Aventure, p: Partie, sceneId: string): Habitant[
   });
 }
 
+/** Hors du village, seuls les compagnons sont sur la carte : à côté du groupe, ou là où le MJ les a posés. Au combat, leur pion les remplace. */
+function compagnonsDe(av: Aventure, p: Partie, sceneId: string): Habitant[] {
+  const scene = av.scenes.find((s) => s.id === sceneId), carte = av.cartes.find((c) => c.id === scene?.carte);
+  if (!carte) return [];
+  const combat = explorationDe(av, p, sceneId);
+  const chef = combat.combattants.find((c) => c.camp === 'pj');
+  if (!chef) return [];
+  const { largeur: l, hauteur: h } = carte;
+  const zone = zonesVoisines(av, sceneId).find((s) => dansZone([chef.x, chef.y], s.zone as Point[]))?.zone ?? [[0, 0], [l, 0], [l, h], [0, h]] as Point[];
+  const pris = combat.combattants.filter((c) => !estCompagnon(p, c)).map((c): Point => [c.x, c.y]);
+  const placer = placeur(zone, carte.taillecase, pris);
+  return av.pnj.flatMap((pnj): Habitant[] => {
+    const e = p.pnj[pnj.id];
+    if (e?.situation !== 'avec-le-groupe' || (!combat.termine && combat.combattants.some((c) => c.pnj === pnj.id))) return [];
+    const place = e.place?.carte === carte.id ? e.place : undefined;
+    const { x, y } = place ?? placer([chef.x, chef.y], false);
+    return [{ pnj, x, y, compagnon: true, montre: e.visible ?? true, dansLOmbre: false, deplace: !!place }];
+  });
+}
+
+/** Pion d'un PNJ qui suit désormais le groupe. */
+export const estCompagnon = (p: Partie, c: { camp: string; pnj?: string }): boolean => c.camp === 'pnj' && p.pnj[c.pnj ?? '']?.situation === 'avec-le-groupe';
+
 const changer = (p: Partie, id: string, champs: Partial<Partie['pnj'][string]>): Partie =>
   ({ ...p, pnj: { ...p.pnj, [id]: { ...(p.pnj[id] ?? { statut: 'inconnu', infos: {}, notes: '' }), ...champs } } });
 
@@ -67,7 +90,13 @@ export function visageDe(av: Aventure, pnj: Pnj): { image?: string; cadrage?: Pn
   return { image: m?.illustration, cadrage: m?.portrait };
 }
 
-/** Ce que les joueurs voient sur la carte du village : des visages, jamais de nom. */
+/** Visage à mettre sur un pion : seulement un PNJ qui n'est pas un ennemi, dont le code sert à la liste des ennemis. */
+export function visageDuPion(av: Aventure, c: { camp: string; pnj?: string }) {
+  const pnj = c.camp === 'pnj' ? av.pnj.find((x) => x.id === c.pnj) : undefined;
+  return pnj && visageDe(av, pnj);
+}
+
+/** Ce que les joueurs voient sur la carte : des visages, jamais de nom. */
 export const habitantsVus = (av: Aventure, p: Partie, sceneId: string) => habitantsDe(av, p, sceneId).filter((h) => h.montre && !h.dansLOmbre)
   .map(({ pnj, x, y, compagnon }) => ({ x, y, compagnon, ...visageDe(av, pnj) }));
 
