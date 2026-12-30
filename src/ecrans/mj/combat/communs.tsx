@@ -9,7 +9,7 @@ import { useImage, useImages } from '../../../etat/images';
 import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, enAttente, lettreDe, libelle, majCombattant, profilDe } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
 import { faireVenir, poserEnnemi, retirerDeLaCarte } from '../../../services/ennemis';
-import { deplacerPion, ouvrirPlateau } from '../../../services/exploration';
+import { deplacerPion, entrerEtape, ouvrirPlateau } from '../../../services/exploration';
 import { usePointeurCarte } from './usePointeurCarte';
 import { graduations } from '../../../services/cases';
 import { cadreDeVue, glisser, vueDuCadre, zoomer, type VueCarte } from '../../../services/vueCarte';
@@ -96,11 +96,16 @@ export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
 }
 
 /** Mène à l'écran du plateau : dévoiler ou recacher des zones, sans rien changer au combat ni à l'écran des joueurs. */
-export function OuvrirPlateau({ scene, or }: { scene: string; or?: boolean }) {
+/** `etape` : depuis le storyboard, où des ennemis présents mènent droit à la préparation du combat. */
+export function OuvrirPlateau({ scene, or, etape }: { scene: string; or?: boolean; etape?: boolean }) {
   const { aventure, maj, aller } = useMagasin();
   if (!aventure || !memeCarte(aventure, scene, scene)) return null;
   return <button type="button" className={`btn ${or ? 'or' : ''}`} title="Voir toute la carte, dévoiler ou recacher ses zones. Rien ne s’affiche chez les joueurs."
-    onClick={() => { maj((av, p) => ouvrirPlateau(av, p, scene)); aller('plateau'); }}>Ouvrir le plateau</button>;
+    onClick={() => {
+      maj((av, p) => (etape ? entrerEtape : ouvrirPlateau)(av, p, scene));
+      const c = useMagasin.getState().partie?.combat;
+      aller(etape && c?.preparation && c.scene === scene ? 'combat' : 'plateau');
+    }}>Ouvrir le plateau</button>;
 }
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { armeDe, attaquesDe, changerArme, commencerCombat, fixerCa, fixerPvDepart, majCombattant, reporterDansFiche } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
+import { JetSurprise } from './JetSurprise';
 import { BoutonOeil, chiffres, COULEUR, FenetreAjout, majCombat, OuvrirPlateau, Plateau } from './communs';
 
 function Nombre({ c, libelle, valeur, changer, premier, vide }: { c: Combattant; libelle: string; valeur: number; changer: (n: number) => void; premier?: boolean; vide?: boolean }) {
@@ -14,7 +15,7 @@ function Nombre({ c, libelle, valeur, changer, premier, vide }: { c: Combattant;
 }
 
 export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: string; annuler: () => void }) {
-  const { aventure, partie, maj } = useMagasin();
+  const { aventure, partie, maj, aller } = useMagasin();
   const [ajout, setAjout] = useState(false);
   if (!aventure || !partie) return null;
   const pjs = combat.combattants.filter((c) => c.camp === 'pj');
@@ -26,8 +27,10 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
       <form className="combat-prepa" onSubmit={(e) => { e.preventDefault(); majCombat(commencerCombat); }}>
         <div className="combat-tete">
           <div><div className="lab">{lieu}</div><h1 className="t">{combat.renforts ? 'Des renforts arrivent' : 'Préparer le combat'}</h1></div>
+          <button type="button" className="btn" title="La préparation est gardée : reviens par le menu Combat"
+            onClick={() => { maj((_, p) => ({ ...p, sceneCourante: combat.scene })); aller('storyboard'); }}>Retour au storyboard</button>
           <OuvrirPlateau scene={combat.scene} />
-          {!combat.reprise && <button type="button" className="btn" onClick={annuler}>Annuler</button>}
+          {!combat.reprise && <button type="button" className="btn" title="Abandonner cette préparation : ce qui est saisi est perdu" onClick={annuler}>Annuler</button>}
           <button type="submit" className="btn or grand">{combat.reprise ? 'Reprendre le combat' : 'Commencer le combat'}</button>
         </div>
         <p className="doux" style={{ margin: 0 }}>{combat.reprise ? 'Corrige ce qu’il faut : le round, le tour en cours et les cibles sont gardés.' : combat.renforts
@@ -36,7 +39,8 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
           : 'Aucun personnage : ajoute-les dans « Joueurs » avant de lancer le combat.'}</p>
         <div className="combat-zone">
           <section className="combat-liste prepa">
-            <div className="combat-rang entete-liste">{['Init.', 'Combattant', 'PV', 'CA', 'Arme', 'Surpris', 'Vu ?'].map((t) => <span key={t} className="lab" title={t === 'Surpris' ? 'Son tour est sauté au premier round' : undefined}>{t}</span>)}</div>
+            {!combat.reprise && <JetSurprise aventure={aventure} partie={partie} combat={combat} />}
+            <div className="combat-rang entete-liste">{['Init.', 'Combattant', 'PV', 'CA', 'Arme', 'Surpris', 'Vu ?'].map((t) => <span key={t} className="lab" title={t === 'Surpris' ? 'Son tour est sauté au premier round. Le nombre est la Perception passive.' : undefined}>{t}</span>)}</div>
             {liste.map((c, i) => {
               const attaques = attaquesDe(aventure, c);
               const pj = c.camp === 'pj' ? partie.personnages.find((x) => x.id === c.ref) : undefined;
@@ -55,7 +59,8 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
                         </select>
                       : <span>{attaques[0] ? <>{attaques[0].nom} <span className="doux">{attaques[0].toucher}</span></> : <span className="doux">–</span>}</span>}
                   <label className="prepa-surpris"><input type="checkbox" aria-label={`${c.nom} est surpris`} disabled={combat.reprise !== undefined && combat.round > 1} checked={!!c.surpris}
-                    onChange={(e) => { const surpris = e.target.checked || undefined; majCombat((k) => majCombattant(k, c.id, { surpris })); }} /></label>
+                    onChange={(e) => { const surpris = e.target.checked || undefined; majCombat((k) => majCombattant(k, c.id, { surpris })); }} />
+                    {pj && <span className="doux" title={`Perception passive : ${pj.perception}`}>{pj.perception}</span>}</label>
                   <BoutonOeil c={c} texte basculer={() => majCombat((k) => majCombattant(k, c.id, { cache: !c.cache }))} />
                 </div>
               );

@@ -16,6 +16,14 @@ export function lancerToucher(toucher: string, ca: number, mode: ModeJet, de: De
   return { des, retenu, bonus, total: d + bonus, critique: d === 20, echec: d === 1, touche: d === 20 || (d !== 1 && d + bonus >= ca) };
 }
 
+export interface JetDiscretion { de: number; bonus: number; total: number }
+
+/** Un seul dé pour tout le groupe d'ennemis. */
+export function lancerDiscretion(bonus: number, de: De = auHasard): JetDiscretion {
+  const d = de(20);
+  return { de: d, bonus, total: d + bonus };
+}
+
 export interface Formule { nombre: number; faces: number; bonus: number }
 
 /** « (2d8+2) perforants » : 2 dés à 8 faces, +2. Rien si l'attaque n'a pas de dés. */

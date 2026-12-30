@@ -314,7 +314,8 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .jets-mort-ligne.echecs button[aria-pressed='true'] { background: var(--danger); }
 .jets-mort .mort { color: var(--danger); }
 .jets-mort .stable { color: var(--soin); }
-.prepa-surpris { display: grid; place-items: center; align-self: stretch; cursor: pointer; }
+.prepa-surpris { display: flex; align-items: center; gap: 6px; padding-left: 4px; align-self: stretch; cursor: pointer; }
+.jet-surprise { border-bottom: 1px solid var(--bordure); }
 .prepa-surpris input { width: 18px; height: 18px; margin: 0; accent-color: var(--or); }
 .combat-actions { position: relative; display: flex; align-items: center; gap: 8px; margin-top: auto; }
 .combat-actions .btn, .combat-actions .champ { min-height: 32px; height: 32px; padding: 0 12px; white-space: nowrap; }
