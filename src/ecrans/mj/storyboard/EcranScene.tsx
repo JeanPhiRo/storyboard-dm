@@ -22,7 +22,7 @@ import type { TypeMusique } from '../../../modele/partie';
 
 
 export function EcranScene() {
-  const [enBoutique, setEnBoutique] = useState<string>();
+  const [onglet, setOnglet] = useState<{ scene: string; id: string }>();
   const { aventure, partie, maj, aller, ambiances, changerAmbiances } = useMagasin();
   const musiques = useMusiques((s) => s.musiques);
   const textes = useMagasin((s) => s.textes);
@@ -31,7 +31,11 @@ export function EcranScene() {
   if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
   const boutique = aventure.boutiques?.find((b) => b.id === scene.boutique);
   // Le choix ne vaut que pour cette étape : la suivante s'ouvre sur son texte.
-  const vitrine = boutique && enBoutique === scene.id;
+  const presentation = scene.presentation ?? [];
+  const choisi = onglet?.scene === scene.id ? onglet.id : presentation[0]?.id ?? 'lieu';
+  const vitrine = boutique && choisi === 'boutique';
+  const fiche = presentation.find((x) => x.id === choisi);
+  const onglets = [...presentation.map((x) => [x.id, x.titre]), ['lieu', presentation.length > 0 ? 'L’histoire' : 'Le lieu'], ...(boutique ? [['boutique', 'Boutique']] : [])];
   const chapitre = aventure.chapitres.find((c) => c.id === scene.chapitre);
   const evenements = scene.evenements.map((id) => aventure.evenements.find((e) => e.id === id)).filter((e) => !!e);
   const creatures = creaturesDe(aventure, partie, scene.id);
@@ -58,12 +62,16 @@ export function EcranScene() {
           <StatutsEtape sceneId={scene.id} />
         </div>
 
-        {boutique && <div className="onglets">
-          <button className="puce" aria-pressed={!vitrine} onClick={() => setEnBoutique(undefined)}>Le lieu</button>
-          <button className="puce" aria-pressed={vitrine} onClick={() => setEnBoutique(scene.id)}>Boutique</button>
+        {onglets.length > 1 && <div className="onglets">
+          {onglets.map(([id, titre]) => <button key={id} className="puce" aria-pressed={id === choisi} onClick={() => setOnglet({ scene: scene.id, id })}>{titre}</button>)}
           {vitrine && <><span className="espace" /><AfficherBoutique boutique={boutique} /></>}
         </div>}
-        {vitrine ? <PanneauBoutique key={boutique.id} boutique={boutique} /> : <>
+        {vitrine ? <PanneauBoutique key={boutique.id} boutique={boutique} /> : fiche ? (
+          <section key={`${scene.id}-${fiche.id}`} className="carte style-lire">
+            <TexteModifiable original={fiche.texte} modifie={textes[`${scene.id}/presentation/${fiche.id}`]} enregistrer={(v) => ecrireTexte(`${scene.id}/presentation/${fiche.id}`, v)}
+              titre={<><div className="lab">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{fiche.titre}</h2></>} />
+          </section>
+        ) : <>
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (
           <div key={r.id} className="tuile petit" style={{ borderLeft: '3px solid var(--or)' }}>
             Repère « {r.libelle} » sur la carte de la région : {repereVisible(partie, r)

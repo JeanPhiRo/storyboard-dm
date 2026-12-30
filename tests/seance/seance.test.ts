@@ -142,6 +142,14 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Suivante' }).click();
   await joueurs.getByText('Le pont').first().waitFor();
   expect(await joueurs.getByText('La forge').count()).toBe(0);
+  // Contexte et chapitre d'abord, réservés au MJ ; la page de l'étape est l'onglet « L'histoire »
+  await page.getByText('Le hameau vit de sa forge.').waitFor();
+  expect(await page.getByText('Un vieux pont de pierre.').count()).toBe(0);
+  await page.getByRole('button', { name: 'Le chapitre', exact: true }).click();
+  await page.getByText('Faire connaissance avec les habitants.').waitFor();
+  await page.getByRole('button', { name: 'L’histoire', exact: true }).click();
+  await page.getByText('Un vieux pont de pierre.').waitFor();
+  expect(await joueurs.getByText('Le hameau vit').count()).toBe(0);
   await page.getByRole('button', { name: 'Village', exact: true }).click();
   await page.getByRole('button', { name: 'Dévoiler La forge' }).click();
   await joueurs.getByText('La forge').first().waitFor();

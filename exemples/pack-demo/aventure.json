@@ -15,7 +15,7 @@
     { "id": "s1", "chapitre": "ch1", "groupe": "La cave", "numero": 1, "titre": "L’escalier", "carte": "cave", "zone": [[0,0],[100,0],[100,120],[0,120]] },
     { "id": "s2", "chapitre": "ch1", "groupe": "La cave", "numero": 2, "titre": "Le nid", "carte": "cave", "zone": [[100,0],[200,0],[200,120],[100,120]],
       "creatures": [{ "monstre": "rat", "nombre": 3 }], "pnj": ["pnj-meunier"], "evenements": ["evt-nid"], "tresors": ["obj-sac"] },
-    { "id": "h-pont", "chapitre": "ch2", "groupe": "Le hameau", "titre": "Le pont", "libre": true, "carte": "hameau", "zone": [[0,0],[150,0],[150,200],[0,200]], "etiquette": [75,60] },
+    { "id": "h-pont", "chapitre": "ch2", "groupe": "Le hameau", "titre": "Le pont", "presentation": [{ "id": "contexte", "titre": "Le contexte", "texte": "Le hameau vit de sa forge." }, { "id": "chapitre", "titre": "Le chapitre", "texte": "Faire connaissance avec les habitants." }], "notes": "Un vieux pont de pierre.", "libre": true, "carte": "hameau", "zone": [[0,0],[150,0],[150,200],[0,200]], "etiquette": [75,60] },
     { "id": "h-forge", "chapitre": "ch2", "groupe": "Le hameau", "titre": "La forge", "libre": true, "carte": "hameau", "zone": [[150,0],[300,0],[300,200],[150,200]], "etiquette": [225,60], "pnj": ["pnj-forgeronne"], "boutique": "b-forge" },
     { "id": "h-bagarre", "chapitre": "ch2", "titre": "La bagarre", "libre": true, "carte": "rue", "creatures": [{ "monstre": "voyou", "nombre": 1 }] }
   ],
