@@ -1,7 +1,7 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, annulerPreparation, armeDe, bilanDe, enAttente, profilDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, retirerEnnemis, viderPlateau } from '../../../services/combat';
+import { adversaires, aReprendre, annulerPreparation, armeDe, bilanDe, enAttente, profilDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -16,6 +16,8 @@ import { Preparation } from './Preparation';
 import { useToucheTour } from './useToucheTour';
 
 const RENFORTS = 'De nouveaux ennemis arrivent : le combat reprend là où il s’est arrêté, les morts restent morts';
+
+const REPRENDRE = 'Les ennemis sont là où ils étaient, avec leurs PV ; les morts restent morts';
 
 function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
   const { aventure, partie, maj } = useMagasin();
@@ -40,8 +42,8 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
             <span className="petit doux" style={{ display: 'block' }}>{types(noms)}</span>
             </div>
             {bilans[s.id]
-              ? <span className="combat-fini"><strong>Combat terminé</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span>
-                  <button className="btn petit" aria-label={`Renforts : ${s.titre}`} title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, s.id))}>Renforts</button></span>
+              ? <span className="combat-fini"><strong>{bilans[s.id]!.debout && noms.length > 0 ? 'Combat interrompu' : 'Combat terminé'}</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span>
+                  <button className="btn petit" aria-label={`${noms.length > 0 ? 'Reprendre le combat' : 'Renforts'} : ${s.titre}`} title={noms.length > 0 ? REPRENDRE : RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, s.id))}>{noms.length > 0 ? 'Reprendre le combat' : 'Renforts'}</button></span>
               : <button className={`btn ${s.id === partie.sceneCourante ? 'or' : 'contour-or'}`} aria-label={`Préparer le combat : ${s.titre}`} onClick={() => preparer(s)}>Préparer le combat</button>}
           </article>
         ))}
@@ -109,15 +111,17 @@ export function EcranCombat() {
   const aCarte = aventure.cartes.some((c) => c.id === scene?.carte);
   if (combat.termine) {
     const bilan = bilanDe(partie, combat.scene);
+    const reprendre = aReprendre(aventure, partie, combat.scene);
+    const fuite = !!bilan?.debout && reprendre;
     return (
       <main className="principal combat">
         <div className="combat-tete">
-          <div><div className="lab">{lieu}</div><h1 className="t">Combat terminé <span className="petit doux">en {combat.round} round{combat.round > 1 ? 's' : ''} · les pions restent en place</span></h1></div>
+          <div><div className="lab">{lieu}</div><h1 className="t">{fuite ? 'Combat interrompu' : 'Combat terminé'} <span className="petit doux">{fuite ? `au round ${combat.round}` : `en ${combat.round} round${combat.round > 1 ? 's' : ''} · les pions restent en place`}</span></h1></div>
           <RetourStoryboard scene={combat.scene} titre="Revenir à l’étape de ce combat" />
           <OuvrirPlateau scene={combat.scene} />
           <button className="btn" title="Ceux de ce combat. Les pions des joueurs et les ennemis des autres zones restent sur la carte" onClick={() => maj(retirerEnnemis)}>Retirer les ennemis</button>
-          <button className="btn" title={RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, combat.scene))}>Renforts</button>
-          <button className="btn or grand" onClick={() => setAutre(true)}>Préparer un autre combat</button>
+          <button className={`btn ${reprendre ? 'or' : ''}`} title={reprendre ? REPRENDRE : RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, combat.scene))}>{reprendre ? 'Reprendre le combat' : 'Renforts'}</button>
+          <button className={`btn ${reprendre ? '' : 'or grand'}`} onClick={() => setAutre(true)}>Préparer un autre combat</button>
         </div>
         <div className="combat-zone">
           <div className={`combat-colonne ${aCarte ? '' : 'sans-carte'}`}>
@@ -125,6 +129,7 @@ export function EcranCombat() {
               <section className="combat-bilan" aria-label="Bilan du combat">
                 {bilan.tues !== undefined && <div><div className="lab">Monstres tués</div><span className="n">{bilan.tues}</span> <span className="petit doux">sur {bilan.monstres}</span></div>}
                 {!!bilan.assommes && <div><div className="lab">Assommés</div><span className="n" style={{ color: 'var(--arcane)' }}>{bilan.assommes}</span></div>}
+                {([['Debout', fuite ? bilan.debout : 0], ['Enfuis', bilan.enfuis?.length], ['Calmés', combat.combattants.filter((c) => c.calme && c.pv > 0).length]] as const).map(([nom, n]) => !!n && <div key={nom}><div className="lab">{nom}</div><span className="n">{n}</span></div>)}
                 <div><div className="lab">PX remportés</div><span className="n">{bilan.px}</span> <span className="petit doux">soit {bilan.parPj} par personnage</span></div>
               </section>
             )}

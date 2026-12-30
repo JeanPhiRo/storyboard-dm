@@ -1,7 +1,7 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { JetDiscretion } from './des';
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
-import type { BilanCombat, Combat, Combattant, EtatEnnemi, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
+import type { BilanCombat, Combat, Combattant, EtatEnnemi, Issue, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { habitantsDe } from './habitants';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, pnjConnu, revelerScene, seanceCourante, zonesVoisines } from './partie';
 
@@ -161,11 +161,21 @@ export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): Ennemi
 /** Combat terminé avant que l'app garde ses pions : on ne sait plus qui y est mort. */
 const pionsPerdus = (p: Partie, sceneId: string) => !!bilanDe(p, sceneId) && !p.bilans?.[sceneId]?.plateau && p.combat?.scene !== sceneId;
 
-/** Ennemis encore à craindre sur cette carte, hors du combat en cours : ni morts, ni vaincus, ni retirés. */
-export function enAttente(av: Aventure, p: Partie, sceneId: string): EnnemiCarte[] {
+/** Un ennemi debout et hostile. Ceux dont les PX sont donnés ne le sont plus, sauf s'ils sont revenus à la charge. */
+export const menace = (x: Combattant) => x.camp !== 'pj' && x.pv > 0 && !x.calme && (!x.compte || !!x.repris);
+
+/** Ennemis encore à craindre sur cette carte, hors du combat en cours : ni morts, ni vaincus, ni calmés, ni retirés. */
+export const enAttente = (av: Aventure, p: Partie, sceneId: string): EnnemiCarte[] => surLaCarte(av, p, sceneId).filter((e) => menace(e.pion));
+
+/** Combat terminé, mais des ennemis hostiles sont encore dans sa zone : le groupe a fui, ou un calmé ne l'est plus. */
+export const aReprendre = (av: Aventure, p: Partie, sceneId: string): boolean =>
+  !!bilanDe(p, sceneId) && enAttente(av, viderPlateau(av, p), sceneId).some((e) => e.ici === sceneId && e.pion.camp === 'monstre');
+
+/** Pions à montrer hors du combat en cours : les ennemis à craindre, et ceux qui sont calmés. */
+export function surLaCarte(av: Aventure, p: Partie, sceneId: string): EnnemiCarte[] {
   const pris = new Set(p.combat?.combattants.map((c) => c.id));
   return ennemisDeCarte(av, p, sceneId).filter(({ pion, origine }) =>
-    pion.pv > 0 && !pion.compte && !pris.has(pion.id) && !p.ennemis?.[pion.id]?.retire && !pionsPerdus(p, origine));
+    (menace(pion) || (pion.calme && pion.pv > 0)) && !pris.has(pion.id) && !p.ennemis?.[pion.id]?.retire && !pionsPerdus(p, origine));
 }
 
 /** Même initiative pour toutes les créatures d'un type : celle déjà tirée dans ce combat, sinon un nouveau jet. */
@@ -221,13 +231,25 @@ export function majCombattant(c: Combat, id: string, maj: Partial<Combattant>): 
 
 export function modifierPv(c: Combat, id: string, delta: number): Combat {
   const x = c.combattants.find((k) => k.id === id);
-  if (!x || (x.compte && x.pv === 0 && !x.assomme)) return c;
+  if (!x || (x.compte && x.pv === 0 && !x.assomme && !x.repris)) return c;
   const pv = Math.max(0, Math.min(x.pvMax, x.pv + delta));
   // Un personnage déjà à 0 PV qui prend des dégâts rate un jet contre la mort. Dès qu'il a des PV, ses jets sont oubliés.
   const jets = jetsDe(x);
   const jetsMort = pv > 0 || x.pv > 0 ? undefined
     : delta < 0 && x.camp === 'pj' ? { reussites: jets.reussites >= 3 ? 0 : jets.reussites, echecs: Math.min(3, jets.echecs + 1) } : x.jetsMort;
-  return majCombattant(c, id, { pv, jetsMort, ...(pv > 0 || delta < 0 ? { assomme: undefined } : {}) });
+  // Frappé, un ennemi calmé ne l'est plus.
+  const reveil = x.calme && delta < 0 ? hostile(x) : {};
+  return majCombattant(c, id, { pv, jetsMort, ...reveil, ...(pv > 0 || delta < 0 ? { assomme: undefined } : {}) });
+}
+
+const hostile = (x: { compte?: boolean }) => ({ calme: undefined, repris: x.compte || undefined });
+
+/** Un ennemi calmé redevient hostile, dans le combat ou sur la carte. Ses PX, s'ils sont donnés, ne le seront pas une deuxième fois. */
+export function rendreHostile(p: Partie, id: string): Partie {
+  const x = p.combat?.combattants.find((k) => k.id === id);
+  if (p.combat && x) return x.calme ? { ...p, combat: majCombattant(p.combat, id, hostile(x)) } : p;
+  const e = p.ennemis?.[id];
+  return e?.calme ? { ...p, ennemis: { ...p.ennemis, [id]: { ...e, ...hostile(e) } } } : p;
 }
 
 /** Ennemi à 0 PV : tué (d'office) ou assommé, au choix de celui qui l'a frappé au corps à corps. */
@@ -256,12 +278,13 @@ export function sortDe(x: Combattant): 'Mourant' | 'Stabilisé' | 'Mort' | undef
 /** États à écrire sous un pion. Un mort n'en a pas besoin : son pion est barré. « Invisible » (sort, potion) ne s'écrit pas sous un pion caché, pour ne pas confondre les deux. */
 export function etatsDuPion(x: Combattant): string[] {
   if (x.camp !== 'pj' && x.pv === 0) return x.assomme ? ['Assommé'] : [];
+  if (x.calme) return ['Calmé'];
   const sort = sortDe(x);
   return sort === 'Mort' ? [] : [...(sort ? [sort] : []), ...(x.surpris ? ['Surpris'] : []), ...x.etats.filter((e) => e !== 'Invisible' || !x.cache)];
 }
 
-/** Un personnage à 0 PV garde son tour, pour son jet contre la mort, tant qu'il n'est pas mort. */
-const peutJouer = (x: Combattant) => x.pv > 0 || (x.camp === 'pj' && sortDe(x) !== 'Mort');
+/** Un personnage à 0 PV garde son tour, pour son jet contre la mort, tant qu'il n'est pas mort. Un ennemi calmé ne joue pas. */
+const peutJouer = (x: Combattant) => (x.pv > 0 && !x.calme) || (x.camp === 'pj' && sortDe(x) !== 'Mort');
 
 export function basculerEtat(c: Combat, id: string, etat: string): Combat {
   const x = c.combattants.find((k) => k.id === id);
@@ -373,7 +396,7 @@ export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Par
 
 /** Discrétion des ennemis debout : celle du moins discret, car c'est lui qui trahit l'embuscade. Sans compétence notée, le modificateur de Dextérité. */
 export function discretionDe(av: Aventure, c: Combat): { bonus: number; nom: string } | undefined {
-  const tous = c.combattants.filter((x) => x.camp === 'monstre' && x.pv > 0).flatMap((x) => {
+  const tous = c.combattants.filter((x) => x.camp === 'monstre' && menace(x)).flatMap((x) => {
     const m = profilDe(av, x);
     if (!m) return [];
     const notee = /Discrétion\s*([+\-−–]?)\s*(\d+)/.exec(m.details ?? '');
@@ -550,17 +573,19 @@ export function pxDuCombat(av: Aventure, c: Combat): number {
 export function propositionPx(av: Aventure, p: Partie) {
   const c = p.combat;
   const scene = av.scenes.find((s) => s.id === c?.scene);
-  const monstres = (c?.combattants ?? []).filter((x) => x.camp === 'monstre' && !x.compte)
+  const monstres = (c?.combattants ?? []).filter((x) => x.camp === 'monstre' && !x.compte && !x.calme)
     .map((x) => ({ id: x.id, nom: libelle(x), px: profilDe(av, x)?.px ?? 0, vaincu: x.pv === 0, assomme: !!x.assomme }));
   return {
     monstres,
+    // Ceux dont il faut dire ce qu'ils deviennent, même si leurs PX sont déjà donnés.
+    debout: (c?.combattants ?? []).filter((x) => x.camp === 'monstre' && menace(x)).map(libelle),
     nbPj: Math.max(1, (c?.combattants ?? []).filter((x) => x.camp === 'pj').length),
     jalons: av.chapitres.find((ch) => ch.id === scene?.chapitre)?.px === 'jalons',
   };
 }
 
 // Termine le combat : une ligne au journal et les PX choisis par le MJ (par défaut : vaincus partagés). Les pions restent en place, morts compris.
-export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(), choix?: { ids: string[]; parPj: number; groupe?: number }): Partie {
+export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(), choix?: { ids: string[]; parPj: number; groupe?: number; issue?: Issue }): Partie {
   const c = p.combat;
   if (!c || c.termine) return p;
   const scene = av.scenes.find((s) => s.id === c.scene);
@@ -571,16 +596,28 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   const parPj = choix ? Math.max(0, Math.round(choix.parPj)) : prop.jalons ? 0 : Math.floor(total / prop.nbPj);
   const groupe = choix ? choix.groupe ?? parPj * prop.nbPj : total;
   const { preparation: _p, reprise: _r, renforts: _n, ...reste } = c;
-  const fini: Combat = { ...reste, termine: true, combattants: c.combattants.map((x) => ({ ...x, cible: undefined, surpris: undefined, compte: x.compte || ids.includes(x.id) || (x.camp === 'monstre' && x.pv === 0) || undefined })) };
+  const issue = choix?.issue;
+  const debout = (x: Combattant) => x.camp === 'monstre' && menace(x);
+  const enfuis = issue === 'enfuis' ? c.combattants.filter(debout) : [];
+  const fini: Combat = { ...reste, termine: true, combattants: c.combattants.filter((x) => !enfuis.includes(x)).map((x) => ({ ...x, ...(issue === 'calmes' && debout(x) ? { calme: true, repris: undefined } : {}), cible: undefined, surpris: undefined, compte: x.compte || ids.includes(x.id) || (x.camp === 'monstre' && x.pv === 0) || undefined })) };
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
-  let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' } } };
-  r = journaliser(r, 'combat', `Combat terminé (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
+  let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: issue === 'fuite' ? 'visitee' : 'videe' } } };
+  // Partis de la carte, avec leurs blessures. S'ils reviennent, ceux dont les PX sont donnés n'en rapportent plus.
+  if (enfuis.length > 0) r = { ...r, ennemis: { ...r.ennemis, ...Object.fromEntries(enfuis.map((x) => {
+    const compte = x.compte || ids.includes(x.id) || undefined;
+    return [x.id, { ...etatDe({ ...x, compte, repris: compte }), combat: c.scene, retire: true }];
+  })) } };
+  const fin = issue === 'fuite' ? 'Combat interrompu, le groupe a fui' : 'Combat terminé';
+  r = journaliser(r, 'combat', `${fin} (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
   if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant, groupe), `combat:${c.scene}`, parPj, r);
   // Avec des renforts, le bilan s'ajoute à celui de la première manche, dont les morts sont encore sur le plateau.
   const avant = bilanDe(p, c.scene);
   const compter = !avant || avant.tues !== undefined;
+  const partis = [...(avant?.enfuis ?? []).filter((id) => !c.combattants.some((x) => x.id === id)), ...enfuis.map((x) => x.id)];
+  const calmes = fini.combattants.filter((x) => x.calme && x.pv > 0).length;
   const bilan: BilanCombat = {
-    ...(compter ? { tues: vaincus(c).filter((x) => !x.assomme).length, assommes: vaincus(c).filter((x) => x.assomme).length, monstres: c.combattants.filter((x) => x.camp === 'monstre').length } : {}),
+    ...(issue === 'fuite' ? { debout: c.combattants.filter(debout).length } : {}), ...(partis.length > 0 ? { enfuis: partis } : {}), ...(calmes > 0 ? { calmes } : {}),
+    ...(compter ? { tues: vaincus(c).filter((x) => !x.assomme).length, assommes: vaincus(c).filter((x) => x.assomme).length, monstres: fini.combattants.filter((x) => x.camp === 'monstre').length + partis.length } : {}),
     px: (avant?.px ?? 0) + (parPj > 0 ? groupe : 0), parPj: (avant?.parPj ?? 0) + parPj,
   };
   r = { ...r, bilans: { ...r.bilans, [c.scene]: bilan } };
@@ -599,7 +636,7 @@ const combatDe = (p: Partie, sceneId: string) => (p.combat?.scene === sceneId ? 
 function combattantsDe(av: Aventure, p: Partie, sceneId: string): Combattant[] {
   const lieu = (id: string) => (p.combat?.combattants.some((x) => x.id === id) ? p.combat.scene : p.ennemis?.[id]?.combat);
   const battus = (combatDe(p, sceneId)?.combattants ?? []).filter((x) => x.camp !== 'pj' && (lieu(x.id) ?? sceneId) === sceneId);
-  const autres = ennemisDeCarte(av, p, sceneId).filter((e) => e.origine === sceneId && !lieu(e.pion.id) && !battus.some((x) => x.id === e.pion.id));
+  const autres = ennemisDeCarte(av, p, sceneId).filter((e) => e.origine === sceneId && (lieu(e.pion.id) ?? sceneId) === sceneId && !battus.some((x) => x.id === e.pion.id));
   return [...battus, ...autres.map((e) => e.pion)];
 }
 
@@ -629,7 +666,7 @@ export function pionsDuGroupe(c: Combat): Record<string, { x: number; y: number 
 
 /** Un code numéroté est connu des joueurs ; un code provisoire ou le nom d'un PNJ reconnu n'est pas à retenir. */
 const etatDe = (c: Combattant): EtatEnnemi => ({
-  x: c.x, y: c.y, pv: c.pv, pvMax: c.pvMax, ca: c.ca, caCorrigee: c.caCorrigee, arme: c.arme, etats: c.etats, compte: c.compte, assomme: c.assomme,
+  x: c.x, y: c.y, pv: c.pv, pvMax: c.pvMax, ca: c.ca, caCorrigee: c.caCorrigee, arme: c.arme, etats: c.etats, compte: c.compte, assomme: c.assomme, calme: c.calme, repris: c.repris,
   code: /^[A-Z]\d+$/.test(c.court) ? c.court : undefined,
 });
 
@@ -663,8 +700,8 @@ export function sortirDuCombat(p: Partie, id: string): Partie {
 function revenants(p: Partie, sceneId: string, anciens: Combattant[]): Combattant[] {
   return anciens.filter((x) => x.camp !== 'pj').flatMap((x) => {
     const e = p.ennemis?.[x.id];
-    if (!e || x.pv === 0 || x.compte) return [x];
-    if (e.combat !== sceneId && (e.pv === 0 || e.compte)) return [];
+    if (!e || x.pv === 0 || (x.compte && !x.calme && !x.repris)) return [x];
+    if (e.combat !== sceneId && (e.pv === 0 || (e.compte && !e.calme && !e.repris))) return [];
     const { code, combat: _c, retire: _r, ...etat } = e;
     return [{ ...x, ...etat, ...(code ? { nom: code, court: code } : {}) }];
   });
@@ -693,12 +730,12 @@ export function ouvrirRenforts(av: Aventure, p: Partie, sceneId: string): Partie
   return { ...r, sceneCourante: sceneId, combat, ecran: p.ecran.mode === 'carte' ? p.ecran : r.ecran };
 }
 
-/** Abandonne la préparation. Pour des renforts, le plateau du combat terminé revient, et l'étape reste terminée. */
+/** Abandonne la préparation. Pour des renforts, le plateau du combat terminé revient, et l'étape reste terminée (ou visitée, si le groupe avait fui). */
 export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const c = p.combat;
   // Les pions déplacés pendant la préparation restent où ils sont, si le groupe était déjà sur la carte.
   if (!c?.renforts) return { ...(c && placesDuGroupe(av, p, c.scene) ? garderPlaces(av, p, c.scene, pionsDuGroupe(c)) : p), combat: null };
-  const scenes = { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: 'videe' as const } };
+  const scenes = { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: p.bilans?.[c.scene]?.debout ? 'visitee' as const : 'videe' as const } };
   const avant = p.bilans?.[c.scene]?.plateau;
   // Le groupe a pu bouger depuis ce combat : il reste où il était en dernier.
   const places = placesDuGroupe(av, p, c.scene);

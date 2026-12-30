@@ -1,10 +1,10 @@
 // Avant le premier tour : le MJ demande à chaque joueur son initiative, ses PV et sa CA. Côté créatures, tout est déjà prêt.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { armeDe, attaquesDe, changerArme, commencerCombat, fixerCa, fixerPvDepart, majCombattant, reporterDansFiche } from '../../../services/combat';
+import { armeDe, attaquesDe, changerArme, commencerCombat, fixerCa, fixerPvDepart, majCombattant, rendreHostile, reporterDansFiche } from '../../../services/combat';
 import type { Combat, Combattant } from '../../../modele/partie';
 import { JetSurprise } from './JetSurprise';
-import { BoutonOeil, chiffres, COULEUR, FenetreAjout, majCombat, OuvrirPlateau, Plateau, RetourStoryboard } from './communs';
+import { BoutonOeil, chiffres, COULEUR, FenetreAjout, HOSTILE, majCombat, OuvrirPlateau, Plateau, RetourStoryboard } from './communs';
 
 function Nombre({ c, libelle, valeur, changer, premier, vide }: { c: Combattant; libelle: string; valeur: number; changer: (n: number) => void; premier?: boolean; vide?: boolean }) {
   return (
@@ -21,18 +21,21 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
   const pjs = combat.combattants.filter((c) => c.camp === 'pj');
   // Tués ou assommés avant l'arrivée des renforts : rien à préparer pour eux.
   const morts = combat.combattants.filter((c) => c.compte && c.pv === 0);
-  const liste = [...pjs, ...combat.combattants.filter((c) => c.camp !== 'pj' && !morts.includes(c))];
+  const calmes = combat.combattants.filter((c) => c.calme && c.pv > 0);
+  // Le groupe avait fui : on reprend, sans attendre de nouveaux ennemis.
+  const reprise = combat.renforts && !!partie.bilans?.[combat.scene]?.debout;
+  const liste = [...pjs, ...combat.combattants.filter((c) => c.camp !== 'pj' && !morts.includes(c) && !calmes.includes(c))];
   return (
     <main className="principal combat">
       <form className="combat-prepa" onSubmit={(e) => { e.preventDefault(); majCombat(commencerCombat); }}>
         <div className="combat-tete">
-          <div><div className="lab">{lieu}</div><h1 className="t">{combat.renforts ? 'Des renforts arrivent' : 'Préparer le combat'}</h1></div>
+          <div><div className="lab">{lieu}</div><h1 className="t">{reprise ? 'Reprendre le combat' : combat.renforts ? 'Des renforts arrivent' : 'Préparer le combat'}</h1></div>
           <RetourStoryboard scene={combat.scene} titre="La préparation est gardée : reviens par le menu Combat" />
           <OuvrirPlateau scene={combat.scene} />
           {!combat.reprise && <button type="button" className="btn" title="Abandonner cette préparation : ce qui est saisi est perdu" onClick={annuler}>Annuler</button>}
           <button type="submit" className="btn or grand">{combat.reprise ? 'Reprendre le combat' : 'Commencer le combat'}</button>
         </div>
-        <p className="doux" style={{ margin: 0 }}>{combat.reprise ? 'Corrige ce qu’il faut : le round, le tour en cours et les cibles sont gardés.' : combat.renforts
+        <p className="doux" style={{ margin: 0 }}>{combat.reprise ? 'Corrige ce qu’il faut : le round, le tour en cours et les cibles sont gardés.' : reprise ? 'Les ennemis sont là où tu les avais laissés, avec leurs PV. Demande à chaque joueur son initiative et ses PV.' : combat.renforts
           ? 'Ajoute les nouveaux ennemis en bas du tableau, puis demande à chaque joueur son initiative.' : pjs.length > 0
           ? 'Demande à chaque joueur son initiative, ses PV et sa CA. Les créatures sont prêtes, et cachées aux joueurs.'
           : 'Aucun personnage : ajoute-les dans « Joueurs » avant de lancer le combat.'}</p>
@@ -64,6 +67,7 @@ export function Preparation({ combat, lieu, annuler }: { combat: Combat; lieu: s
                 </div>
               );
             })}
+            {calmes.length > 0 && <div className="combat-vaincus calmes"><span className="lab">Calmés</span>{calmes.map((c) => <button type="button" key={c.id} className="pastille" aria-label={`${c.nom} redevient hostile`} title={HOSTILE} onClick={() => maj((_, p) => rendreHostile(p, c.id))}>{c.nom}</button>)}<span className="petit doux">cliquer pour le rendre hostile</span></div>}
             {morts.some((c) => c.assomme) && <div className="combat-vaincus assommes"><span className="lab">Assommés</span>{morts.filter((c) => c.assomme).map((c) => <span key={c.id} className="pastille">{c.nom}</span>)}</div>}
             {morts.some((c) => !c.assomme) && <div className="combat-vaincus"><span className="lab">Déjà morts</span>{morts.filter((c) => !c.assomme).map((c) => <span key={c.id} className="pastille doux">{c.nom}</span>)}</div>}
             <button type="button" className="prepa-ajout" onClick={() => setAjout(true)}>+ Ajouter un combattant</button>

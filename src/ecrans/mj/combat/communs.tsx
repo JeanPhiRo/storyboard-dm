@@ -7,7 +7,7 @@ import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
-import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, enAttente, etatsDuPion, lettreDe, libelle, majCombattant, profilDe } from '../../../services/combat';
+import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, etatsDuPion, lettreDe, libelle, majCombattant, profilDe, rendreHostile, surLaCarte } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
 import { faireVenir, poserEnnemi, retirerDeLaCarte } from '../../../services/ennemis';
 import { deplacerPion, entrerEtape, ouvrirPlateau } from '../../../services/exploration';
@@ -25,9 +25,11 @@ export function majCombat(f: (c: Combat) => Combat) {
 }
 
 /** « 3 monstres tués · 150 PX remportés » */
-export function resumeBilan({ tues, assommes, px }: BilanCombat): string {
-  return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, assommes ? `${assommes} assommé${assommes > 1 ? 's' : ''}` : '', `${px} PX remportés`].filter(Boolean).join(' · ');
+export function resumeBilan({ tues, assommes, enfuis, calmes, px }: BilanCombat): string {
+  return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, assommes ? `${assommes} assommé${assommes > 1 ? 's' : ''}` : '', enfuis?.length ? `${enfuis.length} enfui${enfuis.length > 1 ? 's' : ''}` : '', calmes ? `${calmes} calmé${calmes > 1 ? 's' : ''}` : '', `${px} PX remportés`].filter(Boolean).join(' · ');
 }
+
+export const HOSTILE = 'Il redevient une menace. Ses PX, s’ils sont déjà donnés, ne le seront pas une deuxième fois';
 
 export const chiffres = (s: string) => s.replace(/\D/g, '').slice(0, 3);
 
@@ -67,7 +69,7 @@ export function FenetreAjout({ fermer }: { fermer: () => void }) {
       if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, 0));
       else if (m) maj((av, p) => {
         const pas = av.cartes.find((k) => k.id === av.scenes.find((s) => s.id === p.combat?.scene)?.carte)?.taillecase;
-        return p.combat ? { ...p, combat: ajouterCreature(p.combat, m, `c-${m.id}-${Date.now()}`, undefined, pas, lettreDe(av, m), enAttente(av, p, p.combat.scene).map((e) => e.pion.court)) } : p;
+        return p.combat ? { ...p, combat: ajouterCreature(p.combat, m, `c-${m.id}-${Date.now()}`, undefined, pas, lettreDe(av, m), surLaCarte(av, p, p.combat.scene).map((e) => e.pion.court)) } : p;
       });
       fermer();
     }}>
@@ -137,7 +139,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   const [large, haut] = useTaille(racine, !!carte);
   const [choisi, setChoisi] = useState<string>();
   // Les autres ennemis de la carte : à placer avant le combat, à faire venir pendant.
-  const attente = aventure && partie ? enAttente(aventure, partie, combat.scene).filter((e) => !estCompagnon(partie, e.pion)) : [];
+  const attente = aventure && partie ? surLaCarte(aventure, partie, combat.scene).filter((e) => !estCompagnon(partie, e.pion)) : [];
   const [autre, setAutre] = useState<string>();
   const ailleurs = attente.find((e) => e.pion.id === autre);
   const enJeu = !combat.termine;
@@ -258,7 +260,8 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
         <div className="plateau-decor" role="group" aria-label={`Ennemi ${ailleurs.pion.court}`}>
           <strong>{ailleurs.pion.court}</strong>
           <span>{[ailleurs.pion.nomPropre, profilDe(aventure, ailleurs.pion)?.nom].filter(Boolean).join(' · ')}{ailleurs.pion.pv < ailleurs.pion.pvMax && <span className="doux"> · {ailleurs.pion.pv} / {ailleurs.pion.pvMax} PV</span>}</span>
-          {enJeu && <button type="button" className="btn contour-or" title="Il entre dans l’initiative là où il est, caché aux joueurs" onClick={() => { maj((av, p) => faireVenir(av, p, [ailleurs.pion.id])); setAutre(undefined); }}>Faire venir au combat</button>}
+          {ailleurs.pion.calme && <button type="button" className="btn contour-or" title={HOSTILE} onClick={() => { maj((_, p) => rendreHostile(p, ailleurs.pion.id)); setAutre(undefined); }}>Redevient hostile</button>}
+          {enJeu && !ailleurs.pion.calme && <button type="button" className="btn contour-or" title="Il entre dans l’initiative là où il est, caché aux joueurs" onClick={() => { maj((av, p) => faireVenir(av, p, [ailleurs.pion.id])); setAutre(undefined); }}>Faire venir au combat</button>}
           <button type="button" className="btn" title="Enfui, prisonnier… Il peut être remis depuis « Ouvrir le plateau »" onClick={() => { maj((_, p) => retirerDeLaCarte(p, ailleurs.pion.id)); setAutre(undefined); }}>Retirer de la carte</button>
           <button type="button" className="btn" onClick={() => setAutre(undefined)}>Fermer</button>
         </div>

@@ -120,7 +120,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !masque(c))
           .map((c) => {
             const m = apparenceDe(av, c), arme = armeDe(av, c)?.nom;
-            return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.imageJoueurs ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.etats, statut: c.pv === 0 && c.assomme ? 'assomme' as const : statutVu(c) };
+            return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.imageJoueurs ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.calme ? ['Calmé'] : c.etats, statut: c.pv === 0 && c.assomme ? 'assomme' as const : statutVu(c) };
           })
           .sort((a, b) => rang(a.statut) - rang(b.statut) || a.code.localeCompare(b.code, 'fr', { numeric: true }));
       }

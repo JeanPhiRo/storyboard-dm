@@ -35,7 +35,7 @@ export function retirerDeLaCarte(p: Partie, id: string): Partie {
 
 /** Ennemis vivants que le MJ a retirés de cette carte. */
 export function retires(av: Aventure, p: Partie, sceneId: string): string[] {
-  return ennemisDeCarte(av, p, sceneId).filter(({ pion }) => p.ennemis?.[pion.id]?.retire && pion.pv > 0 && !pion.compte).map((e) => e.pion.id);
+  return ennemisDeCarte(av, p, sceneId).filter(({ pion }) => p.ennemis?.[pion.id]?.retire && pion.pv > 0 && (!pion.compte || pion.calme || pion.repris)).map((e) => e.pion.id);
 }
 
 export function remettreSurLaCarte(av: Aventure, p: Partie, sceneId: string): Partie {

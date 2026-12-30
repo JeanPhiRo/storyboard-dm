@@ -2,10 +2,10 @@
 // Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { apparenceDe, armeDe, assommer, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
+import { apparenceDe, armeDe, assommer, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, rendreHostile, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
-import { chiffres, ChoixCible, majCombat } from './communs';
+import { chiffres, ChoixCible, majCombat, HOSTILE } from './communs';
 import { libelleIdentite } from '../../../services/personnages';
 
 function Mini({ l, children }: { l: string; children: React.ReactNode }) {
@@ -96,6 +96,9 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
           {c.assomme ? <button type="button" className="btn soin" title="Il reprend le combat à 1 PV" onClick={() => majCombat((k) => modifierPv(k, c.id, 1))}>Réveiller (1 PV)</button>
             : <span className="petit doux">au corps à corps seulement</span>}
         </div>
+      )}
+      {c.calme && c.pv > 0 && (
+        <div className="sort-ennemi"><span className="lab">Calmé</span><button type="button" className="btn" title={HOSTILE} onClick={() => maj((_, p) => rendreHostile(p, c.id))}>Redevient hostile</button></div>
       )}
       {sortDe(c) && <JetsContreLaMort c={c} />}
       <form className="combat-actions" onSubmit={(e) => { e.preventDefault(); if (n > 0) appliquer(-n); }}>

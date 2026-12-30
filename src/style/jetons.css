@@ -836,6 +836,8 @@ details.suivi-groupe > summary { cursor: pointer; }
 .sort-ennemi .btn { min-height: 32px; height: 32px; padding: 0 10px; }
 .combat-vaincus.assommes .lab { color: var(--arcane); }
 .combat-vaincus.assommes .pastille { text-decoration: none; color: var(--arcane); }
+/* Ennemi debout, mais plus hostile. */
+.combat-vaincus.calmes .pastille { text-decoration: none; }
 .ennemis-vus .assomme { border-left-color: #A99BFF; }
 .ennemis-vus .assomme img { opacity: 0.6; }
 .ennemis-vus .assomme .ennemi-statut { padding: 1px 10px; border-radius: 999px; background: #A99BFF; color: #15161C; }

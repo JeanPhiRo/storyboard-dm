@@ -2,7 +2,7 @@
 // Accessible aussi pendant un combat, qui reprend ensuite au même tour.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { bilanDe, enAttente, libelle, ouvrirPreparation, retirerEnnemis, viderPlateau } from '../../../services/combat';
+import { aReprendre, bilanDe, enAttente, libelle, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { deplacerPion, explorationDe } from '../../../services/exploration';
 import { faireVenir, remettreSurLaCarte, retires } from '../../../services/ennemis';
 import { allerEtape, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
@@ -43,6 +43,7 @@ export function EcranPlateau() {
         <button className="btn" onClick={() => aller('storyboard')}>Revenir au storyboard</button>
         {combat && <button className="btn or" onClick={() => aller('combat')}>Revenir au combat</button>}
         {!combat && attente.some((e) => e.ici === scene.id) && !bilanDe(partie, scene.id) && <button className="btn or" onClick={() => { maj((av, p) => ouvrirPreparation(av, p, scene.id)); aller('combat'); }}>Préparer le combat</button>}
+        {!combat && aReprendre(aventure, partie, scene.id) && <button className="btn or" title="Les ennemis sont là où ils étaient, avec leurs PV ; les morts restent morts" onClick={() => { maj((av, p) => ouvrirRenforts(av, p, scene.id)); aller('combat'); }}>Reprendre le combat</button>}
       </div>
       <div className="combat-zone">
         {(zones.length > 0 || habitants.length > 0) && <section className={`plateau-zones ${enJeu ? 'large' : ''}`} aria-label="Zones de la carte">

@@ -137,6 +137,16 @@ it('mène une séance du pack à la restauration', async () => {
   expect(await page.getByLabel('Volume', { exact: true }).inputValue()).toBe('0.3');
   await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
   await expect.poll(() => tour.innerText()).toContain('au tour de Ra');
+  // Le groupe fuit, puis revient : les rats sont toujours là
+  await page.getByRole('button', { name: 'Terminer le combat' }).click();
+  await page.getByRole('button', { name: 'Le groupe a fui' }).click();
+  await page.getByRole('button', { name: 'Terminer sans PX' }).click();
+  await expect.poll(() => tour.innerText()).toContain('Combat interrompu');
+  await page.getByRole('button', { name: 'Reprendre le combat' }).click();
+  await page.getByLabel('Initiative de Aria').fill('30');
+  await page.getByLabel('Initiative de Bram').fill('29');
+  await page.getByRole('button', { name: 'Commencer le combat' }).click();
+  await expect.poll(() => tour.innerText()).toContain('au tour de Aria');
   for (const rat of ['Ra', 'Rb', 'Rc']) {
     await page.getByTitle(`Voir la fiche de ${rat}`, { exact: true }).click();
     await page.getByLabel(`Points de vie à retirer ou à rendre à ${rat}`).fill('7');
