@@ -170,6 +170,11 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByLabel('Prix de rachat').fill('2 po');
   await page.getByRole('button', { name: 'Racheter', exact: true }).click();
   await expect.poll(() => page.locator('.boutique-marchand').innerText()).toContain('26 po');
+  await menu(page, 'Storyboard');
+  await page.getByRole('button', { name: 'Cacher la colonne de droite' }).click();
+  expect(await page.locator('.cote').isVisible()).toBe(false);
+  await page.getByRole('button', { name: 'Afficher la colonne de droite' }).click();
+  await page.locator('.cote').waitFor();
   await menu(page, 'PNJ');
   await page.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
   await page.getByLabel('Situation de Le meunier').selectOption('captif');

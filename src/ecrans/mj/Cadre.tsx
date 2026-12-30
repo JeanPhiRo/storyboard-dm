@@ -90,6 +90,9 @@ export function Cadre() {
   useEffect(() => { void chargerMusiques(); }, [chargerMusiques]);
   // Menu d'icônes et colonne des étapes : ouverts ou fermés ensemble, toujours fermés à l'ouverture d'une partie.
   const [menuFerme, setMenuFerme] = useState(true);
+  // Colonne de droite du storyboard : montrée à l'ouverture d'une partie. Cachée par le style, pour ne rien interrompre (musique, saisie).
+  const [coteCache, setCoteCache] = useState(false);
+  const titreCote = coteCache ? 'Afficher la colonne de droite' : 'Cacher la colonne de droite';
   if (!aventure || !partie) return null;
   const nbJoueurs = nombreJoueurs(partie);
   const etape = sceneEnCours(partie);
@@ -119,8 +122,11 @@ export function Cadre() {
         <NavEtapes />
         </div>
         <span className="pill-px" title={`Total gagné par le groupe. ${partie.px} PX par personnage${seuil ? `, niveau ${niveauPourPx(partie.px) + 1} à ${seuil}` : ''}.`}><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{totalPx(partie)}</span><span className="petit doux">· niv. {niveauPourPx(partie.px)}</span></span>
+        {page === 'storyboard' && <button className="barre-icone" aria-expanded={!coteCache} aria-label={titreCote} title={titreCote} onClick={() => setCoteCache(!coteCache)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" />{!coteCache && <path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4z" fill="currentColor" stroke="none" />}</svg>
+        </button>}
       </header>}
-      <div className="corps">
+      <div className={`corps ${page === 'storyboard' && coteCache ? 'sans-cote' : ''}`}>
         {/* Pendant un combat, l'en-tête et son bouton sont masqués : le menu reste toujours là. */}
         {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page === 'plateau' ? 'storyboard' : page} ouvrir={ouvrir} accueil={fermerPartie} />}
         {page === 'storyboard' && <>{!menuFerme && <ColonneEtapes />}<Storyboard /></>}
