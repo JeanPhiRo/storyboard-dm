@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Scene } from '../../src/modele/pack';
-import { avecTexte, poserTextes, texteALire } from '../../src/services/lecture';
+import { avecTexte, poserTextes, texteALire, textesModifies } from '../../src/services/lecture';
 
 const scene = (encadres: string[], titresEncadres?: string[]) => ({ id: 's', encadres, titresEncadres }) as unknown as Scene;
 
@@ -24,5 +24,20 @@ describe('Texte à lire aux joueurs', () => {
   it('une sauvegarde restaurée l’emporte, ancienne ou récente', () => {
     expect(poserTextes({ 's/lire': 'poste', 's/notes': 'n' }, { 's/lire/0': 'A' })).toEqual({ 's/notes': 'n', 's/lire/0': 'A' });
     expect(poserTextes({ 's/lire/0': 'poste', 's2/lire': 'x' }, { 's/lire': 'A' })).toEqual({ 's2/lire': 'x', 's/lire': 'A' });
+  });
+  it('n’exporte que les textes différents du pack, dans l’ordre de l’aventure', () => {
+    const av = {
+      introduction: [{ id: 'i', titre: 'Contexte', texte: 't', lire: ['l'], cadresMJ: [{ id: 'c', titre: 'Cadre', texte: 'c' }] }],
+      scenes: [{ ...scene(['a', 'b']), titre: 'Pont', numero: 4, groupe: 'Tanière', notes: 'n', presentation: [{ id: 'f', titre: 'Fiche', texte: 'f' }] }],
+    } as unknown as Parameters<typeof textesModifies>[0];
+    expect(textesModifies(av, { 'intro/i/texte': 't', 's/lire': 'a\n----\nb', 's/notes': 'n' })).toEqual([]);
+    expect(textesModifies(av, { 'vieux/notes': 'v', 's/notes': '', 's/lire/0': 'A', 's/presentation/f': 'F', 'intro/c/texte': 'C', 'intro/i/lire/0': 'L' })).toEqual([
+      { cle: 'intro/i/lire/0', etape: 'Introduction', rubrique: 'Contexte, à lire aux joueurs', texte: 'L', original: 'l' },
+      { cle: 'intro/c/texte', etape: 'Introduction', rubrique: 'Cadre', texte: 'C', original: 'c' },
+      { cle: 's/presentation/f', etape: 'Tanière, 4. Pont', rubrique: 'Fiche', texte: 'F', original: 'f' },
+      { cle: 's/lire', etape: 'Tanière, 4. Pont', rubrique: 'À lire aux joueurs', texte: 'A\n----\nb', original: 'a\n----\nb' },
+      { cle: 's/notes', etape: 'Tanière, 4. Pont', rubrique: 'Notes MJ', texte: '', original: 'n' },
+      { cle: 'vieux/notes', etape: 'Absente du pack', rubrique: '', texte: 'v' },
+    ]);
   });
 });

@@ -18,7 +18,7 @@ type Ouverte =
 const quand = (t: number) => new Date(t).toLocaleString('fr-BE', { dateStyle: 'short', timeStyle: 'short' });
 
 function LignePartie({ partie, supprimer }: { partie: Partie; supprimer: () => void }) {
-  const { aventures, ouvrirPartie, exporterDepuisAccueil, exportEnCours, copies } = useMagasin();
+  const { aventures, ouvrirPartie, exporterDepuisAccueil, exporterMesTextes, exportEnCours, copies } = useMagasin();
   const copie = copies[partie.id];
   const av = aventures.find((a) => a.id === partie.packId);
   const etape = av && etapeEnCours(av, partie);
@@ -42,6 +42,7 @@ function LignePartie({ partie, supprimer }: { partie: Partie; supprimer: () => v
       <div className="rang-actions">
         <button className="btn or" disabled={!av} onClick={() => void ouvrirPartie(partie.id)}>Ouvrir</button>
         <button className="btn" disabled={exportEnCours} title="Une copie complète : partie, joueurs, textes, images et musiques ajoutées" onClick={() => void exporterDepuisAccueil(partie.id)}>Exporter</button>
+        <button className="btn" disabled={!av} title="Un fichier léger avec seulement les textes que tu as modifiés. Il ne remplace pas une copie complète." onClick={() => void exporterMesTextes(partie.id)}>Exporter mes textes</button>
         <button className="btn danger" onClick={supprimer}>Supprimer</button>
       </div>
     </li>

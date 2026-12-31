@@ -4,13 +4,13 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
-import { avecTexte, poserTextes } from '../services/lecture';
+import { avecTexte, poserTextes, textesModifies } from '../services/lecture';
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
 import { coderVus, reprendreEnnemis, reprendreMorts, suivreMorts } from '../services/ennemis';
 import { reprendreInventaire } from '../services/inventaire';
 import { reprendreGains } from '../services/gains';
-import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
+import { exporterPartie, exporterTextes, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
 import { copieAncienne, nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
 import { DOSSIER_PERSO, DOSSIER_PORTRAITS, choisir, fusionner, illustrer } from '../services/ambiances';
 import { oublierImages } from './images';
@@ -75,6 +75,8 @@ interface Etat {
   reporterExport(): void;
   /** Exporte une partie sans l'ouvrir, avec le même contenu que depuis la partie ouverte. */
   exporterDepuisAccueil(id: string): Promise<void>;
+  /** Télécharge seulement les textes réécrits qui diffèrent du pack. Ne compte pas comme une copie de la partie. */
+  exporterMesTextes(id: string): Promise<void>;
   lireFichierSauvegarde(f: File): Promise<SauvegardeLue | null>;
   restaurer(s: SauvegardeLue, nom: string): Promise<void>;
   effacerErreur(): void;
@@ -340,6 +342,19 @@ export const useMagasin = create<Etat>((set, get) => ({
     if (!partie) return;
     const textes = { ...(await depotReglages.lire<Record<string, string>>(`textes:${partie.packId}`)), ...partie.textes };
     await copier(partie, textes, await depotReglages.lire<Ambiances>(`ambiances:${partie.packId}`));
+  },
+
+  async exporterMesTextes(id) {
+    const partie = get().parties.find((p) => p.id === id);
+    const av = get().aventures.find((a) => a.id === partie?.packId);
+    if (!partie || !av) return;
+    try {
+      const textes = textesModifies(av, { ...(await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)), ...partie.textes });
+      if (textes.length === 0) { set({ erreur: 'Aucun texte à exporter : ils sont tous identiques à ceux du pack.' }); return; }
+      telecharger(exporterTextes(av, partie.nom, textes), nomFichierExport(partie.nom, new Date(), '_textes.json'));
+    } catch (e) {
+      set({ erreur: `Textes non exportés : ${(e as Error).message}` });
+    }
   },
 
   reporterExport() { set({ rappelExport: false }); },

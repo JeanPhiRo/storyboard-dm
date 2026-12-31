@@ -1,6 +1,6 @@
 // Texte à lire aux joueurs : un seul par étape. Les encadrés du pack y sont réunis, séparés par un trait en pointillé.
 // Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
-import type { Scene } from '../modele/pack';
+import type { Aventure, Scene } from '../modele/pack';
 
 type Textes = Record<string, string>;
 const TRAIT = '\n----\n';
@@ -29,4 +29,31 @@ export function poserTextes(poste: Textes, sauvegarde: Textes): Textes {
   const repris = new Set(Object.keys(sauvegarde).filter((k) => /\/lire(\/\d+)?$/.test(k)).map((k) => k.replace(/\/\d+$/, '')));
   const gardes = Object.entries(poste).filter(([k]) => !repris.has(k.replace(/\/lire\/\d+$/, '/lire')) || k.startsWith('intro/'));
   return { ...Object.fromEntries(gardes), ...sauvegarde };
+}
+
+export interface TexteModifie { cle: string; etape: string; rubrique: string; texte: string; /** Absent : le pack n'a plus cet endroit. */ original?: string }
+
+/** Textes du MJ qui diffèrent du pack, dans l'ordre de l'aventure. Un texte déjà repris dans le pack n'y est plus. */
+export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'>, textes: Textes): TexteModifie[] {
+  const liste: TexteModifie[] = [];
+  const vues = new Set<string>();
+  const noter = (cle: string, etape: string, rubrique: string, original: string, texte: string | undefined = textes[cle]) => {
+    vues.add(cle);
+    if (texte !== undefined && texte !== original) liste.push({ cle, etape, rubrique, texte, original });
+  };
+  for (const s of av.introduction) {
+    noter(`intro/${s.id}/texte`, 'Introduction', s.titre, s.texte);
+    s.lire.forEach((t, i) => noter(`intro/${s.id}/lire/${i}`, 'Introduction', `${s.titre}, à lire aux joueurs`, t));
+    for (const c of s.cadresMJ) noter(`intro/${c.id}/texte`, 'Introduction', c.titre, c.texte);
+  }
+  for (const s of av.scenes) {
+    const etape = [s.groupe, s.numero === undefined ? s.titre : `${s.numero}. ${s.titre}`].filter(Boolean).join(', ');
+    for (const f of s.presentation ?? []) noter(`${s.id}/presentation/${f.id}`, etape, f.titre, f.texte);
+    const lire = texteALire(s, textes);
+    noter(`${s.id}/lire`, etape, 'À lire aux joueurs', lire.original, lire.modifie);
+    s.encadres.forEach((_, i) => vues.add(`${s.id}/lire/${i}`)); // déjà réunis dans le texte ci-dessus
+    noter(`${s.id}/notes`, etape, 'Notes MJ', s.notes);
+  }
+  for (const [cle, texte] of Object.entries(textes)) if (!vues.has(cle)) liste.push({ cle, etape: 'Absente du pack', rubrique: '', texte });
+  return liste;
 }
