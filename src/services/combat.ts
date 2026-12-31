@@ -82,6 +82,19 @@ function codeProvisoire(pris: Set<string>, lettre: string): string {
   }
 }
 
+/** Ennemis qui entrent dans un combat. Chaque zone compte à partir de 1 : si le code de l'un d'eux y est déjà pris (deux G1),
+ * il reprend un code provisoire et recevra le numéro libre suivant quand les joueurs le verront. */
+export function sansDoublon(av: Aventure, venus: Combattant[], presents: Combattant[]): Combattant[] {
+  const pris = new Set([...presents, ...venus].map((x) => x.court));
+  const numeros = new Set(presents.map((x) => x.court));
+  return venus.map((x) => {
+    if (!/^[A-Z]\d+$/.test(x.court)) return x;
+    if (!numeros.has(x.court)) { numeros.add(x.court); return x; }
+    const code = codeProvisoire(pris, lettreDe(av, profilDe(av, x)));
+    return { ...x, nom: code, court: code };
+  });
+}
+
 /** Le code ne dévoile rien aux joueurs ; un PNJ déjà rencontré garde son nom. */
 function identite(p: Partie, pris: Set<string>, lettre: string, connu: string | undefined, nomPropre?: string, pnj?: string): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
   // Réservé même s'il ne sert pas : le code des autres ne change pas quand celui-ci est vu ou reconnu.
@@ -220,8 +233,10 @@ export function preparerCombat(av: Aventure, p: Partie, sceneId: string, d20 = (
     ...(places[`c-${pj.id}`] ?? placer(departPj(i), !!groupe[i])),
   }));
   // Un ennemi reste où il est, sauf si un personnage occupe sa case.
-  const presents = enAttente(av, { ...p, combat: null }, sceneId).filter((e) => e.ici === sceneId).map(({ pion }) => ({ ...pion, ...placer([pion.x, pion.y], true) }));
-  liste.push(...tirerInitiatives(av, presents, [], d20));
+  // Ceux de la zone d'abord : en cas de code en double, c'est l'ennemi venu d'ailleurs qui en change.
+  const ici = enAttente(av, { ...p, combat: null }, sceneId).filter((e) => e.ici === sceneId);
+  const presents = [...ici.filter((e) => e.origine === sceneId), ...ici.filter((e) => e.origine !== sceneId)].map(({ pion }) => ({ ...pion, ...placer([pion.x, pion.y], true) }));
+  liste.push(...tirerInitiatives(av, sansDoublon(av, presents, []), [], d20));
   const decors = p.decors?.[sceneId];
   return { scene: sceneId, preparation: true, round: 1, actif: 0, combattants: trier(liste), ...(decors ? { decors } : {}) };
 }
@@ -700,16 +715,21 @@ export function sortirDuCombat(p: Partie, id: string): Partie {
 }
 
 /** Pions d'un ancien combat, tels qu'ils sont aujourd'hui : un survivant a pu bouger, être blessé ou mourir dans une autre zone. */
-function revenants(p: Partie, sceneId: string, anciens: Combattant[]): Combattant[] {
+function revenants(av: Aventure, p: Partie, sceneId: string, anciens: Combattant[]): Combattant[] {
   // Reconnu depuis dans une autre zone, il a maintenant son nom.
   const nommer = (x: Combattant) => (x.nomPropre && x.nom !== x.nomPropre && pnjConnu(p, x.pnj) ? { ...x, nom: x.nomPropre, court: initiales(x.nomPropre) } : x);
-  return anciens.filter((x) => x.camp !== 'pj').flatMap((x) => {
+  const revenus = anciens.filter((x) => x.camp !== 'pj').flatMap((x) => {
     const e = p.ennemis?.[x.id];
     if (!e || x.pv === 0 || (x.compte && !x.calme && !x.repris)) return [x];
     if (e.combat !== sceneId && (e.pv === 0 || (e.compte && !e.calme && !e.repris))) return [];
     const { code, combat: _c, retire: _r, ...etat } = e;
     return [{ ...x, ...etat, ...(code ? { nom: code, court: code } : {}) }];
   }).map(nommer);
+  // Celui qui a changé de code dans une autre zone passe après ceux qui ont gardé le leur ici.
+  const change = (x: Combattant) => !anciens.some((k) => k.id === x.id && k.court === x.court);
+  const gardes = revenus.filter((x) => !change(x));
+  const codes = new Map(sansDoublon(av, revenus.filter(change), gardes).map((x) => [x.id, x]));
+  return revenus.map((x) => codes.get(x.id) ?? x);
 }
 
 /** De nouveaux ennemis arrivent dans un combat terminé : il se rouvre tel qu'il a été laissé. Les morts restent morts,
@@ -726,8 +746,8 @@ export function ouvrirRenforts(av: Aventure, p: Partie, sceneId: string): Partie
     return ancien ? { ...ancien, init: 0, ...placesDuGroupe(av, range, sceneId)?.[x.id] } : x;
   });
   // Ceux que le MJ a amenés dans cette zone depuis sont déjà là.
-  const anciens = revenants(range, sceneId, avant.combattants);
-  const venus = tirerInitiatives(av, neuf.combattants.filter((x) => x.camp !== 'pj' && !anciens.some((k) => k.id === x.id)), anciens);
+  const anciens = revenants(av, range, sceneId, avant.combattants);
+  const venus = tirerInitiatives(av, sansDoublon(av, neuf.combattants.filter((x) => x.camp !== 'pj' && !anciens.some((k) => k.id === x.id)), anciens), anciens);
   const decors = range.decors?.[sceneId] ?? avant.decors;
   const combat: Combat = { ...avant, ...(decors ? { decors } : {}), preparation: true, renforts: true, round: 1, actif: 0, combattants: [...pjs, ...anciens, ...venus] };
   const r = passerEnCours(av, devoilerCarte(av, range, sceneId), sceneId);
@@ -746,5 +766,5 @@ export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const places = placesDuGroupe(av, p, c.scene);
   // Un renfort déjà montré aux joueurs garde son code : son numéro ne sera pas sauté.
   const codes = Object.fromEntries(c.combattants.filter((x) => x.camp !== 'pj' && etatDe(x).code).map((x) => [x.id, { ...p.ennemis?.[x.id], code: x.court }]));
-  return { ...p, scenes, ennemis: { ...p.ennemis, ...codes }, combat: avant ? { ...avant, combattants: [...avant.combattants.filter((x) => x.camp === 'pj').map((x) => ({ ...x, ...places?.[x.id] })), ...revenants(p, c.scene, avant.combattants)] } : null };
+  return { ...p, scenes, ennemis: { ...p.ennemis, ...codes }, combat: avant ? { ...avant, combattants: [...avant.combattants.filter((x) => x.camp === 'pj').map((x) => ({ ...x, ...places?.[x.id] })), ...revenants(av, p, c.scene, avant.combattants)] } : null };
 }

@@ -201,7 +201,7 @@ export interface Partie {
     avantMort?: { situation?: SituationPnj; visible?: boolean; place?: { carte: string; x: number; y: number } } }>;
   /** Ennemis déplacés, blessés, tués ou retirés, par identifiant de pion. Absent des parties d'avant (voir reprendreEnnemis). */
   ennemis?: Record<string, EtatEnnemi>;
-  /** Dernier numéro donné par carte et par lettre : les codes suivent l'ordre où les joueurs découvrent les ennemis. */
+  /** Dernier numéro donné par zone (scène du combat) et par lettre : les codes suivent l'ordre où les joueurs découvrent les ennemis. */
   numeros?: Record<string, Record<string, number>>;
   quetes: Record<string, StatutQuete>;
   evenements: Record<string, number>;

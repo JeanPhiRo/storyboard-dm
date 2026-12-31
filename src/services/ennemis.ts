@@ -1,7 +1,7 @@
 // Ennemis de toute une carte, hors du combat en cours : les appeler, les retirer, et leur donner un code quand les joueurs les découvrent.
 import type { Aventure, Point } from '../modele/pack';
 import type { Combat, Combattant, Partie } from '../modele/partie';
-import { dansZone, enAttente, ennemisDeCarte, lettreDe, profilDe, remplacerListe, tirerInitiatives, trier } from './combat';
+import { dansZone, enAttente, ennemisDeCarte, lettreDe, profilDe, remplacerListe, sansDoublon, tirerInitiatives, trier } from './combat';
 import { changerSituationPnj, zoneDevoilee, zonesVoisines } from './partie';
 
 /** Combat qui se prépare : les joueurs n'en voient encore aucun pion, sauf s'il a été rouvert. */
@@ -19,7 +19,7 @@ export function faireVenir(av: Aventure, p: Partie, ids: string[]): Partie {
   if (!c || c.termine) return p;
   const venus = enAttente(av, p, c.scene).map((e) => e.pion).filter((x) => ids.includes(x.id));
   if (venus.length === 0) return p;
-  return { ...p, combat: remplacerListe(c, trier([...c.combattants, ...tirerInitiatives(av, venus, c.combattants)])) };
+  return { ...p, combat: remplacerListe(c, trier([...c.combattants, ...tirerInitiatives(av, sansDoublon(av, venus, c.combattants), c.combattants)])) };
 }
 
 /** Un ennemi venu d'une autre zone et posé dans celle du combat y entre aussitôt. Un ennemi sorti du combat, resté dans la zone, peut être déplacé sans y revenir. */
@@ -42,9 +42,8 @@ export function remettreSurLaCarte(av: Aventure, p: Partie, sceneId: string): Pa
   return { ...p, ennemis: { ...p.ennemis, ...Object.fromEntries(retires(av, p, sceneId).map((id) => [id, { ...p.ennemis?.[id], retire: undefined }])) } };
 }
 
-const cleCarte = (av: Aventure, sceneId: string) => av.scenes.find((s) => s.id === sceneId)?.carte ?? sceneId;
-
-/** Numérote chaque ennemi quand les joueurs le voient pour la première fois : le premier gobelin vu est G1, où qu'il se cachait.
+/** Numérote chaque ennemi quand les joueurs le voient pour la première fois : dans chaque zone, le premier gobelin vu est G1.
+ * Un numéro déjà porté par un ennemi venu d'une autre zone est sauté.
  * Le numéro ne dit donc rien de ceux qu'ils n'ont pas vus. L'ennemi garde ensuite son code, même recaché. */
 export function coderVus(av: Aventure, p: Partie): Partie {
   const c = p.combat;
@@ -52,15 +51,15 @@ export function coderVus(av: Aventure, p: Partie): Partie {
   const provisoire = (x: Combattant) => x.camp !== 'pj' && x.nom === x.court && x.nom !== x.nomPropre && /^[A-Z][a-z]+$/.test(x.court);
   const vus = c.combattants.filter((x) => provisoire(x) && !x.cache && !dansLeNoir(av, p, c.scene, x));
   if (vus.length === 0) return p;
-  const cle = cleCarte(av, c.scene);
-  const numeros = { ...p.numeros?.[cle] };
+  const pris = new Set(c.combattants.map((x) => x.court));
+  const numeros = { ...p.numeros?.[c.scene] };
   const codes = new Map(vus.map((x) => {
     const lettre = lettreDe(av, profilDe(av, x));
-    numeros[lettre] = (numeros[lettre] ?? 0) + 1;
+    do numeros[lettre] = (numeros[lettre] ?? 0) + 1; while (pris.has(`${lettre}${numeros[lettre]}`));
     return [x.id, `${lettre}${numeros[lettre]}`];
   }));
   const combattants = c.combattants.map((x) => { const code = codes.get(x.id); return code ? { ...x, nom: code, court: code } : x; });
-  return { ...p, numeros: { ...p.numeros, [cle]: numeros }, combat: { ...c, combattants } };
+  return { ...p, numeros: { ...p.numeros, [c.scene]: numeros }, combat: { ...c, combattants } };
 }
 
 const estMort = (x: Pick<Combattant, 'pv' | 'assomme'>) => x.pv === 0 && !x.assomme;
@@ -110,7 +109,7 @@ export function reprendreEnnemis(av: Aventure, p: Partie): Partie {
   const reprendre = (c: Combat): Combat => {
     const pjs = new Set(c.combattants.filter((x) => x.camp === 'pj').map((x) => x.id));
     const id = <T extends string | undefined>(x: T) => (x && !pjs.has(x) ? `${c.scene}/${x}` : x) as T;
-    const n = (numeros[cleCarte(av, c.scene)] ??= {});
+    const n = (numeros[c.scene] ??= {});
     for (const x of c.combattants) {
       const code = x.camp === 'pj' ? null : /^([A-Z])(\d+)$/.exec(x.court);
       if (code) n[code[1]] = Math.max(n[code[1]] ?? 0, Number(code[2]));
