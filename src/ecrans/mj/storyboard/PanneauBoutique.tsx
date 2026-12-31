@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Article, Boutique } from '../../../modele/pack';
 import { acheter, annulerAchat, annulerRachat, bourseMarchand, corrigerArticle, corrigerBourse, ecrirePoids, ecrirePrix, etatArticle, lirePrix, prixDeRachat, racheter } from '../../../services/boutique';
+import { ficheDe } from '../../../services/inventaire';
 import { ecranPour } from '../../../services/partie';
 
 const montant = (pc: number) => (pc === 0 ? '0 po' : ecrirePrix(pc));
@@ -66,7 +67,8 @@ function Rachat({ boutique }: { boutique: Boutique }) {
   const manque = pc !== undefined && pc > bourseMarchand(partie, boutique);
   const choisir = (v: string) => {
     setNom(v);
-    const propose = prixDeRachat(boutiques, v, partie.inventaire.find((o) => o.nom === v));
+    const vendu = partie.inventaire.find((o) => o.nom === v);
+    const propose = prixDeRachat(boutiques, v, vendu, vendu && ficheDe(aventure, vendu));
     if (propose !== undefined) setPrix(montant(propose));
   };
   return (

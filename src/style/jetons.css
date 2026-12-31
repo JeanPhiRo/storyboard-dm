@@ -764,6 +764,8 @@ details.suivi-groupe > summary { cursor: pointer; }
 .inv-classes .choisie { color: var(--or); border-color: var(--or); }
 .inv-porteur { display: flex; align-items: center; gap: 8px; }
 .inv-porteur > span { white-space: nowrap; }
+.inv-prix { white-space: nowrap; }
+.champ.inv-valeur { width: 72px; }
 .suivi .inv-porteur .champ { min-height: 30px; padding: 2px 8px; font-size: 13px; background: var(--surface); }
 .inv-pied { display: flex; align-items: center; gap: 8px; }
 .inv-pied .lien { cursor: pointer; }

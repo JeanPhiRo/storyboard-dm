@@ -4,7 +4,7 @@ import { DessinObjet } from '../../../composants/DessinObjet';
 import { Fenetre } from '../../../composants/Fenetre';
 import { useMagasin } from '../../../etat/magasin';
 import type { CategorieObjet } from '../../../modele/pack';
-import { CATEGORIES, COULEURS, noterTrouvaille } from '../../../services/inventaire';
+import { CATEGORIES, COULEURS, lireValeur, noterTrouvaille } from '../../../services/inventaire';
 import { CLASSES } from '../../../services/personnages';
 
 export function FenetreObjet({ fermer }: { fermer: () => void }) {
@@ -15,6 +15,7 @@ export function FenetreObjet({ fermer }: { fermer: () => void }) {
   const [description, setDescription] = useState('');
   const [couleur, setCouleur] = useState('Rouge');
   const [nombre, setNombre] = useState('1');
+  const [valeur, setValeur] = useState('');
   const [classes, setClasses] = useState<string[]>([]);
   const [fichier, setFichier] = useState<File>();
   const [apercu, setApercu] = useState<string>();
@@ -31,7 +32,7 @@ export function FenetreObjet({ fermer }: { fermer: () => void }) {
     const image = fichier && !ordinaire ? await ajouterImage(fichier) : undefined;
     if (image === null) { setFichier(undefined); setOccupe(false); return; }
     maj((av, p) => noterTrouvaille(av, p, {
-      nom, categorie, description: description.trim(), ...(image && { image }),
+      nom, categorie, description: description.trim(), valeurPo: lireValeur(valeur), ...(image && { image }),
       ...(!ordinaire && { effet: effet.trim() }), ...(potion && { couleur, quantite: Math.max(1, parseInt(nombre, 10) || 1) }), ...(parchemin && { classes }),
     }));
     fermer();
@@ -44,6 +45,7 @@ export function FenetreObjet({ fermer }: { fermer: () => void }) {
           <input type="file" accept="image/*" hidden onChange={(e) => { setFichier(e.target.files?.[0]); e.target.value = ''; }} /></label>}
         <div>
           <label className="petit">Nom<input className="champ" autoFocus value={nom} onChange={(e) => setNom(e.target.value)} /></label>
+          <label className="petit">Valeur en po{potion ? ', pour une potion' : ''} (facultative)<input className="champ inv-valeur" inputMode="decimal" value={valeur} onChange={(e) => setValeur(e.target.value.replace(/[^\d.,]/g, '').slice(0, 9))} /></label>
           {potion && <div className="inv-potion">
             <div><span className="petit">Couleur : {couleur}</span><div className="inv-couleurs">{Object.entries(COULEURS).map(([c, hex]) => <button key={c} type="button" aria-label={c} title={c} aria-pressed={c === couleur} style={{ background: c === 'Incolore' ? 'transparent' : hex }} onClick={() => setCouleur(c)} />)}</div></div>
             <label className="petit">Nombre<input className="champ" inputMode="numeric" value={nombre} onChange={(e) => setNombre(e.target.value.replace(/\D/g, '').slice(0, 3))} /></label>

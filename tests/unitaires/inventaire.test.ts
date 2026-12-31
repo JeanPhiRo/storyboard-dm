@@ -3,8 +3,8 @@ import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
-import { annulerRachat, racheter } from '../../src/services/boutique';
-import { boirePotion, changerStock, donnerPotion, ficheDe, noterTrouvaille, annulerPrise, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
+import { annulerRachat, prixDeRachat, racheter } from '../../src/services/boutique';
+import { boirePotion, changerStock, donnerPotion, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
 import { donnerPx, reprendreGains } from '../../src/services/gains';
 import { annulerEvenement, creerPartie, realiserEvenement } from '../../src/services/partie';
 import { preparerCombat, terminerCombat } from '../../src/services/combat';
@@ -14,6 +14,30 @@ const T = 1_000_000;
 const perso = (id: string) => ({ id, joueurId: id, nom: id, race: 'Nain', classe: 'Guerrier', pvMax: 10, ca: 14, perception: 10, niveau: 1, objectif: '', notes: '' });
 const neuve = (): Partie => ({ ...creerPartie(av, 'Test', T), personnages: [perso('a'), perso('b')] });
 const pile = (p: Partie) => p.inventaire[0];
+
+describe('valeur en or', () => {
+  it('lit un montant avec une virgule, refuse le reste', () => {
+    expect(['50', '2,5', ' 0.055 ', '', '1.2.3', ','].map(lireValeur)).toEqual([50, 2.5, 0.06, undefined, undefined, undefined]);
+  });
+  it('vient du pack même dans une partie en cours, sauf si le MJ la change', () => {
+    const pack = { ...av, objets: av.objets.map((o) => ({ ...o, valeurPo: 50 })) };
+    const p = prendreObjet(av, neuve(), 'obj-sac', T);
+    expect(ficheDe(av, pile(p)).valeurPo).toBeUndefined();
+    expect(ficheDe(pack, pile(p)).valeurPo).toBe(50);
+    const cher = estimerObjet(p, pile(p).id, 80);
+    expect(ficheDe(pack, pile(cher)).valeurPo).toBe(80);
+    expect(ficheDe(pack, pile(estimerObjet(cher, pile(p).id, undefined))).valeurPo).toBe(50);
+    // Un marchand reprend une potion à moitié prix, un trésor ordinaire au plein prix.
+    expect(prixDeRachat([], 'Potion de soins', pile(p), ficheDe(pack, pile(p)))).toBe(2500);
+    expect(prixDeRachat([], 'x', pile(p), { categorie: 'ordinaire', valeurPo: 40 })).toBe(4000);
+  });
+  it('d’un achat : le prix payé, repris à moitié', () => {
+    const o = { id: 'a1', nom: 'Corde', note: '', achat: { boutique: 'b', article: 'c', quantite: 1, prixPc: 100 } };
+    expect(ficheDe(av, o).valeurPo).toBe(1);
+    expect(prixDeRachat([], 'Corde', o, ficheDe(av, o))).toBe(50);
+    expect(prixDeRachat([], 'Corde', { ...o, valeurPo: 4 }, ficheDe(av, { ...o, valeurPo: 4 }))).toBe(200);
+  });
+});
 
 describe('potions', () => {
   it('vide un coffre : pièces dans la bourse, potions en pile', () => {

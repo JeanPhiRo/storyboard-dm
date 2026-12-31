@@ -10,7 +10,7 @@ export const CATEGORIES: [CategorieObjet, string, string][] = [
 ];
 export const COULEURS: Record<string, string> = { Rouge: '#c93a3a', Bleu: '#4a7fd0', Vert: '#4fa564', Jaune: '#d9a93b', Violet: '#8a5fc0', Incolore: '#dbe6f2' };
 
-export interface Fiche { categorie: CategorieObjet; description: string; effet: string; couleur?: string; classes: string[]; image?: string; dessin?: string; pieces: boolean }
+export interface Fiche { categorie: CategorieObjet; description: string; effet: string; couleur?: string; classes: string[]; image?: string; dessin?: string; valeurPo?: number; pieces: boolean }
 
 const duPack = (av: Aventure, o: ElementInventaire) => av.objets.find((x) => x.id === (o.objet ?? o.id));
 
@@ -22,7 +22,9 @@ export function ficheDe(av: Aventure, o: ElementInventaire): Fiche {
     categorie: o.categorie ?? x?.categorie ?? 'ordinaire',
     description: o.description || x?.description || (boutique ? `Acheté : ${boutique.nom}.` : ''),
     effet: o.effet || x?.effet || '', couleur: o.couleur ?? x?.couleur, classes: o.classes ?? x?.classes ?? [],
-    image: o.image ?? x?.image, dessin: x?.dessin, pieces: !!x?.monnaie,
+    image: o.image ?? x?.image, dessin: x?.dessin,
+    // Valeur d'un exemplaire. Un achat vaut ce qu'il a coûté.
+    valeurPo: o.valeurPo ?? x?.valeurPo ?? (o.achat && o.achat.prixPc / 100), pieces: !!x?.monnaie,
   };
 }
 
@@ -130,6 +132,14 @@ export function sortirUn(p: Partie, o: ElementInventaire): { partie: Partie; obj
 
 export const confierObjet = (p: Partie, id: string, porteur: string | undefined): Partie => modifier(p, id, (o) => ({ ...o, porteur }));
 export const illustrerObjet = (p: Partie, id: string, image: string): Partie => modifier(p, id, (o) => ({ ...o, image }));
+/** Montant en pièces d'or saisi par le MJ : « 50 », « 2,5 ». Vide ou illisible : pas de valeur. */
+export function lireValeur(t: string): number | undefined {
+  const s = t.trim().replace(',', '.');
+  return /^\d+(\.\d+)?$/.test(s) ? Math.round(Number(s) * 100) / 100 : undefined;
+}
+export const ecrireValeur = (po: number) => po.toLocaleString('fr-FR', { maximumFractionDigits: 2 });
+/** Sans valeur, l'objet reprend celle du pack. */
+export const estimerObjet = (p: Partie, id: string, valeurPo: number | undefined): Partie => modifier(p, id, (o) => ({ ...o, valeurPo }));
 export const noterObjet = (p: Partie, id: string, note: string): Partie => modifier(p, id, (o) => ({ ...o, note }));
 
 export function retirerObjet(p: Partie, id: string, maintenant = Date.now()): Partie {

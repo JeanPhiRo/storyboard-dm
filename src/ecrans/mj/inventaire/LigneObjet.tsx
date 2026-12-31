@@ -1,13 +1,14 @@
 // Un objet de l'inventaire. Replié : ce qui sert en jeu (qui l'a, combien). Déplié : sa fiche et les actions.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { DessinObjet } from '../../../composants/DessinObjet';
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import type { ElementInventaire } from '../../../modele/partie';
-import { boirePotion, changerStock, COULEURS, confierObjet, donnerPotion, illustrerObjet, lecteurs, noterObjet, repartition, retirerObjet, type Fiche } from '../../../services/inventaire';
+import { boirePotion, changerStock, COULEURS, confierObjet, donnerPotion, ecrireValeur, estimerObjet, illustrerObjet, lecteurs, lireValeur, noterObjet, repartition, retirerObjet, type Fiche } from '../../../services/inventaire';
 
 export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: ElementInventaire; fiche: Fiche; ouvert: boolean; basculer: () => void }) {
   const { aventure, partie, maj, ajouterImage } = useMagasin();
+  const [saisie, setSaisie] = useState<string>(); // valeur en cours de frappe
   const url = useImage(aventure?.id, fiche.image);
   if (!aventure || !partie) return null;
   const { categorie } = fiche;
@@ -25,6 +26,13 @@ export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: Eleme
       {porteur ? `Porté par ${porteur.nom}` : <span className="inv-manque">Sans porteur</span>}
     </>;
   };
+  const valeur = fiche.valeurPo;
+  const estimer = () => {
+    if (saisie === undefined) return;
+    const v = lireValeur(saisie);
+    if (v !== undefined || !saisie.trim()) maj((_, p) => estimerObjet(p, o.id, v));
+    setSaisie(undefined);
+  };
   const vignette = url ? <img src={url} alt="" /> : <DessinObjet categorie={categorie} couleur={fiche.couleur} dessin={fiche.dessin} />;
   return (
     <article className={`inv-objet ${ouvert ? 'ouvert' : ''}`}>
@@ -32,7 +40,7 @@ export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: Eleme
         {!ordinaire && <span className="inv-image">{vignette}</span>}
         <span className="inv-nom"><strong>{o.nom}</strong>
           {ouvert && potion && fiche.couleur ? <span className="petit doux inv-couleur"><i style={{ background: fiche.couleur === 'Incolore' ? 'transparent' : COULEURS[fiche.couleur] }} />{fiche.couleur}</span> : !ouvert && !ordinaire && <span className="petit doux">{resume()}</span>}</span>
-        {o.valeurPo !== undefined && <span className="petit suivi-recompense">{o.valeurPo} po</span>}
+        {valeur !== undefined && <span className="petit suivi-recompense inv-prix" title={potion ? 'Valeur d’une potion' : 'Valeur'}>{ecrireValeur(valeur)} po</span>}
         {potion && <span className="n inv-nombre">×{o.quantite ?? 1}</span>}
         <svg className="inv-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d={ouvert ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'} fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" /></svg>
       </button>
@@ -68,6 +76,11 @@ export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: Eleme
             </select>
           </label>
         )}
+        <label className="inv-porteur petit"><span className="doux">Valeur</span>
+          <input className="champ inv-valeur" inputMode="decimal" placeholder="?" aria-label={`Valeur en pièces d’or : ${o.nom}`} value={saisie ?? (valeur === undefined ? '' : ecrireValeur(valeur))}
+            onChange={(e) => setSaisie(e.target.value.replace(/[^\d.,]/g, '').slice(0, 9))} onBlur={estimer} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+          <span className="doux">po{potion && valeur !== undefined && (o.quantite ?? 1) > 1 && ` · ${ecrireValeur(valeur * (o.quantite ?? 1))} en tout`}</span>
+        </label>
         <input className="suivi-note petit" value={o.note} placeholder="Note" aria-label={`Note sur ${o.nom}`} onChange={(e) => { const v = e.target.value; maj((_, p) => noterObjet(p, o.id, v)); }} />
         <div className="inv-pied">
           {!ordinaire && <label className="lien petit doux">Changer l’image<input type="file" accept="image/*" hidden onChange={(e) => {

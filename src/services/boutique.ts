@@ -3,7 +3,7 @@
 import type { Article, Aventure, Boutique } from '../modele/pack';
 import type { ElementInventaire, EtatBoutique, Partie } from '../modele/partie';
 import { journaliser, nouvelId } from './partie';
-import { rangerObjet, sortirUn } from './inventaire';
+import { rangerObjet, sortirUn, type Fiche } from './inventaire';
 
 /** 125 → « 1 po 2 pa 5 pc ». */
 export function ecrirePrix(pc: number): string {
@@ -64,10 +64,10 @@ export function annulerAchat(p: Partie, b: Boutique, id: string, maintenant = Da
   return journaliser(r, 'tresor', `Achat annulé, ${b.nom} : ${o.nom}, ${ecrirePrix(prixPc)} rendus`, maintenant);
 }
 
-/** Prix de rachat proposé : la moitié pour du matériel, le plein prix pour un trésor. Rien pour un objet inconnu. */
-export function prixDeRachat(boutiques: Boutique[], nom: string, objet?: ElementInventaire): number | undefined {
-  if (objet?.achat) return Math.floor(objet.achat.prixPc / 2);
-  if (objet?.valeurPo !== undefined) return Math.round(objet.valeurPo * 100);
+/** Prix de rachat proposé : le plein prix pour un trésor, la moitié pour le matériel et les objets magiques. Rien pour un objet inconnu. */
+export function prixDeRachat(boutiques: Boutique[], nom: string, objet?: ElementInventaire, fiche: Pick<Fiche, 'categorie' | 'valeurPo'> | undefined = objet && { categorie: objet.categorie ?? 'ordinaire', valeurPo: objet.valeurPo }): number | undefined {
+  if (objet?.achat && objet.valeurPo === undefined) return Math.floor(objet.achat.prixPc / 2);
+  if (fiche?.valeurPo !== undefined) return Math.floor(Math.round(fiche.valeurPo * 100) / (fiche.categorie === 'ordinaire' && !objet?.achat ? 1 : 2));
   const a = boutiques.flatMap((b) => b.articles).find((x) => x.nom.toLowerCase() === nom.trim().toLowerCase());
   return a && Math.floor(a.prixPc / 2);
 }
