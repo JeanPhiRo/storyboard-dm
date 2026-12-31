@@ -73,6 +73,8 @@ h3.t { margin: 0; font-size: 17px; line-height: 24px; }
 .carte.lire .md p, .carte.style-lire .md p { margin: 0 0 10px; }
 .carte.lire .md p:last-child, .carte.style-lire .md p:last-child { margin-bottom: 0; }
 .carte.style-lire .md strong { color: var(--encre); font-weight: 700; }
+/* « Réservé au MJ » et « Notes MJ » : même titre, en or. */
+.titre-mj { color: var(--or); font-size: 20px; line-height: 26px; }
 .tuile { background: var(--creux); border-radius: var(--r-12); padding: 8px 10px; }
 .md p { margin: 0 0 8px; }
 .md p:last-child { margin-bottom: 0; }

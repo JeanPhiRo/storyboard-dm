@@ -27,7 +27,7 @@ export function Introduction() {
         {s && s.texte.trim() !== '' && (
           <section key={`${s.id}-texte`} className="carte style-lire" role="tabpanel">
             <TexteModifiable original={s.texte} modifie={textes[`intro/${s.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${s.id}/texte`, v)} vide="Pas de texte."
-              titre={<>{s.reserveMJ && <div className="lab">Réservé au MJ</div>}<h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2></>} />
+              titre={<>{s.reserveMJ && <div className="t titre-mj">Réservé au MJ</div>}<h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2></>} />
           </section>
         )}
         {s?.lire.map((t, i) => (
@@ -39,7 +39,7 @@ export function Introduction() {
         {s?.cadresMJ.map((c) => (
           <section key={`${s.id}-${c.id}`} className="carte style-lire">
             <TexteModifiable original={c.texte} modifie={textes[`intro/${c.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${c.id}/texte`, v)}
-              titre={<><div className="lab">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{c.titre}</h2></>} />
+              titre={<><div className="t titre-mj">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{c.titre}</h2></>} />
           </section>
         ))}
         {s?.objets.map((id) => {

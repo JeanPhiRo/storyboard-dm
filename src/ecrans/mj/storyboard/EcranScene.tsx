@@ -46,7 +46,7 @@ export function EcranScene() {
         {vitrine ? <PanneauBoutique key={boutique.id} boutique={boutique} /> : fiche ? (
           <section key={`${scene.id}-${fiche.id}`} className="carte style-lire">
             <TexteModifiable original={fiche.texte} modifie={textes[`${scene.id}/presentation/${fiche.id}`]} enregistrer={(v) => ecrireTexte(`${scene.id}/presentation/${fiche.id}`, v)}
-              titre={<><div className="lab">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{fiche.titre}</h2></>} />
+              titre={<><div className="t titre-mj">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{fiche.titre}</h2></>} />
           </section>
         ) : <>
         {(aventure.reperesRegion ?? []).filter((r) => r.apres === scene.id).map((r) => (
@@ -69,7 +69,7 @@ export function EcranScene() {
 
         <section key={`${scene.id}-notes`} className="carte style-lire">
             <TexteModifiable original={scene.notes ?? ''} modifie={textes[`${scene.id}/notes`]} enregistrer={(v) => ecrireTexte(`${scene.id}/notes`, v)}
-              titre={<h2 className="t" style={{ color: 'var(--or)' }}>Notes MJ</h2>} />
+              titre={<h2 className="t titre-mj">Notes MJ</h2>} />
         </section>
 
         <Paroles aventure={aventure} partie={partie} scene={scene} presents={presents} />
