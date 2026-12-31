@@ -29,7 +29,10 @@ describe('valeur en or', () => {
     expect(ficheDe(pack, pile(estimerObjet(cher, pile(p).id, undefined))).valeurPo).toBe(50);
     // Un marchand reprend une potion à moitié prix, un trésor ordinaire au plein prix.
     expect(prixDeRachat([], 'Potion de soins', pile(p), ficheDe(pack, pile(p)))).toBe(2500);
-    expect(prixDeRachat([], 'x', pile(p), { categorie: 'ordinaire', valeurPo: 40 })).toBe(4000);
+    expect(prixDeRachat([], 'x', pile(p), { categorie: 'ordinaire', effet: '', valeurPo: 40 })).toBe(4000);
+    // Objet important : plein prix pour une œuvre d'art, moitié pour un objet magique.
+    expect(prixDeRachat([], 'x', pile(p), { categorie: 'important', effet: '', valeurPo: 40 })).toBe(4000);
+    expect(prixDeRachat([], 'x', pile(p), { categorie: 'important', effet: '+1 aux dégâts.', valeurPo: 40 })).toBe(2000);
   });
   it('d’un achat : le prix payé, repris à moitié', () => {
     const o = { id: 'a1', nom: 'Corde', note: '', achat: { boutique: 'b', article: 'c', quantite: 1, prixPc: 100 } };

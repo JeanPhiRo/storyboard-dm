@@ -64,10 +64,14 @@ export function annulerAchat(p: Partie, b: Boutique, id: string, maintenant = Da
   return journaliser(r, 'tresor', `Achat annulé, ${b.nom} : ${o.nom}, ${ecrirePrix(prixPc)} rendus`, maintenant);
 }
 
-/** Prix de rachat proposé : le plein prix pour un trésor, la moitié pour le matériel et les objets magiques. Rien pour un objet inconnu. */
-export function prixDeRachat(boutiques: Boutique[], nom: string, objet?: ElementInventaire, fiche: Pick<Fiche, 'categorie' | 'valeurPo'> | undefined = objet && { categorie: objet.categorie ?? 'ordinaire', valeurPo: objet.valeurPo }): number | undefined {
+/** Prix de rachat proposé : le plein prix pour un trésor, la moitié pour le matériel et les objets magiques (ceux qui ont un effet). Rien pour un objet inconnu. */
+export function prixDeRachat(boutiques: Boutique[], nom: string, objet?: ElementInventaire, fiche: Pick<Fiche, 'categorie' | 'effet' | 'valeurPo'> | undefined = objet && { categorie: objet.categorie ?? 'ordinaire', effet: objet.effet ?? '', valeurPo: objet.valeurPo }): number | undefined {
   if (objet?.achat && objet.valeurPo === undefined) return Math.floor(objet.achat.prixPc / 2);
-  if (fiche?.valeurPo !== undefined) return Math.floor(Math.round(fiche.valeurPo * 100) / (fiche.categorie === 'ordinaire' && !objet?.achat ? 1 : 2));
+  if (fiche?.valeurPo !== undefined) {
+    const { categorie: c } = fiche;
+    const moitie = !!objet?.achat || c === 'potion' || c === 'parchemin' || (c === 'important' && !!fiche.effet);
+    return Math.floor(Math.round(fiche.valeurPo * 100) / (moitie ? 2 : 1));
+  }
   const a = boutiques.flatMap((b) => b.articles).find((x) => x.nom.toLowerCase() === nom.trim().toLowerCase());
   return a && Math.floor(a.prixPc / 2);
 }
