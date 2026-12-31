@@ -3,12 +3,13 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Personnage } from '../../../modele/partie';
 import { basculerPresence, niveauPourPx, nouvelId, seanceCourante } from '../../../services/partie';
-import { joueurPour, libelleIdentite } from '../../../services/personnages';
+import { joueurPour, languesDuGroupe, libelleIdentite } from '../../../services/personnages';
 import { Fenetre } from '../../../composants/Fenetre';
+import { AvatarPj } from './AvatarPj';
 import { FichePersonnage, type Saisie } from './FichePersonnage';
 
 export function EcranJoueursMJ() {
-  const { partie, joueurs, maj, ecrireJoueur } = useMagasin();
+  const { partie, joueurs, maj, ecrireJoueur, ajouterPortrait } = useMagasin();
   const [edition, setEdition] = useState<Saisie | null>(null);
   const [modifiee, setModifiee] = useState(false);
   // Fiche modifiée : on demande avant de perdre la saisie. `suite` = fiche à ouvrir ensuite, ou null pour fermer.
@@ -24,8 +25,9 @@ export function EcranJoueursMJ() {
   const enregistrer = async (s: Saisie) => {
     const joueur = joueurPour(joueurs, s.joueurId, s.nomJoueur) ?? { id: nouvelId('joueur'), nom: s.nomJoueur.trim() || 'Joueur', notes: '' };
     await ecrireJoueur(joueur);
-    const { nomJoueur: _n, ...perso } = s;
-    const p2: Personnage = { ...perso, joueurId: joueur.id };
+    const { nomJoueur: _n, image, ...perso } = s;
+    const portrait = image ? (await ajouterPortrait(image)) ?? s.portrait : s.portrait;
+    const p2: Personnage = { ...perso, portrait, joueurId: joueur.id };
     maj((_, p) => (p.personnages.some((x) => x.id === p2.id)
       ? { ...p, personnages: p.personnages.map((x) => (x.id === p2.id ? p2 : x)) }
       : basculerPresence({ ...p, personnages: [...p.personnages, p2] }, p2.id)));
@@ -50,7 +52,7 @@ export function EcranJoueursMJ() {
                 const ouvrir = () => demander({ ...pj, nomJoueur: j?.nom ?? '' });
                 return (
                   <div key={pj.id} className={`groupe-rang ${edition?.id === pj.id ? 'choisi' : ''} ${la ? '' : 'absent'}`} onClick={ouvrir}>
-                    <span className="groupe-avatar">{pj.nom.slice(0, 2)}</span>
+                    <AvatarPj pj={pj} />
                     <span><button className="groupe-nom">{pj.nom}</button><span className="petit doux">{libelleIdentite(pj) || 'Race et classe à compléter'}</span></span>
                     <span>{j?.nom ?? '?'}</span>
                     <span className="n centre">{pj.niveau}</span><span className="n centre">{pj.pvMax}</span><span className="n centre">{pj.ca}</span><span className="n centre">{pj.perception}</span>
@@ -61,6 +63,17 @@ export function EcranJoueursMJ() {
               })}
             </div>
           )}
+        {partie.personnages.length > 0 && (
+          <section className="carte" aria-label="Langues du groupe">
+            <h2 className="t">Langues du groupe</h2>
+            <dl className="langues-groupe">
+              {languesDuGroupe(partie.personnages).map(({ langue, qui }) => (
+                <div key={langue}><dt>{langue}</dt><dd>{partie.personnages.length > 1 && qui.length === partie.personnages.length ? 'Tout le groupe'
+                  : qui.map((x, i) => <span key={x.id} className={presents.includes(x.id) ? '' : 'doux'}>{i > 0 && ', '}{x.nom}{!presents.includes(x.id) && ' (absent)'}</span>)}</dd></div>
+              ))}
+            </dl>
+          </section>
+        )}
         <p className="petit doux" style={{ margin: 0 }}>Seuls les présents entrent en combat. PV et CA sont proposés au début de chaque combat, où tu peux les corriger.</p>
       </main>
       {edition && (

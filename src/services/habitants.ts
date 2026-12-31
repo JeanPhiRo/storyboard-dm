@@ -90,8 +90,9 @@ export function visageDe(av: Aventure, pnj: Pnj): { image?: string; cadrage?: Pn
   return { image: m?.illustration, cadrage: m?.portrait };
 }
 
-/** Visage à mettre sur un pion : un allié, ou un ennemi que les joueurs ont reconnu. Avant, son code seul : l'image le trahirait. */
-export function visageDuPion(av: Aventure, c: { camp: string; pnj?: string; nom: string; nomPropre?: string }) {
+/** Visage à mettre sur un pion : un personnage qui a son portrait, un allié, ou un ennemi que les joueurs ont reconnu. Avant, son code seul : l'image le trahirait. */
+export function visageDuPion(av: Aventure, c: { camp: string; ref?: string; pnj?: string; nom: string; nomPropre?: string }, p?: Pick<Partie, 'personnages'>): { image?: string; cadrage?: Pnj['cadrage'] } | undefined {
+  if (c.camp === 'pj') { const image = p?.personnages.find((x) => x.id === c.ref)?.portrait; return image ? { image } : undefined; }
   const pnj = c.camp === 'pnj' || (c.camp === 'monstre' && c.nom === c.nomPropre) ? av.pnj.find((x) => x.id === c.pnj) : undefined;
   return pnj && visageDe(av, pnj);
 }

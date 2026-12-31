@@ -4,6 +4,8 @@ import type { Ambiances, ChoixEtape } from '../modele/partie';
 
 /** Dossier des images ajoutées par le MJ, à côté de celles du pack : une mise à jour du pack ne les efface pas. */
 export const DOSSIER_PERSO = 'perso/';
+/** Portraits des personnages : dans le dossier du MJ (gardés et exportés comme ses images), mais hors de la galerie des étapes. */
+export const DOSSIER_PORTRAITS = `${DOSSIER_PERSO}portraits/`;
 
 /** Fixe ou retire (`undefined`) un choix pour une ou plusieurs étapes. */
 export function choisir(a: Ambiances, etapes: string[], champ: keyof ChoixEtape, valeur: string | undefined): Ambiances {

@@ -6,7 +6,8 @@ import { apparenceDe, armeDe, assommer, attaquesDe, basculerEtat, caAvec, change
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
 import { chiffres, ChoixCible, majCombat, HOSTILE } from './communs';
-import { libelleIdentite } from '../../../services/personnages';
+import { languesDe, libelleIdentite } from '../../../services/personnages';
+import { AvatarPj } from '../joueurs/AvatarPj';
 
 function Mini({ l, children }: { l: string; children: React.ReactNode }) {
   return <div className="fiche-mini"><div className="lab">{l}</div><div className="n">{children}</div></div>;
@@ -59,7 +60,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
   return (
     <article className={`combat-fiche ${role} ${c.camp}`} aria-label={`${titre} : ${c.nom}`}>
       <div className="combat-fiche-tete">
-        {profil?.illustration ? <Portrait packId={aventure.id} m={profil} /> : <div className={`combat-initiales ${c.camp}`}>{c.court}</div>}
+        {pj?.portrait ? <AvatarPj className={`combat-initiales ${c.camp}`} pj={pj} /> : profil?.illustration ? <Portrait packId={aventure.id} m={profil} /> : <div className={`combat-initiales ${c.camp}`}>{c.court}</div>}
         <div className="combat-fiche-nom">
           <div className="lab">{titre}</div>
           <h2 className="t">{ennemi ? <span className="combat-code">{c.nom}</span> : c.nomPropre ?? c.nom} <span className="petit doux">{sousTitre}</span></h2>
@@ -83,6 +84,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
         <div key={t.nom} className="petit"><strong>{t.nom}</strong> {t.etiquette && <span className="pastille fiche-etiquette">{t.etiquette}</span>}{t.texte}</div>
       ))}
       {profil && <div className="combat-carac" title={profil.details || undefined}>{profil.carac.map((v, i) => <span key={CARAC[i]}>{CARAC[i]} <strong>{signe(mod(v))}</strong></span>)}{perception && <span>Perception <strong>{perception}</strong></span>}</div>}
+      {pj && languesDe(pj).length > 0 && <div className="petit"><span className="lab">Langues</span> {languesDe(pj).join(', ')}</div>}
       {pj?.objectif && <div className="petit texte-libre"><span className="lab">Objectifs secondaires</span><br />{pj.objectif}</div>}
       {pj?.notes && <div className="petit texte-libre"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
       </div>}
@@ -106,7 +108,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
         <button type="submit" className="btn danger" disabled={n === 0}>Dégâts</button>
         <button type="button" className="btn soin" disabled={n === 0} onClick={() => appliquer(n)}>Soin</button>
         <span className="espace" />
-        {(profil || pj?.objectif || pj?.notes) && <button type="button" className="btn" aria-expanded={details} onClick={() => setDetails(!details)}>Détails</button>}
+        {(profil || pj?.objectif || pj?.notes || (pj && languesDe(pj).length > 0)) && <button type="button" className="btn" aria-expanded={details} onClick={() => setDetails(!details)}>Détails</button>}
         <button type="button" className="btn" aria-expanded={menu === 'etat'} onClick={() => setMenu(menu === 'etat' ? null : 'etat')}>{c.etats.length > 0 ? `État (${c.etats.length})` : '+ État'}</button>
                 <button type="button" className="btn" aria-label="Autres réglages" title="Initiative, CA, cible, retirer du combat" aria-expanded={menu === 'plus'} onClick={() => setMenu(menu === 'plus' ? null : 'plus')}>⋯</button>
         {menu && (

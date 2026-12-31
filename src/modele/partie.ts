@@ -23,6 +23,10 @@ export interface Personnage {
   /** Absente des anciennes fiches, où `classe` contenait « Guerrier nain ». */
   race?: string;
   classe: string;
+  /** Absentes : celles de la race et de la classe. */
+  langues?: string[];
+  /** Image carrée ajoutée par le MJ (chemin dans DOSSIER_PORTRAITS). */
+  portrait?: string;
   pvMax: number;
   ca: number;
   perception: number;

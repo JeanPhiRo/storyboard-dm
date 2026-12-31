@@ -6,7 +6,7 @@ import { useImage } from '../../../etat/images';
 import { audio } from '../../../services/audio';
 import { sceneEnCours } from '../../../services/partie';
 import { blocsDuChapitre, nomEtape } from '../../../services/etapes';
-import { DOSSIER_PERSO, choisir, etapesAvec, illustrationPack } from '../../../services/ambiances';
+import { DOSSIER_PERSO, DOSSIER_PORTRAITS, choisir, etapesAvec, illustrationPack } from '../../../services/ambiances';
 import { Fenetre } from '../../../composants/Fenetre';
 import type { Aventure } from '../../../modele/pack';
 import type { Musique, TypeMusique } from '../../../modele/partie';
@@ -52,7 +52,7 @@ function Galerie({ pack, etape, fermer }: { pack: Aventure; etape: string; ferme
   const choisie = ambiances[etape]?.illustration;
   const [sel, setSel] = useState(choisie && images.includes(choisie) ? choisie : dePack);
   const [retrait, setRetrait] = useState(false);
-  const miennes = images.filter((x) => x.startsWith(DOSSIER_PERSO));
+  const miennes = images.filter((x) => x.startsWith(DOSSIER_PERSO) && !x.startsWith(DOSSIER_PORTRAITS));
   const duPack = [...new Set(['intro', ...pack.scenes.map((s) => s.id)].map((id) => illustrationPack(pack, id)))].filter((x): x is string => !!x && images.includes(x));
   const ajouter = async (fichiers: File[]) => { effacerErreur(); for (const f of fichiers) { const c = await ajouterImage(f); if (c) setSel(c); } };
   const usages = sel ? etapesAvec(pack, ambiances, sel) : [];

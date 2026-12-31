@@ -245,12 +245,12 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           {p.ko && !p.assomme && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>
       ))}
-      {/* Ennemi reconnu : ses initiales, au-dessus des pions voisins, pour le retrouver dans la liste. */}
-      {pions.filter((p) => p.url && p.camp === 'monstre').map((p) => {
+      {/* Ennemi reconnu ou personnage : ses initiales, au-dessus des pions voisins, pour le retrouver dans la liste. */}
+      {pions.filter((p) => p.url && p.camp !== 'pnj').map((p) => {
         const corps = r * 0.62, l = p.court.length * corps * 0.62 + corps * 0.6;
         return (
           <g key={`code-${p.id}`} className="code-pion" transform={`translate(${p.x + r * 0.82} ${p.y - r * 0.78})`} opacity={p.cache || (p.ko && !p.assomme) ? 0.7 : 1} pointerEvents="none">
-            <rect x={-l / 2} y={-corps * 0.62} width={l} height={corps * 1.24} rx={corps * 0.35} fill="#15161C" stroke={p.etats?.includes('Calmé') ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR.monstre} strokeWidth={1.2 * trait} />
+            <rect x={-l / 2} y={-corps * 0.62} width={l} height={corps * 1.24} rx={corps * 0.35} fill="#15161C" stroke={p.etats?.includes('Calmé') ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR[p.camp]} strokeWidth={1.2 * trait} />
             <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill="#EEEAE0">{p.court}</text>
           </g>
         );

@@ -157,8 +157,8 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   const urls = useImages(aventure?.id, decors.map((d) => d.image));
   // Un compagnon hors combat n'a que son visage, à côté du groupe : le pion d'un combat terminé ne le double pas.
   const enScene = combat.combattants.filter((c) => !(combat.termine && partie && estCompagnon(partie, c)));
-  const visages = useImages(aventure?.id, [...habitants.map((h) => visageDe(aventure!, h.pnj)), ...[...attente.map((e) => e.pion), ...enScene].map((c) => visageDuPion(aventure!, c))].flatMap((v) => v?.image ?? []));
-  const visage = (c: Combattant) => { const v = aventure && visageDuPion(aventure, c); return v ? { url: visages[v.image ?? ''], cadrage: v.cadrage } : {}; };
+  const visages = useImages(aventure?.id, [...habitants.map((h) => visageDe(aventure!, h.pnj)), ...[...attente.map((e) => e.pion), ...enScene].map((c) => visageDuPion(aventure!, c, partie ?? undefined))].flatMap((v) => v?.image ?? []));
+  const visage = (c: Combattant) => { const v = aventure && visageDuPion(aventure, c, partie ?? undefined); return v ? { url: visages[v.image ?? ''], cadrage: v.cadrage } : {}; };
   // Vue choisie par le MJ ; sans elle, le cadrage automatique suit les pions.
   const [vue, setVue] = useState<VueCarte>();
   const prise = useRef<{ x: number; y: number; vue: VueCarte } | null>(null);

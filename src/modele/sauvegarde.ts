@@ -42,7 +42,7 @@ const partie = z.looseObject({
   format: nombre, id: texte.min(1), packId: texte.min(1), packTitre: texte.optional(), nom: texte,
   creeLe: nombre, modifieLe: nombre,
   personnages: z.array(z.looseObject({
-    id: texte, joueurId: texte, nom: texte, race: texte.optional(), classe: texte,
+    id: texte, joueurId: texte, nom: texte, race: texte.optional(), classe: texte, langues: z.array(texte).optional(), portrait: texte.optional(),
     pvMax: nombre, ca: nombre, perception: nombre, porteeTir: nombre.optional(), niveau: nombre, objectif: texte, notes: texte,
   })),
   // Une partie a toujours une séance ouverte : le journal et le groupe présent en dépendent.

@@ -11,7 +11,7 @@ import { reprendreInventaire } from '../services/inventaire';
 import { reprendreGains } from '../services/gains';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
 import { copieAncienne, nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
-import { DOSSIER_PERSO, choisir, fusionner, illustrer } from '../services/ambiances';
+import { DOSSIER_PERSO, DOSSIER_PORTRAITS, choisir, fusionner, illustrer } from '../services/ambiances';
 import { oublierImages } from './images';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
 import type { Pointeur } from '../services/pointeur';
@@ -38,6 +38,8 @@ interface Etat {
   images: string[];
   /** Ajoute une image de l'ordinateur et rend son chemin, ou null si ce n'est pas une image lisible. */
   ajouterImage(f: File): Promise<string | null>;
+  /** Range un portrait déjà recadré et rend son chemin. */
+  ajouterPortrait(b: Blob): Promise<string | null>;
   supprimerImage(chemin: string): Promise<void>;
   /** Le pointeur n'est montré aux joueurs que si le MJ l'a activé (décoché à chaque ouverture). */
   pointeurActif: boolean;
@@ -154,6 +156,18 @@ export const useMagasin = create<Etat>((set, get) => ({
       return chemin;
     } catch (e) {
       set({ erreur: `Image non enregistrée : ${(e as Error).message}` });
+      return null;
+    }
+  },
+  async ajouterPortrait(b) {
+    const av = get().aventure; if (!av) return null;
+    try {
+      const chemin = `${DOSSIER_PORTRAITS}${crypto.randomUUID()}`;
+      await depotImages.ecrire(`${av.id}/${chemin}`, b);
+      set({ images: [...get().images, chemin] });
+      return chemin;
+    } catch (e) {
+      set({ erreur: `Portrait non enregistré : ${(e as Error).message}` });
       return null;
     }
   },
