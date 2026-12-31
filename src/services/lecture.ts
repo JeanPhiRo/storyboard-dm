@@ -57,3 +57,7 @@ export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'>, te
   for (const [cle, texte] of Object.entries(textes)) if (!vues.has(cle)) liste.push({ cle, etape: 'Absente du pack', rubrique: '', texte });
   return liste;
 }
+
+/** Les seuls textes qui diffèrent encore de ceux du pack. */
+export const textesPropres = (av: Aventure, textes: Textes): Textes =>
+  Object.fromEntries(textesModifies(av, textes).map((t) => [t.cle, t.texte]));

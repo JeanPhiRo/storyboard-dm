@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Scene } from '../../src/modele/pack';
-import { avecTexte, poserTextes, texteALire, textesModifies } from '../../src/services/lecture';
+import { avecTexte, poserTextes, texteALire, textesModifies, textesPropres } from '../../src/services/lecture';
 
 const scene = (encadres: string[], titresEncadres?: string[]) => ({ id: 's', encadres, titresEncadres }) as unknown as Scene;
 
@@ -39,5 +39,10 @@ describe('Texte à lire aux joueurs', () => {
       { cle: 's/notes', etape: 'Tanière, 4. Pont', rubrique: 'Notes MJ', texte: '', original: 'n' },
       { cle: 'vieux/notes', etape: 'Absente du pack', rubrique: '', texte: 'v' },
     ]);
+  });
+  it('au changement de pack, oublie les textes devenus ceux du pack et garde les autres', () => {
+    const av = { introduction: [], scenes: [{ ...scene(['a', 'b']), titre: 'Pont', notes: 'n' }, { ...scene(['c']), id: 's2', titre: 'Mare', notes: 'm' }] } as unknown as Parameters<typeof textesPropres>[0];
+    expect(textesPropres(av, { 's/lire/0': 'a', 's/lire': 'a\n----\nb', 's/notes': 'n', 's2/lire/0': 'C', 's2/notes': 'M', 'vieux/notes': 'v' }))
+      .toEqual({ 's2/lire': 'C', 's2/notes': 'M', 'vieux/notes': 'v' });
   });
 });

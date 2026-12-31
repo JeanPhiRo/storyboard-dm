@@ -4,7 +4,7 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
-import { avecTexte, poserTextes, textesModifies } from '../services/lecture';
+import { avecTexte, poserTextes, textesModifies, textesPropres } from '../services/lecture';
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
 import { coderVus, reprendreEnnemis, reprendreMorts, suivreMorts } from '../services/ennemis';
@@ -231,6 +231,7 @@ export const useMagasin = create<Etat>((set, get) => ({
 
   async installerPack({ aventure, images }) {
     try {
+      const ancien = get().aventures.find((a) => a.id === aventure.id);
       await depotImages.supprimerPack(aventure.id);
       await depotImages.ecrireTout(images);
       await depotPacks.ecrire(aventure);
@@ -238,6 +239,13 @@ export const useMagasin = create<Etat>((set, get) => ({
       canal?.images(aventure.id);
       const aventures = [...get().aventures.filter((a) => a.id !== aventure.id), aventure];
       set({ aventures });
+      if (ancien) {
+        // Un texte devenu celui du pack n'est plus une modification : il suit les corrections du nouveau pack.
+        const cle = `textes:${aventure.id}`;
+        const textes = textesPropres(ancien, (await depotReglages.lire<Record<string, string>>(cle)) ?? {});
+        await depotReglages.ecrire(cle, textes);
+        if (get().aventure?.id === aventure.id) set({ textes });
+      }
       if (get().aventure?.id === aventure.id) {
         set({ images: await depotImages.chemins(aventure.id) });
         get().changerAmbiances((a) => a);
