@@ -41,10 +41,10 @@ export function nomsUniques(parties: Partie[]): Partie[] {
 }
 
 /** « Les-Lames-de-Neverwinter_2026-12-24.sbdm », à la date locale du MJ. */
-export function nomFichierExport(nom: string, d = new Date()): string {
+export function nomFichierExport(nom: string, d = new Date(), fin = '.sbdm'): string {
   const deux = (n: number) => String(n).padStart(2, '0');
   const base = nom.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'partie';
-  return `${base}_${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}.sbdm`;
+  return `${base}_${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}${fin}`;
 }
 
 const JOUR = 86_400_000;
