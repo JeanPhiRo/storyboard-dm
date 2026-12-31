@@ -69,7 +69,7 @@ export function EcranScene() {
 
         <section key={`${scene.id}-notes`} className="carte style-lire">
             <TexteModifiable original={scene.notes ?? ''} modifie={textes[`${scene.id}/notes`]} enregistrer={(v) => ecrireTexte(`${scene.id}/notes`, v)}
-              titre={<h2 className="t">Notes MJ</h2>} />
+              titre={<h2 className="t" style={{ color: 'var(--or)' }}>Notes MJ</h2>} />
         </section>
 
         <Paroles aventure={aventure} partie={partie} scene={scene} presents={presents} />

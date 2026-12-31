@@ -201,7 +201,7 @@ export function EcranPnj() {
               </section>
             )}
             <section className="carte">
-              <h2 className="t">Notes MJ</h2>
+              <h2 className="t" style={{ color: 'var(--or)' }}>Notes MJ</h2>
               <textarea className="champ" value={ep.notes} aria-label={`Notes sur ${pnj.nom}`} placeholder="Promesses faites, ce qu’il pense du groupe…"
                 onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, pnj: { ...p.pnj, [pnj.id]: { ...(p.pnj[pnj.id] ?? ep), notes: v } } })); }} />
             </section>
