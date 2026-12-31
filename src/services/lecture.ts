@@ -1,0 +1,32 @@
+// Texte à lire aux joueurs : un seul par étape. Les encadrés du pack y sont réunis, séparés par un trait en pointillé.
+// Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
+import type { Scene } from '../modele/pack';
+
+type Textes = Record<string, string>;
+const TRAIT = '\n----\n';
+
+const reunir = (scene: Scene, parties: string[]) => parties.map((t, i) => {
+  const titre = scene.titresEncadres?.[i];
+  return t.trim() && titre ? `**++${titre}++**\n\n${t.trim()}` : t.trim();
+}).filter(Boolean).join(TRAIT);
+
+export function texteALire(scene: Scene, textes: Textes): { original: string; modifie?: string } {
+  // Un seul encadré : rendu tel quel, son titre compris s'il en a un.
+  const original = reunir(scene, scene.encadres);
+  const anciens = scene.encadres.map((t, i) => textes[`${scene.id}/lire/${i}`] ?? t);
+  const repris = anciens.some((t, i) => t !== scene.encadres[i]);
+  return { original, modifie: textes[`${scene.id}/lire`] ?? (repris ? reunir(scene, anciens) : undefined) };
+}
+
+/** Enregistre un texte modifié, ou l'efface (undefined). Le texte réuni d'une étape remplace ses anciens morceaux. */
+export function avecTexte(textes: Textes, cle: string, v: string | undefined): Textes {
+  const suite = Object.fromEntries(Object.entries(textes).filter(([k]) => k !== cle && !(cle.endsWith('/lire') && k.startsWith(`${cle}/`))));
+  return v === undefined ? suite : { ...suite, [cle]: v };
+}
+
+/** Textes d'une sauvegarde posés sur ceux du poste : elle l'emporte, même si elle date d'avant la réunion des encadrés. */
+export function poserTextes(poste: Textes, sauvegarde: Textes): Textes {
+  const repris = new Set(Object.keys(sauvegarde).filter((k) => /\/lire(\/\d+)?$/.test(k)).map((k) => k.replace(/\/\d+$/, '')));
+  const gardes = Object.entries(poste).filter(([k]) => !repris.has(k.replace(/\/lire\/\d+$/, '/lire')) || k.startsWith('intro/'));
+  return { ...Object.fromEntries(gardes), ...sauvegarde };
+}

@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
+import { avecTexte, poserTextes } from '../services/lecture';
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
 import { coderVus, reprendreEnnemis, reprendreMorts, suivreMorts } from '../services/ennemis';
@@ -129,8 +130,7 @@ export const useMagasin = create<Etat>((set, get) => ({
   textes: {},
   ecrireTexte(cle, v) {
     const av = get().aventure; if (!av) return;
-    const textes = { ...get().textes };
-    if (v === undefined) delete textes[cle]; else textes[cle] = v;
+    const textes = avecTexte(get().textes, cle, v);
     set({ textes });
     void depotReglages.ecrire(`textes:${av.id}`, textes);
   },
@@ -359,7 +359,7 @@ export const useMagasin = create<Etat>((set, get) => ({
       const partie = { ...s.partie, nom: nom.trim() };
       if (s.textes && Object.keys(s.textes).length) {
         const cle = `textes:${s.partie.packId}`;
-        await depotReglages.ecrire(cle, { ...((await depotReglages.lire<Record<string, string>>(cle)) ?? {}), ...s.textes });
+        await depotReglages.ecrire(cle, poserTextes((await depotReglages.lire<Record<string, string>>(cle)) ?? {}, s.textes));
       }
       if (s.ambiances && Object.keys(s.ambiances).length) {
         const cle = `ambiances:${s.partie.packId}`;

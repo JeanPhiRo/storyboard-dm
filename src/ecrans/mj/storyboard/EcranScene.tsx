@@ -7,6 +7,7 @@ import { annulerPrise, dejaPris, prendreObjet } from '../../../services/inventai
 import {
   annulerEvenement, changerStatutScene, repereVisible, realiserEvenement,
 } from '../../../services/partie';
+import { texteALire } from '../../../services/lecture';
 import { OuvrirPlateau } from '../combat/communs';
 import { presentsDe } from '../../../services/habitants';
 import { Paroles, PnjPresents } from './PnjDuLieu';
@@ -22,6 +23,7 @@ export function EcranScene() {
   const ecrireTexte = useMagasin((s) => s.ecrireTexte);
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
+  const lire = texteALire(scene, textes);
   const boutique = aventure.boutiques?.find((b) => b.id === scene.boutique);
   // Le choix ne vaut que pour cette étape : la suivante s'ouvre sur son texte.
   const presentation = scene.presentation ?? [];
@@ -58,12 +60,12 @@ export function EcranScene() {
               : <>caché aux joueurs jusqu’à ce que l’étape soit <strong>terminée</strong> (fin du combat ou bouton « Terminée »).</>}
           </div>
         ))}
-        {scene.encadres.map((t, i) => (
-          <section key={`${scene.id}-${i}`} className="carte lire">
-            <TexteModifiable original={t} modifie={textes[`${scene.id}/lire/${i}`]} enregistrer={(v) => ecrireTexte(`${scene.id}/lire/${i}`, v)}
-              titre={<><div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>{scene.titresEncadres?.[i] && <h2 className="t" style={{ fontSize: 22 }}>{scene.titresEncadres[i]}</h2>}</>} />
+        {lire.original && (
+          <section key={`${scene.id}-lire`} className="carte lire">
+            <TexteModifiable original={lire.original} modifie={lire.modifie} enregistrer={(v) => ecrireTexte(`${scene.id}/lire`, v)}
+              titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
           </section>
-        ))}
+        )}
 
         <PnjPresents key={`${scene.id}-pnj`} aventure={aventure} partie={partie} scene={scene} presents={presents} />
 

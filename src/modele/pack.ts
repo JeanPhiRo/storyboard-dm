@@ -55,7 +55,7 @@ export const Scene = z.looseObject({
   // Onglets « Réservé au MJ » placés avant la page de l'étape (contexte, chapitre), qui devient l'onglet « L'histoire ». Texte modifié : <étape>/presentation/<id>.
   presentation: z.array(z.looseObject({ id: z.string(), titre: z.string(), texte: z.string() })).optional(),
   encadres: z.array(z.string()).default([]),
-  /** Titre de chaque encadré à lire, dans le même ordre. */
+  /** Titre de chaque encadré à lire, dans le même ordre. L'application les réunit en un seul texte (services/lecture.ts). */
   titresEncadres: z.array(z.string()).optional(),
   notes: z.string().default(''),
   creatures: z.array(z.looseObject({
