@@ -179,7 +179,9 @@ export function EcranCombat() {
         setFenetre(null);
         reprendreAmbiance();
         setChoisi(null); setAutre(false);
-        maj((av, p) => terminerCombat(av, p, Date.now(), choix));
+        // Retour à l'étape du combat ; le plateau et le bilan restent dans le menu Combat.
+        maj((av, p) => ({ ...terminerCombat(av, p, Date.now(), choix), sceneCourante: combat.scene }));
+        aller('storyboard');
       }} />}
     </main>
   );

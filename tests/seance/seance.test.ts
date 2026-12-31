@@ -152,6 +152,10 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Terminer le combat' }).click();
   await page.getByRole('button', { name: 'Le groupe a fui' }).click();
   await page.getByRole('button', { name: 'Terminer sans PX' }).click();
+  // La fin du combat ramène à son étape ; le bilan reste dans le menu Combat
+  await page.getByRole('heading', { name: 'Le nid' }).first().waitFor();
+  await page.getByRole('group', { name: 'Musique', exact: true }).waitFor();
+  await menu(page, 'Combat');
   await expect.poll(() => tour.innerText()).toContain('Combat interrompu');
   await page.getByRole('button', { name: 'Reprendre le combat' }).click();
   await page.getByLabel('Initiative de Aria').fill('30');
@@ -170,6 +174,9 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => page.locator('.etat-pion').allTextContents().then((l) => l.join())).toContain('Assommé');
   await page.getByRole('button', { name: 'Terminer le combat' }).click();
   await page.getByRole('button', { name: 'Terminer et donner 75 PX' }).click();
+  await page.getByRole('heading', { name: 'Le nid' }).first().waitFor();
+  await page.getByRole('group', { name: 'Musique', exact: true }).waitFor();
+  await menu(page, 'Combat');
   await expect.poll(() => page.getByLabel('Bilan du combat').innerText()).toMatch(/2\s*sur 3[^]*Assommés\s*1/i);
 
   // Un événement clef termine la quête et donne 50 PX à chacun
