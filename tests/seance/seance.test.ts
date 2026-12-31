@@ -57,14 +57,12 @@ const menu = (page: Page, nom: string) => page.locator('.barre-icones').getByRol
 /** Montre l'illustration de l'étape aux joueurs, ou sa carte si elle n'a pas d'image. */
 const montrer = (page: Page) => page.locator('.haut-etape').getByRole('button', { name: /^Afficher/ }).click();
 
-/** Le menu et la colonne des étapes sont fermés à l'ouverture d'une partie ; le bouton de l'en-tête les ouvre. */
-async function ouvrirMenu(page: Page) {
-  const bouton = page.getByRole('button', { name: 'Ouvrir le menu' });
-  await bouton.waitFor();
-  expect(await page.locator('.barre-icones, .colonne-etapes').count()).toBe(0);
-  await bouton.click();
+/** Le menu et la colonne des étapes sont ouverts à l'ouverture d'une partie. */
+const menuOuvert = async (page: Page) => {
+  await page.getByRole('button', { name: 'Fermer le menu' }).waitFor();
+  await page.locator('.barre-icones').waitFor();
   await page.locator('.colonne-etapes').waitFor();
-}
+};
 
 it('mène une séance du pack à la restauration', async () => {
   const { contexte, page } = await poste();
@@ -73,7 +71,7 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Créer et ouvrir' }).click();
 
   // Le groupe
-  await ouvrirMenu(page);
+  await menuOuvert(page);
   await menu(page, 'Joueurs');
   for (const [nom, joueur] of [['Aria', 'Léa'], ['Bram', 'Tom']]) {
     await page.getByRole('button', { name: 'Ajouter un personnage' }).click();
@@ -100,7 +98,10 @@ it('mène une séance du pack à la restauration', async () => {
   await menu(page, 'Musiques et illustrations');
   await page.locator('input[type=file][accept*="audio"]').first().setInputFiles(musique());
   await page.getByRole('button', { name: 'Écouter : Cave humide' }).first().click();
+  const enLecture = page.getByRole('region', { name: 'Lecture en cours' });
+  await expect.poll(() => enLecture.innerText()).toMatch(/en cours de lecture\s+Cave humide\.\w+/i);
   await page.getByRole('button', { name: 'Pause : Cave humide' }).first().click();
+  await expect.poll(() => enLecture.innerText()).toMatch(/en pause/i);
   // Et une image, pour la première étape
   await page.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).click();
   await page.locator('input[type=file][accept*="image"]').setInputFiles(image);
@@ -204,7 +205,7 @@ it('mène une séance du pack à la restauration', async () => {
   await contexte.setOffline(false);
 
   // Le village : la carte se dévoile quartier par quartier, un clic ouvre un lieu, le marchand vend et rachète
-  await ouvrirMenu(page);
+  await menuOuvert(page);
   await menu(page, 'Storyboard');
   await page.getByRole('button', { name: 'Suivante' }).click();
   await montrer(page);
@@ -261,6 +262,7 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByLabel('Situation de Le meunier').selectOption('avec-le-groupe');
   await menu(page, 'Storyboard');
   await page.getByRole('heading', { name: 'PNJ présents' }).waitFor();
+  expect(await page.getByText('Dialogues et informations à révéler').count()).toBe(0);
   await page.getByRole('button', { name: 'Montrer La forgeronne' }).click();
   await page.locator('.segment-plein').getByRole('button', { name: 'Carte', exact: true }).click();
   await expect.poll(() => joueurs.locator('.visage').count()).toBe(2);
@@ -284,7 +286,7 @@ it('mène une séance du pack à la restauration', async () => {
   const { page: autre } = await poste();
   await autre.getByLabel('Fichier de sauvegarde').setInputFiles(chemin);
   await expect.poll(() => autre.locator('.pill-px').innerText()).toContain('175');
-  await ouvrirMenu(autre);
+  await menuOuvert(autre);
   await menu(autre, 'Joueurs');
   await autre.getByRole('button', { name: 'Aria', exact: true }).waitFor();
   await expect.poll(() => autre.locator('.groupe .avatar-image').count()).toBe(1);
@@ -305,7 +307,7 @@ it('sépare la version de test de l’application', async () => {
   await page.getByRole('button', { name: 'Nouvelle partie' }).click();
   await page.getByLabel('Nom de l’aventure').fill('Vraie partie');
   await page.getByRole('button', { name: 'Créer et ouvrir' }).click();
-  await page.getByRole('button', { name: 'Ouvrir le menu' }).waitFor();
+  await page.getByRole('button', { name: 'Fermer le menu' }).waitFor();
   // Le service hors ligne de l'application est en place : il ne doit pas répondre pour test/.
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));
   await page.reload();
@@ -322,7 +324,7 @@ it('sépare la version de test de l’application', async () => {
   await essai.getByRole('button', { name: 'Nouvelle partie' }).click();
   await essai.getByLabel('Nom de l’aventure').fill('Partie d’essai');
   await essai.getByRole('button', { name: 'Créer et ouvrir' }).click();
-  await essai.getByRole('button', { name: 'Ouvrir le menu' }).waitFor();
+  await essai.getByRole('button', { name: 'Fermer le menu' }).waitFor();
   const accueil = await contexte.newPage();
   await accueil.goto(adresse);
   await accueil.getByText('Vraie partie').first().waitFor();

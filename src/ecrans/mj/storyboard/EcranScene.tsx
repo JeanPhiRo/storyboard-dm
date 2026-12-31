@@ -1,4 +1,4 @@
-// Écran MJ d'une scène ou d'une salle : encadrés, PNJ, notes, dialogues, événements, trésor.
+// Écran MJ d'une scène ou d'une salle : encadrés, PNJ, notes, événements, trésor.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
@@ -10,7 +10,7 @@ import {
 import { texteALire } from '../../../services/lecture';
 import { OuvrirPlateau } from '../combat/communs';
 import { presentsDe } from '../../../services/habitants';
-import { Paroles, PnjPresents } from './PnjDuLieu';
+import { PnjPresents } from './PnjDuLieu';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { AfficherBoutique, PanneauBoutique } from './PanneauBoutique';
 import { EnteteEtape } from './EnteteEtape';
@@ -74,7 +74,6 @@ export function EcranScene() {
               titre={<h2 className="t titre-mj">Notes MJ</h2>} />
         </section>
 
-        <Paroles aventure={aventure} partie={partie} scene={scene} presents={presents} />
         <section className="carte">
           <h2 className="t">Mes notes</h2>
           <textarea className="champ" value={partie.notes[scene.id] ?? ''} placeholder="Ce qui s’est passé ici, idées, rappels…"
