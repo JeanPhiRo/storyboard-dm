@@ -7,7 +7,7 @@ import { jouerMusique } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
-import { ChoixCible, majCombat, OuvrirPlateau, Plateau, resumeBilan, RetourStoryboard } from './communs';
+import { ChoixCible, majCombat, OuvrirPlateau, Plateau, resumeBilan, RetourStoryboard, RENFORTS, REPRENDRE } from './communs';
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
 import { JetAttaque } from './JetAttaque';
@@ -15,9 +15,6 @@ import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
 import { useToucheTour } from './useToucheTour';
 
-const RENFORTS = 'De nouveaux ennemis arrivent : le combat reprend là où il s’est arrêté, les morts restent morts';
-
-const REPRENDRE = 'Les ennemis sont là où ils étaient, avec leurs PV ; les morts restent morts';
 
 function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
   const { aventure, partie, maj } = useMagasin();

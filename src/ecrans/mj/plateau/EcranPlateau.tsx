@@ -8,7 +8,7 @@ import { faireVenir, remettreSurLaCarte, retires } from '../../../services/ennem
 import { allerEtape, carteDejaAffichee, centrerZone, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
 import { estCompagnon, habitantsDe, montrerSurCarte, ramenerHabitant } from '../../../services/habitants';
 import { COULEUR_PNJ, Vignette, cadre, statutEcrit } from '../pnj/EcranPnj';
-import { Oeil, Plateau, Viseur } from '../combat/communs';
+import { Oeil, Plateau, Viseur, RENFORTS, REPRENDRE } from '../combat/communs';
 
 /** Statut d'un quartier du village. */
 const STATUT = { 'non-visitee': ' · non visité', 'en-cours': ' · en cours', visitee: ' · visité', videe: ' · terminé' };
@@ -44,7 +44,11 @@ export function EcranPlateau() {
         <button className="btn" onClick={() => aller('storyboard')}>Revenir au storyboard</button>
         {combat && <button className="btn or" onClick={() => aller('combat')}>Revenir au combat</button>}
         {!combat && attente.some((e) => e.ici === scene.id) && !bilanDe(partie, scene.id) && <button className="btn or" onClick={() => { maj((av, p) => ouvrirPreparation(av, p, scene.id)); aller('combat'); }}>Préparer le combat</button>}
-        {!combat && aReprendre(aventure, partie, scene.id) && <button className="btn or" title="Les ennemis sont là où ils étaient, avec leurs PV ; les morts restent morts" onClick={() => { maj((av, p) => ouvrirRenforts(av, p, scene.id)); aller('combat'); }}>Reprendre le combat</button>}
+        {!combat && bilanDe(partie, scene.id) && (() => {
+          // Le groupe avait fui, ou un ennemi est redevenu hostile : on reprend. Sinon, tout est réglé ici : de nouveaux ennemis peuvent arriver.
+          const reprendre = aReprendre(aventure, partie, scene.id);
+          return <button className={`btn ${reprendre ? 'or' : 'contour-or'}`} title={reprendre ? REPRENDRE : RENFORTS} onClick={() => { maj((av, p) => ouvrirRenforts(av, p, scene.id)); aller('combat'); }}>{reprendre ? 'Reprendre le combat' : 'Renforts'}</button>;
+        })()}
       </div>
       <div className="combat-zone">
         {(zones.length > 0 || habitants.length > 0) && <section className={`plateau-zones ${enJeu ? 'large' : ''}`} aria-label="Zones de la carte">

@@ -178,6 +178,13 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('group', { name: 'Musique', exact: true }).waitFor();
   await menu(page, 'Combat');
   await expect.poll(() => page.getByLabel('Bilan du combat').innerText()).toMatch(/2\s*sur 3[^]*Assommés\s*1/i);
+  // Depuis le plateau de l'étape, des renforts peuvent arriver : la préparation s'ouvre, et s'abandonne sans rien changer
+  await menu(page, 'Storyboard');
+  await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
+  await page.getByRole('button', { name: 'Renforts', exact: true }).click();
+  await page.getByRole('heading', { name: 'Des renforts arrivent' }).waitFor();
+  await page.getByRole('button', { name: '+ Ajouter un combattant' }).waitFor();
+  await page.getByRole('button', { name: 'Annuler', exact: true }).click();
 
   // Un événement clef termine la quête et donne 50 PX à chacun
   await menu(page, 'Quêtes');

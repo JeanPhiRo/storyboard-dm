@@ -29,6 +29,8 @@ export function resumeBilan({ tues, assommes, enfuis, calmes, px }: BilanCombat)
   return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, assommes ? `${assommes} assommé${assommes > 1 ? 's' : ''}` : '', enfuis?.length ? `${enfuis.length} enfui${enfuis.length > 1 ? 's' : ''}` : '', calmes ? `${calmes} calmé${calmes > 1 ? 's' : ''}` : '', `${px} PX remportés`].filter(Boolean).join(' · ');
 }
 
+export const RENFORTS = 'De nouveaux ennemis arrivent : le combat reprend là où il s’est arrêté, les morts restent morts';
+export const REPRENDRE = 'Les ennemis sont là où ils étaient, avec leurs PV ; les morts restent morts';
 export const HOSTILE = 'Il redevient une menace. Ses PX, s’ils sont déjà donnés, ne le seront pas une deuxième fois';
 
 export const chiffres = (s: string) => s.replace(/\D/g, '').slice(0, 3);
