@@ -160,10 +160,24 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => page.getByLabel('Bilan du combat').innerText()).toMatch(/2\s*sur 3[^]*Assommés\s*1/i);
 
   // Un événement clef termine la quête et donne 50 PX à chacun
-  await menu(page, 'Quêtes et groupe');
+  await menu(page, 'Quêtes');
   await page.getByRole('checkbox', { name: /Nid détruit/ }).check();
   const px = page.locator('.pill-px');
   await expect.poll(() => px.innerText()).toContain('175');
+  const gains = page.getByLabel('PX gagnés');
+  await expect.poll(() => gains.innerText()).toMatch(/Nid détruit[^]*\+50 PX[^]*Combat[^]*× 3, 25 PX chacun/);
+
+  // Deux potions dans l'inventaire : Aria en prend une et la boit
+  await menu(page, 'Inventaire');
+  await page.getByRole('button', { name: '+ Ajouter un objet' }).click();
+  await page.getByLabel('Nom', { exact: true }).fill('Potion de vol');
+  await page.getByLabel('Nombre').fill('2');
+  await page.getByRole('button', { name: 'Bleu' }).click();
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await page.getByRole('button', { name: /^Potion de vol/ }).click();
+  await page.getByRole('button', { name: 'Donner une Potion de vol à Aria' }).click();
+  await page.getByRole('button', { name: 'Aria boit une Potion de vol' }).click();
+  await expect.poll(() => page.getByRole('button', { name: /^Potion de vol/ }).innerText()).toContain('×1');
 
   // Sans internet, l'application se rouvre où elle en était
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => undefined));

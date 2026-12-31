@@ -36,7 +36,7 @@ export function PanneauBoutique({ boutique }: { boutique: Boutique }) {
         <Rachat boutique={boutique} />
         {(achats.length > 0 || rachats.length > 0) && <section className="carte">
           <h2 className="t">Échanges</h2>
-          {[...rachats].reverse().map((v) => <Echange key={v.id} nom={v.nom} detail={`Racheté ${montant(v.prixPc)}`} annuler={() => maj((_, p) => annulerRachat(p, boutique, v.id))} />)}
+          {[...rachats].reverse().map((v) => <Echange key={v.id} nom={v.nom} detail={`Racheté ${montant(v.prixPc)}`} annuler={() => maj((av, p) => annulerRachat(av, p, boutique, v.id))} />)}
           {[...achats].reverse().map((o) => <Echange key={o.id} nom={o.nom} detail={`Vendu ${montant(o.achat!.prixPc)}`} annuler={() => maj((_, p) => annulerAchat(p, boutique, o.id))} />)}
         </section>}
         {boutique.note && <section className="carte"><h2 className="t">Bon à savoir</h2><p className="petit sans-marge">{boutique.note}</p></section>}

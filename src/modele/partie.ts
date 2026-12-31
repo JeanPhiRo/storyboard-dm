@@ -1,6 +1,6 @@
 // Document d'une partie : il ne recopie jamais le contenu du pack,
 // il ne garde que des identifiants et des statuts.
-import type { SituationPnj, StatutPnj, StatutQuete } from './pack';
+import type { CategorieObjet, SituationPnj, StatutPnj, StatutQuete } from './pack';
 
 export const FORMAT_PARTIE = 1;
 
@@ -141,9 +141,28 @@ export interface ElementInventaire {
   nom: string;
   valeurPo?: number;
   note: string;
+  /** Potions : nombre en tout, et combien par personnage. */
+  quantite?: number;
+  repartition?: Record<string, number>;
+  /** Personnage qui porte l'objet. */
+  porteur?: string;
+  /** Fiche du pack à relire, quand ce n'est pas celle de l'identifiant. */
+  objet?: string;
+  /** Fiche écrite par le MJ. Absents : ceux du pack. */
+  categorie?: CategorieObjet;
+  description?: string;
+  effet?: string;
+  couleur?: string;
+  classes?: string[];
+  image?: string;
   /** Acheté dans une boutique du pack : de quoi annuler. `prixPc` : total payé. */
   achat?: { boutique: string; article: string; quantite: number; prixPc: number };
 }
+
+export interface MonstreGagne { nom: string; nombre: number; /** PX d'un seul, pour tout le groupe. */ px: number }
+
+/** PX gagnés en une fois. `montant` : par personnage. `ref` : événement du pack ou scène du combat. */
+export interface Gain { id: string; type: 'evenement' | 'combat' | 'mj'; heure: number; montant: number; ref?: string; motif?: string; monstres?: MonstreGagne[] }
 
 /** Ce que la partie a changé dans une boutique du pack. */
 export interface EtatBoutique {
@@ -193,6 +212,10 @@ export interface Partie {
   pxGroupeDonnes?: Record<string, number>;
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
+  /** Trésors du pack déjà récupérés, même vendus ou bus depuis. */
+  recuperes?: string[];
+  /** D'où viennent les PX. Absent des anciennes parties (voir reprendreGains). */
+  gains?: Gain[];
   boutiques?: Record<string, EtatBoutique>;
   notes: Record<string, string>;
   // Ancien emplacement des textes réécrits (première version) : repris dans les textes de l'aventure à l'ouverture.

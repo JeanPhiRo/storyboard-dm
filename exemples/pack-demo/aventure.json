@@ -30,7 +30,8 @@
     { "type": "infoPnj", "pnj": "pnj-meunier", "info": "i1" },
     { "type": "px", "montant": 50 }
   ] }],
-  "objets": [{ "id": "obj-sac", "nom": "Sac de pièces", "monnaie": { "po": 2, "pa": 5, "pc": 0 } }],
+  "objets": [{ "id": "obj-sac", "nom": "Sac de pièces et une potion", "monnaie": { "po": 2, "pa": 5, "pc": 0 }, "contient": ["obj-potion"] },
+    { "id": "obj-potion", "nom": "Potion de soins", "categorie": "potion", "quantite": 2, "couleur": "Rouge", "effet": "Rend 2d4 + 2 PV." }],
   "factions": [{ "id": "guilde", "nom": "La Guilde grise", "description": "Des artisans qui s’entraident.", "but": "Protéger les métiers.", "methodes": "Des services rendus.", "dire": "Nous n’oublions pas nos amis." }],
   "boutiques": [{ "id": "b-forge", "nom": "La forge", "pnj": "pnj-forgeronne", "note": "Fermée la nuit.", "boursePc": 2000, "articles": [
     { "id": "clou", "nom": "Clous", "prixPc": 5, "stock": 10, "poidsKg": 0.25, "description": "par 20" },

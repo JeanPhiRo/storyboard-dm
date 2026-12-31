@@ -10,6 +10,7 @@ import { ColonneEtapes } from './storyboard/ColonneEtapes';
 import { nomEtape } from '../../services/etapes';
 import { EcranPnj } from './pnj/EcranPnj';
 import { EcranQuetes } from './quetes/EcranQuetes';
+import { EcranInventaire } from './inventaire/EcranInventaire';
 import { EcranBestiaire } from './bestiaire/EcranBestiaire';
 import { EcranCombat } from './combat/EcranCombat';
 import { EcranPlateau } from './plateau/EcranPlateau';
@@ -24,7 +25,7 @@ import { GrandApercu, VueApercu } from './storyboard/ApercuJoueurs';
 // Menu : en haut ce qui sert pendant la séance, en bas la préparation (au-dessus d'« Accueil »).
 const PAGES_HAUT: [Exclude<Page, 'plateau'>, string][] = [
   ['storyboard', 'Storyboard'], ['combat', 'Combat'], ['pnj', 'PNJ'], ['bestiaire', 'Bestiaire'],
-  ['quetes', 'Quêtes et groupe'], ['journal', 'Journal'],
+  ['quetes', 'Quêtes'], ['inventaire', 'Inventaire'], ['journal', 'Journal'],
 ];
 const PAGES_BAS: [Exclude<Page, 'plateau'>, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musiques et illustrations']];
 
@@ -132,6 +133,7 @@ export function Cadre() {
         {page === 'storyboard' && <>{!menuFerme && <ColonneEtapes />}<Storyboard /></>}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}
+        {page === 'inventaire' && <EcranInventaire />}
         {page === 'bestiaire' && <EcranBestiaire />}
         {page === 'combat' && <EcranCombat />}
         {page === 'plateau' && <EcranPlateau />}

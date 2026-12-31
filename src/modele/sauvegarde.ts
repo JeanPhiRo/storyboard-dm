@@ -1,7 +1,7 @@
 // Structure d'une sauvegarde, contrôlée avant toute restauration : une partie abîmée bloquerait l'application à son ouverture.
 // Les champs inconnus sont conservés, et ceux que les anciennes versions n'écrivaient pas restent facultatifs.
 import { z } from './zod';
-import { SituationPnj, StatutPnj, StatutQuete } from './pack';
+import { CategorieObjet, SituationPnj, StatutPnj, StatutQuete } from './pack';
 import type { Ambiances, Combat, Joueur, Musique, Partie } from './partie';
 
 const texte = z.string();
@@ -33,6 +33,8 @@ const combat = z.looseObject({
 
 const inventaire = z.looseObject({
   id: texte, nom: texte, valeurPo: nombre.optional(), note: texte,
+  quantite: entier.optional(), repartition: dico(entier).optional(), porteur: texte.optional(), objet: texte.optional(),
+  categorie: CategorieObjet.optional(), description: texte.optional(), effet: texte.optional(), couleur: texte.optional(), classes: z.array(texte).optional(), image: texte.optional(),
   achat: z.looseObject({ boutique: texte, article: texte, quantite: nombre, prixPc: nombre }).optional(),
 });
 
@@ -60,6 +62,8 @@ const partie = z.looseObject({
   px: nombre, pxGroupe: nombre.optional(), pxDonnes: dico(nombre).optional(), pxGroupeDonnes: dico(nombre).optional(),
   bourse: z.looseObject({ po: nombre, pa: nombre, pc: nombre }),
   inventaire: z.array(inventaire),
+  recuperes: z.array(texte).optional(),
+  gains: z.array(z.looseObject({ id: texte, type: z.enum(['evenement', 'combat', 'mj']), heure: nombre, montant: nombre, ref: texte.optional(), motif: texte.optional(), monstres: z.array(z.looseObject({ nom: texte, nombre: entier, px: nombre })).optional() })).optional(),
   boutiques: dico(z.looseObject({
     boursePc: entier.optional(), articles: dico(z.looseObject({ stock: entier.optional(), prixPc: entier.optional() })).optional(),
     rachats: z.array(z.looseObject({ id: texte, nom: texte, prixPc: entier, objet: inventaire.optional() })).optional(),

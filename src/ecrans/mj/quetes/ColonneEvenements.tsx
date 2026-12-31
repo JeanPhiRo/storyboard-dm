@@ -1,4 +1,4 @@
-// Événements clefs : ceux de l'étape en cours d'abord, puis les autres, puis ce qui est arrivé.
+// Événements clefs : ce qui est arrivé, puis l'étape en cours, puis la suite.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { Evenement } from '../../../modele/pack';
@@ -18,7 +18,9 @@ export function ColonneEvenements() {
   const etape = sceneEnCours(partie) ?? partie.sceneCourante;
   const aFaire = aventure.evenements.filter((e) => !partie.evenements[e.id]);
   const ici = aFaire.filter((e) => e.scene === etape);
-  const autres = aFaire.filter((e) => e.scene !== etape);
+  const passee = (e: Evenement) => ['visitee', 'videe'].includes(partie.scenes[e.scene ?? '']?.statut ?? '');
+  const manques = aFaire.filter((e) => e.scene !== etape && passee(e));
+  const suite = aFaire.filter((e) => e.scene !== etape && !passee(e));
   const lieu = (e: Evenement) => {
     const s = aventure.scenes.find((x) => x.id === e.scene);
     return s ? (s.numero !== undefined ? `Zone ${s.numero}` : s.titre) : '';
@@ -37,18 +39,23 @@ export function ColonneEvenements() {
       </label>
     );
   };
-  // Les événements du pack et ceux notés à la main, du plus récent au plus ancien.
+  // Les événements du pack et ceux notés à la main, du plus ancien au plus récent.
   const arrives = [
     ...aventure.evenements.filter((e) => partie.evenements[e.id]).map((e) => ({ t: partie.evenements[e.id], el: coche(e, false) })),
     ...evenementsLibres(aventure, partie).map((e) => ({ t: e.heure, el: <div key={e.id} className="coche suivi-fait note"><span className="suivi-evt"><strong className="petit">{e.texte}</strong><span className="petit doux">{heure(e.heure)} · noté à la main</span></span></div> })),
-  ].sort((a, b) => b.t - a.t);
+  ].sort((a, b) => a.t - b.t);
+  // Les deux derniers suffisent en jeu : les autres se replient, pour garder l'étape en cours à l'écran.
+  const anciens = arrives.slice(0, -2);
   return (
     <section className="carte suivi-colonne">
       <h2 className="t">Événements clefs</h2>
       <div className="suivi-defile">
+        {arrives.length > 0 && <div className="suivi-groupe"><div className="lab">Réalisés · {arrives.length}</div>
+          {anciens.length > 0 && <details className="suivi-groupe suivi-anciens"><summary className="petit doux">{anciens.length} plus ancien{anciens.length > 1 && 's'}</summary>{anciens.map((a) => a.el)}</details>}
+          {arrives.slice(-2).map((a) => a.el)}</div>}
         {ici.length > 0 && <div className="suivi-groupe"><div className="lab suivi-ici">Dans cette étape</div>{ici.map((e) => coche(e, false))}</div>}
-        {autres.length > 0 && <details key={etape} className="suivi-groupe" open={ici.length === 0}><summary className="lab">Autres étapes · {autres.length}</summary>{autres.map((e) => coche(e, true))}</details>}
-        {arrives.length > 0 && <div className="suivi-groupe"><div className="lab">Arrivés · {arrives.length}</div>{arrives.map((a) => a.el)}</div>}
+        {suite.length > 0 && <details key={`suite-${etape}`} className="suivi-groupe" open={ici.length === 0}><summary className="lab">À venir · {suite.length}</summary>{suite.map((e) => coche(e, true))}</details>}
+        {manques.length > 0 && <details className="suivi-groupe"><summary className="lab">Pas arrivés, étapes passées · {manques.length}</summary>{manques.map((e) => coche(e, true))}</details>}
       </div>
       <form className="suivi-ajout" onSubmit={(ev) => { ev.preventDefault(); if (libre.trim()) { maj((_, p) => evenementLibre(p, libre.trim())); setLibre(''); } }}>
         <input className="champ" placeholder="Autre événement marquant" value={libre} onChange={(e) => setLibre(e.target.value)} aria-label="Autre événement marquant" />

@@ -1,6 +1,8 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
 import type { Aventure, Effet, Evenement, RepereRegion, Scene, SituationPnj, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
+import { noterGain } from './gains';
+import { prendreObjet } from './inventaire';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
 
@@ -52,6 +54,8 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
     pxGroupe: 0,
     bourse: { po: 0, pa: 0, pc: 0 },
     inventaire: [],
+    recuperes: [],
+    gains: [],
     notes: {},
     combat: null,
     ecran: { mode: 'illustration', scene: 'intro' },
@@ -348,32 +352,8 @@ function appliquerEffet(av: Aventure, p: Partie, ef: Effet, maintenant: number):
       return deja ? p : basculerInfoPnj(p, ef.pnj, ef.info, maintenant);
     }
     case 'px': return p; // appliqué par realiserEvenement, qui connaît l'événement
-    case 'objet': {
-      const o = av.objets.find((x) => x.id === ef.objet);
-      if (!o) return p;
-      return ajouterObjet(p, o.id, o.nom, o.valeurPo, o.monnaie, maintenant);
-    }
+    case 'objet': return prendreObjet(av, p, ef.objet, maintenant);
   }
-}
-
-export function ajouterObjet(
-  p: Partie, id: string, nom: string, valeurPo?: number,
-  monnaie?: { po: number; pa: number; pc: number }, maintenant = Date.now(),
-): Partie {
-  if (p.inventaire.some((i) => i.id === id)) return p;
-  let r: Partie = { ...p, inventaire: [...p.inventaire, { id, nom, valeurPo, note: '' }] };
-  if (monnaie) r = { ...r, bourse: { po: r.bourse.po + monnaie.po, pa: r.bourse.pa + monnaie.pa, pc: r.bourse.pc + monnaie.pc } };
-  return journaliser(r, 'tresor', nom, maintenant);
-}
-
-export function retirerObjet(p: Partie, id: string, maintenant = Date.now()): Partie {
-  const o = p.inventaire.find((x) => x.id === id);
-  if (!o) return p;
-  return journaliser({ ...p, inventaire: p.inventaire.filter((x) => x.id !== id) }, 'tresor', `Sorti de l’inventaire : ${o.nom}`, maintenant);
-}
-
-export function noterObjet(p: Partie, id: string, note: string): Partie {
-  return { ...p, inventaire: p.inventaire.map((x) => (x.id === id ? { ...x, note } : x)) };
 }
 
 export type Piece = keyof Partie['bourse'];
@@ -415,7 +395,7 @@ export function realiserEvenement(av: Aventure, p: Partie, evtId: string, mainte
   for (const ef of evt.effets) r = appliquerEffet(av, r, ef, maintenant);
   const px = pxEvenement(evt);
   // Les PX d'un événement ne sont donnés qu'une fois, même s'il est décoché puis recoché sans les retirer.
-  if (px > 0 && !r.pxDonnes?.[`evt:${evtId}`]) r = noterPxDonnes(ajouterPx(r, px, evt.libelle, maintenant), `evt:${evtId}`, px, r);
+  if (px > 0 && !r.pxDonnes?.[`evt:${evtId}`]) r = noterGain(noterPxDonnes(ajouterPx(r, px, evt.libelle, maintenant), `evt:${evtId}`, px, r), { type: 'evenement', ref: evtId, montant: px, heure: maintenant });
   return r;
 }
 
@@ -428,7 +408,7 @@ export function annulerEvenement(av: Aventure, p: Partie, evtId: string, mainten
   let r = journaliser({ ...p, evenements }, 'note', `Annulé : ${evt?.libelle ?? evtId}`, maintenant);
   const donnes = r.pxDonnes?.[`evt:${evtId}`];
   if (donnes) r = noterPxDonnes(retirerPx(r, donnes, evt?.libelle ?? evtId, maintenant, r.pxGroupeDonnes?.[`evt:${evtId}`]), `evt:${evtId}`, 0);
-  return r;
+  return donnes ? { ...r, gains: r.gains?.filter((g) => g.type !== 'evenement' || g.ref !== evtId) } : r;
 }
 
 export function evenementLibre(p: Partie, texte: string, maintenant = Date.now()): Partie {

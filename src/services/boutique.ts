@@ -1,8 +1,9 @@
 // Boutiques : prix en pièces de cuivre (entiers), bourse du marchand et stock tenus dans la partie.
 // L'argent des joueurs n'est pas suivi ici : chacun paie sur sa feuille.
-import type { Article, Boutique } from '../modele/pack';
+import type { Article, Aventure, Boutique } from '../modele/pack';
 import type { ElementInventaire, EtatBoutique, Partie } from '../modele/partie';
 import { journaliser, nouvelId } from './partie';
+import { rangerObjet, sortirUn } from './inventaire';
 
 /** 125 → « 1 po 2 pa 5 pc ». */
 export function ecrirePrix(pc: number): string {
@@ -75,16 +76,18 @@ export function prixDeRachat(boutiques: Boutique[], nom: string, objet?: Element
 export function racheter(p: Partie, b: Boutique, nom: string, prixPc: number, objet?: ElementInventaire, maintenant = Date.now()): Partie {
   const reste = bourseMarchand(p, b) - prixPc;
   if (reste < 0 || prixPc < 0 || !nom.trim()) return p;
-  const r = changer({ ...p, inventaire: p.inventaire.filter((x) => x.id !== objet?.id) }, b,
-    { boursePc: reste, rachats: [...(ici(p, b).rachats ?? []), { id: nouvelId('rachat'), nom: nom.trim(), prixPc, objet }] });
+  // D'une pile de potions, le marchand n'en achète qu'une.
+  const sorti = objet && sortirUn(p, objet);
+  const r = changer(sorti?.partie ?? p, b,
+    { boursePc: reste, rachats: [...(ici(p, b).rachats ?? []), { id: nouvelId('rachat'), nom: nom.trim(), prixPc, objet: sorti?.objet }] });
   return journaliser(r, 'tresor', `Vendu, ${b.nom} : ${nom.trim()}, ${ecrirePrix(prixPc)}`, maintenant);
 }
 
 /** L'objet revient au groupe et l'argent au marchand. */
-export function annulerRachat(p: Partie, b: Boutique, id: string, maintenant = Date.now()): Partie {
+export function annulerRachat(av: Aventure, p: Partie, b: Boutique, id: string, maintenant = Date.now()): Partie {
   const v = ici(p, b).rachats?.find((x) => x.id === id);
   if (!v) return p;
-  const r = changer({ ...p, inventaire: v.objet ? [...p.inventaire, v.objet] : p.inventaire }, b,
+  const r = changer(v.objet ? rangerObjet(av, p, v.objet) : p, b,
     { boursePc: bourseMarchand(p, b) + v.prixPc, rachats: ici(p, b).rachats?.filter((x) => x !== v) });
   return journaliser(r, 'tresor', `Vente annulée, ${b.nom} : ${v.nom}, ${ecrirePrix(v.prixPc)} rendus`, maintenant);
 }

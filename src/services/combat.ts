@@ -4,6 +4,7 @@ import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Combat, Combattant, EtatEnnemi, Issue, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
 import { habitantsDe } from './habitants';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, pnjConnu, revelerScene, seanceCourante, zonesVoisines } from './partie';
+import { monstresGagnes, noterGain } from './gains';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé', 'Étourdi', 'Pétrifié', 'Assourdi', 'Invisible'];
 
@@ -611,7 +612,7 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   })) } };
   const fin = issue === 'fuite' ? 'Combat interrompu, le groupe a fui' : 'Combat terminé';
   r = journaliser(r, 'combat', `${fin} (${scene?.titre ?? c.scene}) en ${c.round} rounds : ${comptes} ennemi${comptes > 1 ? 's' : ''} vaincu${comptes > 1 ? 's' : ''}, ${parPj} PX par personnage.`, maintenant);
-  if (parPj > 0) r = noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant, groupe), `combat:${c.scene}`, parPj, r);
+  if (parPj > 0) r = noterGain(noterPxDonnes(ajouterPx(r, parPj, `combat ${scene?.titre ?? ''}`.trim(), maintenant, groupe), `combat:${c.scene}`, parPj, r), { type: 'combat', ref: c.scene, montant: parPj, heure: maintenant, monstres: monstresGagnes(av, c.combattants.filter((x) => ids.includes(x.id))) });
   // Avec des renforts, le bilan s'ajoute à celui de la première manche, dont les morts sont encore sur le plateau.
   const avant = bilanDe(p, c.scene);
   const compter = !avant || avant.tues !== undefined;

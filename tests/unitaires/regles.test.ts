@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
+import { prendreObjet } from '../../src/services/inventaire';
+import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
 import { centrerZone, ecranEtape, etapeAffichee } from '../../src/services/partie';
 import { annulerPreparation, apparenceDe, chasseDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
@@ -54,8 +55,7 @@ describe('événements clefs', () => {
     expect(p.journal.filter((j) => j.type === 'evenement')).toHaveLength(1);
   });
   it('ajoute la monnaie d’un trésor à la bourse, une seule fois', () => {
-    let p = ajouterObjet(creerPartie(av, 'x', T), 'obj-sac', 'Sac', undefined, { po: 2, pa: 5, pc: 0 }, T);
-    p = ajouterObjet(p, 'obj-sac', 'Sac', undefined, { po: 2, pa: 5, pc: 0 }, T);
+    const p = prendreObjet(av, prendreObjet(av, creerPartie(av, 'x', T), 'obj-sac', T), 'obj-sac', T);
     expect(p.bourse).toEqual({ po: 2, pa: 5, pc: 0 });
   });
 });

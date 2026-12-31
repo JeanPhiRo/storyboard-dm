@@ -214,12 +214,27 @@ export const Evenement = z.looseObject({
   effets: z.array(Effet).default([]),
 });
 
+export const CategorieObjet = z.enum(['potion', 'parchemin', 'important', 'ordinaire']);
+
 export const Objet = z.looseObject({
   id: z.string(),
   nom: z.string(),
   valeurPo: z.number().optional(),
   monnaie: z.looseObject({ po: z.number().default(0), pa: z.number().default(0), pc: z.number().default(0) }).optional(),
   description: z.string().default(''),
+  /** Colonne de l'inventaire. Absente : objet ordinaire. */
+  categorie: CategorieObjet.optional(),
+  effet: z.string().optional(),
+  /** Potions : nombre trouvé et couleur (Rouge, Bleu, Vert, Jaune, Violet, Incolore), qui teinte le flacon. */
+  quantite: z.number().int().positive().optional(),
+  couleur: z.string().optional(),
+  /** Parchemins : classes qui peuvent lire le sort. */
+  classes: z.array(z.string()).optional(),
+  /** Image du dossier images/, sinon un dessin de l'app (voir DessinObjet). */
+  image: z.string().optional(),
+  dessin: z.string().optional(),
+  /** Coffre ou bourse : objets rangés dans l'inventaire à sa place. Une liste vide : il n'y a que des pièces. */
+  contient: z.array(z.string()).optional(),
 });
 
 /** Lieu marqué sur la carte de la région, montré aux joueurs une fois la scène `apres` vidée (ex. combat terminé),
@@ -271,6 +286,7 @@ export type Effet = z.infer<typeof Effet>;
 export type Article = z.infer<typeof Article>;
 export type Boutique = z.infer<typeof Boutique>;
 export type Faction = z.infer<typeof Faction>;
+export type CategorieObjet = z.infer<typeof CategorieObjet>;
 export type Objet = z.infer<typeof Objet>;
 export type Section = z.infer<typeof Section>;
 export type StatutPnj = z.infer<typeof StatutPnj>;

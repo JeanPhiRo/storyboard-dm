@@ -1,15 +1,14 @@
-// Quêtes et groupe : où en sont l'histoire (quêtes, événements clefs) et le groupe (PX, bourse, inventaire), sur un seul écran.
+// Quêtes : où en est l'histoire (quêtes, événements clefs) et ce qui a rapporté de l'expérience.
 import { PanneauPx } from './PanneauPx';
-import { PanneauBourse } from './PanneauBourse';
 import { ColonneQuetes } from './ColonneQuetes';
 import { ColonneEvenements } from './ColonneEvenements';
-import { ColonneInventaire } from './ColonneInventaire';
+import { ColonneGains } from './ColonneGains';
 
 export function EcranQuetes() {
   return (
     <main className="principal suivi">
-      <div className="suivi-haut"><PanneauPx /><PanneauBourse /></div>
-      <div className="suivi-colonnes"><ColonneQuetes /><ColonneEvenements /><ColonneInventaire /></div>
+      <PanneauPx />
+      <div className="suivi-colonnes"><ColonneQuetes /><ColonneEvenements /><ColonneGains /></div>
     </main>
   );
 }

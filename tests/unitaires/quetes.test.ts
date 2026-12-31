@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { ajouterObjet, creerPartie, evenementLibre, evenementsAVenir, evenementsLibres, mouvementBourse, noterObjet, pxEvenement, realiserEvenement, retirerObjet, valeurBourse } from '../../src/services/partie';
+import { creerPartie, evenementLibre, evenementsAVenir, evenementsLibres, mouvementBourse, pxEvenement, realiserEvenement, valeurBourse } from '../../src/services/partie';
 
 const av = Aventure.parse(demo);
 const T = 1_000_000;
@@ -19,17 +19,6 @@ describe('bourse commune', () => {
   });
   it('convertit en pièces d’or', () => {
     expect(valeurBourse({ po: 3, pa: 115, pc: 600 })).toBeCloseTo(20.5);
-  });
-});
-
-describe('inventaire', () => {
-  it('garde une note par objet et note son retrait', () => {
-    let p = noterObjet(ajouterObjet(neuve(), 'corde', 'Corde', undefined, undefined, T), 'corde', 'Portée par Aria');
-    expect(p.inventaire[0].note).toBe('Portée par Aria');
-    p = retirerObjet(p, 'corde', T);
-    expect(p.inventaire).toEqual([]);
-    expect(p.journal.at(-1)?.texte).toBe('Sorti de l’inventaire : Corde');
-    expect(retirerObjet(p, 'corde', T)).toBe(p);
   });
 });
 

@@ -54,7 +54,7 @@ describe('boutique', () => {
     const v = racheter(p, forge, 'Rubis', 1500, rubis);
     expect([v.inventaire.length, bourseMarchand(v, forge)]).toEqual([0, 500]);
     expect(v.bourse).toEqual(p.bourse);
-    const r = annulerRachat(v, forge, v.boutiques![forge.id].rachats![0].id);
+    const r = annulerRachat(av, v, forge, v.boutiques![forge.id].rachats![0].id);
     expect([r.inventaire, bourseMarchand(r, forge)]).toEqual([[rubis], 2000]);
   });
   it('garde la boutique dans la sauvegarde, et refuse une boutique abîmée', async () => {

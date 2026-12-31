@@ -3,8 +3,9 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
+import { annulerPrise, dejaPris, prendreObjet } from '../../../services/inventaire';
 import {
-  ajouterObjet, annulerEvenement, changerStatutScene, repereVisible, realiserEvenement,
+  annulerEvenement, changerStatutScene, repereVisible, realiserEvenement,
 } from '../../../services/partie';
 import { OuvrirPlateau } from '../combat/communs';
 import { presentsDe } from '../../../services/habitants';
@@ -101,12 +102,14 @@ export function EcranScene() {
             {scene.tresors.map((id) => {
               const o = aventure.objets.find((x) => x.id === id);
               if (!o) return null;
-              const deja = partie.inventaire.some((i) => i.id === o.id);
+              const deja = dejaPris(partie, o.id);
               return (
                 <div key={id} className="tuile" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                   <strong className="petit">{o.nom}</strong>
                   {o.description && <span className="petit doux">{o.description}</span>}
-                  <button className="btn petit" disabled={deja} onClick={() => maj((_, p) => ajouterObjet(p, o.id, o.nom, o.valeurPo, o.monnaie))}>{deja ? 'Récupéré par le groupe' : 'Ajouter à l’inventaire du groupe'}</button>
+                  {deja
+                    ? <div className="ligne petit"><span className="doux">Récupéré par le groupe</span><span className="espace" /><button className="btn petit" title="Le trésor et ses pièces reviennent ici" onClick={() => maj((av, p) => annulerPrise(av, p, o.id))}>Annuler</button></div>
+                    : <button className="btn petit" onClick={() => maj((av, p) => prendreObjet(av, p, o.id))}>Ajouter à l’inventaire du groupe</button>}
                 </div>
               );
             })}

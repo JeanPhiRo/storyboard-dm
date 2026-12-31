@@ -7,6 +7,8 @@ import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, dep
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
 import { coderVus, reprendreEnnemis, reprendreMorts, suivreMorts } from '../services/ennemis';
+import { reprendreInventaire } from '../services/inventaire';
+import { reprendreGains } from '../services/gains';
 import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
 import { copieAncienne, nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
 import { DOSSIER_PERSO, choisir, fusionner, illustrer } from '../services/ambiances';
@@ -14,7 +16,7 @@ import { oublierImages } from './images';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
 import type { Pointeur } from '../services/pointeur';
 
-export type Page = 'accueil' | 'storyboard' | 'pnj' | 'quetes' | 'bestiaire' | 'combat' | 'journal' | 'joueurs' | 'musique' | 'plateau';
+export type Page = 'accueil' | 'storyboard' | 'pnj' | 'quetes' | 'inventaire' | 'bestiaire' | 'combat' | 'journal' | 'joueurs' | 'musique' | 'plateau';
 
 interface Etat {
   pret: boolean;
@@ -251,7 +253,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     await depotReglages.ecrire('derniere-partie', id);
     // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
     let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
-    let partie = reprendreMorts(reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p)))))));
+    let partie = reprendreGains(av, reprendreInventaire(av, reprendreMorts(reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p)))))))));
     if (partie !== p) await depotParties.ecrire(partie);
     if (partie.textes && Object.keys(partie.textes).length) {
       textes = { ...textes, ...partie.textes };
