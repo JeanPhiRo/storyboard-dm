@@ -54,7 +54,7 @@ export function ListeCombat({ combat, large, choisi, voir }: { combat: Combat; l
         </div>
       )}
       {assommes.length > 0 && (
-        <div className="combat-vaincus assommes"><span className="lab">Assommés</span>
+        <div className="combat-vaincus assommes"><span className="lab">{assommes.some((c) => c.camp === 'pnj') ? 'Inconscients' : 'Assommés'}</span>
           {assommes.map((c) => <button key={c.id} className="pastille" title={fini ? 'Le montrer sur la carte' : 'Voir sa fiche, pour le réveiller'} onClick={() => voir(c.id)}>{c.nom}</button>)}
         </div>
       )}

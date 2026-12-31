@@ -293,18 +293,18 @@ export function revelerScene(p: Partie, sceneId: string, revelee: boolean): Part
 
 export function changerStatutPnj(p: Partie, pnjId: string, statut: StatutPnj): Partie {
   const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
-  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, ...ranger(statut, actuel.statut) } } };
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, ...ranger(statut, actuel.statut), ...(SITUATIONS.includes(statut) && { avantMort: undefined }) } } };
 }
 
 export function changerSituationPnj(p: Partie, pnjId: string, situation: SituationPnj): Partie {
   const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
-  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, situation, visible: undefined, place: undefined } } };
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, situation, visible: undefined, place: undefined, avantMort: undefined } } };
 }
 
-/** Les joueurs connaissent-ils ce PNJ ? Un PNJ hostile dès le départ de l'aventure ne l'est pas encore. */
+/** Les joueurs connaissent-ils ce PNJ ? Un PNJ hostile dès le départ de l'aventure ne l'est pas encore, ni un inconnu qu'ils ont tué. */
 export function pnjConnu(p: Partie, pnjId: string | undefined): boolean {
   const e = pnjId ? p.pnj[pnjId] : undefined;
-  return !!e && (!!e.connu || e.situation === 'mort' || (e.statut !== 'inconnu' && !(e.statut === 'hostile' && e.initial === 'hostile')));
+  return !!e && (!!e.connu || (e.situation === 'mort' && !e.avantMort) || (e.statut !== 'inconnu' && !(e.statut === 'hostile' && e.initial === 'hostile')));
 }
 
 export function basculerInfoPnj(p: Partie, pnjId: string, infoId: string, maintenant = Date.now()): Partie {

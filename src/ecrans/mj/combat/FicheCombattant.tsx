@@ -86,15 +86,15 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
       {pj?.objectif && <div className="petit texte-libre"><span className="lab">Objectifs secondaires</span><br />{pj.objectif}</div>}
       {pj?.notes && <div className="petit texte-libre"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
       </div>}
-      {ennemi && c.pv === 0 && (
+      {!pj && c.pv === 0 && (
         <div className="sort-ennemi" role="group" aria-label={`Sort de ${c.nom}`}>
           <span className="lab">À 0 PV</span>
           <span className="segment">
-            <button type="button" aria-pressed={!c.assomme} onClick={() => majCombat((k) => assommer(k, c.id, false))}>Tué</button>
-            <button type="button" className="assomme" aria-pressed={!!c.assomme} title="Possible seulement si le coup est porté au corps à corps" onClick={() => majCombat((k) => assommer(k, c.id, true))}>Assommé</button>
+            <button type="button" aria-pressed={!c.assomme} onClick={() => majCombat((k) => assommer(k, c.id, false))}>{ennemi ? 'Tué' : 'Mort'}</button>
+            <button type="button" className="assomme" aria-pressed={!!c.assomme} title={ennemi ? 'Possible seulement si le coup est porté au corps à corps' : 'À stabiliser'} onClick={() => majCombat((k) => assommer(k, c.id, true))}>{ennemi ? 'Assommé' : 'Inconscient'}</button>
           </span>
           {c.assomme ? <button type="button" className="btn soin" title="Il reprend le combat à 1 PV" onClick={() => majCombat((k) => modifierPv(k, c.id, 1))}>Réveiller (1 PV)</button>
-            : <span className="petit doux">au corps à corps seulement</span>}
+            : ennemi && <span className="petit doux">au corps à corps seulement</span>}
         </div>
       )}
       {c.calme && c.pv > 0 && (

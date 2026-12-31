@@ -2,7 +2,7 @@
 import type { Aventure, Point } from '../modele/pack';
 import type { Combat, Combattant, Partie } from '../modele/partie';
 import { dansZone, enAttente, ennemisDeCarte, lettreDe, profilDe, remplacerListe, tirerInitiatives, trier } from './combat';
-import { zoneDevoilee, zonesVoisines } from './partie';
+import { changerSituationPnj, zoneDevoilee, zonesVoisines } from './partie';
 
 /** Combat qui se prépare : les joueurs n'en voient encore aucun pion, sauf s'il a été rouvert. */
 export const enPreparation = (c: Combat | null) => !!c?.preparation && !c.reprise && !c.renforts;
@@ -61,6 +61,44 @@ export function coderVus(av: Aventure, p: Partie): Partie {
   }));
   const combattants = c.combattants.map((x) => { const code = codes.get(x.id); return code ? { ...x, nom: code, court: code } : x; });
   return { ...p, numeros: { ...p.numeros, [cle]: numeros }, combat: { ...c, combattants } };
+}
+
+const estMort = (x: Pick<Combattant, 'pv' | 'assomme'>) => x.pv === 0 && !x.assomme;
+
+/** Un PNJ tué en combat passe à « Mort » dès 0 PV. Soigné, assommé ou relevé ensuite, il redevient ce qu'il était,
+ * sauf si le MJ a choisi sa situation lui-même entre-temps. */
+export function suivreMorts(avant: Partie, p: Partie): Partie {
+  const c = p.combat;
+  if (!c || c === avant.combat || enPreparation(c)) return p;
+  return c.combattants.reduce((r, x) => {
+    const y = avant.combat?.combattants.find((k) => k.id === x.id);
+    if (!x.pnj || !y) return r;
+    const mort = estMort(x), e = r.pnj[x.pnj];
+    if (mort === (estMort(y) && !enPreparation(avant.combat))) return r;
+    if (mort) return e?.situation === 'mort' ? r : tuer(r, x.pnj);
+    if (e?.situation !== 'mort' || !e.avantMort) return r;
+    const { avantMort, ...reste } = e;
+    return { ...r, pnj: { ...r.pnj, [x.pnj]: { ...reste, situation: avantMort.situation, visible: avantMort.visible, place: avantMort.place } } };
+  }, p);
+}
+
+function tuer(p: Partie, pnj: string): Partie {
+  const e = p.pnj[pnj], r = changerSituationPnj(p, pnj, 'mort');
+  return { ...r, pnj: { ...r.pnj, [pnj]: { ...r.pnj[pnj], avantMort: { situation: e?.situation, visible: e?.visible, place: e?.place } } } };
+}
+
+/** Partie d'une version précédente : les PNJ ennemis déjà tués passent à « Mort », une seule fois. */
+export function reprendreMorts(p: Partie): Partie {
+  if (p.mortsSuivies) return p;
+  const pions = new Map<string, Combattant>();
+  for (const x of Object.values(p.bilans ?? {}).flatMap((b) => b.plateau?.combattants ?? [])) {
+    // Son état le plus récent : il a pu mourir ou être soigné dans une autre zone.
+    const e = p.ennemis?.[x.id] ?? x;
+    pions.set(x.id, { ...x, pv: e.pv ?? x.pv, assomme: e.assomme });
+  }
+  for (const x of p.combat && !enPreparation(p.combat) ? p.combat.combattants : []) pions.set(x.id, x);
+  const morts = [...pions.values()].filter((x) => x.pnj && x.camp === 'monstre' && estMort(x) && p.pnj[x.pnj]?.situation !== 'mort');
+  return morts.reduce<Partie>((r, x) => tuer(r, x.pnj!), { ...p, mortsSuivies: true });
 }
 
 /** Partie d'une version précédente : les pions des combats reçoivent l'identifiant de leur zone, gardent leur code,

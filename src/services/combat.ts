@@ -239,7 +239,9 @@ export function modifierPv(c: Combat, id: string, delta: number): Combat {
     : delta < 0 && x.camp === 'pj' ? { reussites: jets.reussites >= 3 ? 0 : jets.reussites, echecs: Math.min(3, jets.echecs + 1) } : x.jetsMort;
   // Frappé, un ennemi calmé ne l'est plus.
   const reveil = x.calme && delta < 0 ? hostile(x) : {};
-  return majCombattant(c, id, { pv, jetsMort, ...reveil, ...(pv > 0 || delta < 0 ? { assomme: undefined } : {}) });
+  // Un allié qui tombe est inconscient, à stabiliser : seul le MJ le déclare mort.
+  const sort = x.camp === 'pnj' ? (pv > 0 ? { assomme: undefined } : x.pv > 0 ? { assomme: true } : {}) : pv > 0 || delta < 0 ? { assomme: undefined } : {};
+  return majCombattant(c, id, { pv, jetsMort, ...reveil, ...sort });
 }
 
 const hostile = (x: { compte?: boolean }) => ({ calme: undefined, repris: x.compte || undefined });
@@ -252,10 +254,10 @@ export function rendreHostile(p: Partie, id: string): Partie {
   return e?.calme ? { ...p, ennemis: { ...p.ennemis, [id]: { ...e, ...hostile(e) } } } : p;
 }
 
-/** Ennemi à 0 PV : tué (d'office) ou assommé, au choix de celui qui l'a frappé au corps à corps. */
+/** À 0 PV, un ennemi est tué d'office, ou assommé au choix de celui qui l'a frappé au corps à corps. Un allié est inconscient d'office, ou mort. */
 export function assommer(c: Combat, id: string, oui: boolean): Combat {
   const x = c.combattants.find((k) => k.id === id);
-  return x?.camp === 'monstre' && x.pv === 0 ? majCombattant(c, id, { assomme: oui || undefined }) : c;
+  return x && x.camp !== 'pj' && x.pv === 0 ? majCombattant(c, id, { assomme: oui || undefined }) : c;
 }
 
 export const jetsDe = (x: Combattant): JetsMort => x.jetsMort ?? { reussites: 0, echecs: 0 };
@@ -277,7 +279,7 @@ export function sortDe(x: Combattant): 'Mourant' | 'Stabilisé' | 'Mort' | undef
 
 /** États à écrire sous un pion. Un mort n'en a pas besoin : son pion est barré. « Invisible » (sort, potion) ne s'écrit pas sous un pion caché, pour ne pas confondre les deux. */
 export function etatsDuPion(x: Combattant): string[] {
-  if (x.camp !== 'pj' && x.pv === 0) return x.assomme ? ['Assommé'] : [];
+  if (x.camp !== 'pj' && x.pv === 0) return x.assomme ? [x.camp === 'pnj' ? 'Inconscient' : 'Assommé'] : [];
   if (x.calme) return ['Calmé'];
   const sort = sortDe(x);
   return sort === 'Mort' ? [] : [...(sort ? [sort] : []), ...(x.surpris ? ['Surpris'] : []), ...x.etats.filter((e) => e !== 'Invisible' || !x.cache)];
@@ -357,7 +359,7 @@ export function fixerPvDepart(av: Aventure, p: Partie, c: Combat, id: string, pv
   if (!x) return c;
   const habituel = x.camp === 'pj' ? p.personnages.find((k) => k.id === x.ref)?.pvMax
     : Math.max(profilDe(av, x)?.pv ?? 0, av.pnj.find((k) => k.id === x.ref)?.pv ?? 0);
-  return majCombattant(c, id, { pv, pvMax: Math.max(habituel ?? 0, pv, 1), ...(pv > 0 ? { jetsMort: undefined, assomme: undefined } : {}) });
+  return majCombattant(c, id, { pv, pvMax: Math.max(habituel ?? 0, pv, 1), ...(pv > 0 ? { jetsMort: undefined, assomme: undefined } : x.camp === 'pnj' ? { assomme: true } : {}) });
 }
 
 /** Reporte dans la fiche du personnage les PV et la CA de ce combat : ils deviennent ses valeurs par défaut. */
@@ -698,13 +700,15 @@ export function sortirDuCombat(p: Partie, id: string): Partie {
 
 /** Pions d'un ancien combat, tels qu'ils sont aujourd'hui : un survivant a pu bouger, être blessé ou mourir dans une autre zone. */
 function revenants(p: Partie, sceneId: string, anciens: Combattant[]): Combattant[] {
+  // Reconnu depuis dans une autre zone, il a maintenant son nom.
+  const nommer = (x: Combattant) => (x.nomPropre && x.nom !== x.nomPropre && pnjConnu(p, x.pnj) ? { ...x, nom: x.nomPropre, court: initiales(x.nomPropre) } : x);
   return anciens.filter((x) => x.camp !== 'pj').flatMap((x) => {
     const e = p.ennemis?.[x.id];
     if (!e || x.pv === 0 || (x.compte && !x.calme && !x.repris)) return [x];
     if (e.combat !== sceneId && (e.pv === 0 || (e.compte && !e.calme && !e.repris))) return [];
     const { code, combat: _c, retire: _r, ...etat } = e;
     return [{ ...x, ...etat, ...(code ? { nom: code, court: code } : {}) }];
-  });
+  }).map(nommer);
 }
 
 /** De nouveaux ennemis arrivent dans un combat terminé : il se rouvre tel qu'il a été laissé. Les morts restent morts,

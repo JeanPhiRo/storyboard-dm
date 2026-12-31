@@ -258,7 +258,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       {etiquettes.map(({ id, x, y, largeur, corps, ligne, lignes }) => (
         <g key={`etat-${id}`} className="etat-pion" transform={`translate(${x} ${y})`} pointerEvents="none">
           <rect x={-largeur / 2} y={0} width={largeur} height={lignes.length * ligne} rx={corps * 0.35} fill="#15161C" fillOpacity="0.88" />
-          {lignes.map((l, i) => <text key={l} y={(i + 0.5) * ligne} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill={l.endsWith('Calmé') ? '#A7A2B5' : l.endsWith('Assommé') ? '#A99BFF' : '#F0B35A'}>{l}</text>)}
+          {lignes.map((l, i) => <text key={l} y={(i + 0.5) * ligne} textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill={l.endsWith('Calmé') ? '#A7A2B5' : /(Assommé|Inconscient)$/.test(l) ? '#A99BFF' : '#F0B35A'}>{l}</text>)}
         </g>
       ))}
       {fleches.map(({ id, pointe, couleur }) => <polygon key={id} className="fleche-cible" points={pointe.join(' ')} fill={couleur} stroke="#15161C" strokeWidth={1.2 * trait} strokeLinejoin="round" pointerEvents="none" />)}
