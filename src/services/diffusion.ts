@@ -9,7 +9,7 @@ import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
 import { estCompagnon, habitantsVus, portraitsVus, visageDuPion } from './habitants';
 import { dansLeNoir, enPreparation } from './ennemis';
-import { apparenceDe, armeDe, decorsDe, equipementDe, etatsDuPion } from './combat';
+import { apparenceDe, armeDe, decorsDe, equipementDe, etatsDuPion, profilDe } from './combat';
 
 export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'assomme' | 'mort';
 
@@ -106,7 +106,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       const combatIci = surCarte(p.combat?.scene);
       // Une créature dans une zone encore cachée n'est jamais envoyée, même si le MJ l'a rendue visible.
       const masque = (c: Combattant) => c.cache || dansLeNoir(av, p, p.combat?.scene ?? sceneId, c);
-      const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), ...(c.camp === 'pnj' && { visage: visageDuPion(av, c) }) });
+      const pion = (c: Combattant) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), visage: visageDuPion(av, c) });
       if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation(p.combat) : !!p.positions?.[carte.id])) {
         // Exploration, ou combat qui se prépare : le groupe seul, sans dire qui sera surpris.
         const { combattants } = combatIci && p.combat ? p.combat : explorationDe(av, p, (surCarte(sceneId) ? sceneId : av.scenes.find((s) => s.carte === carte.id)?.id) ?? '');
@@ -119,7 +119,8 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         if (p.combat.termine) { if (aZones || sceneId !== p.combat.scene) vue.explore = true; }
         else vue.ennemis = p.combat.combattants.filter((c) => c.camp === 'monstre' && !masque(c))
           .map((c) => {
-            const m = apparenceDe(av, c), arme = armeDe(av, c)?.nom;
+            // Pas encore reconnu : l'image ordinaire de sa créature, son portrait le trahirait.
+            const reconnu = !c.pnj || c.nom === c.nomPropre, m = reconnu ? apparenceDe(av, c) : profilDe(av, c), arme = armeDe(av, c)?.nom;
             return { id: c.id, code: c.court, nom: c.pnj && c.nom === c.nomPropre ? c.nom : undefined, image: m?.imagesArmes?.[arme ?? ''] ?? m?.imageJoueurs ?? m?.illustration, arme, equipement: m ? equipementDe(m, arme) : [], etats: c.calme ? ['Calmé'] : c.etats, statut: c.pv === 0 && c.assomme ? 'assomme' as const : statutVu(c) };
           })
           .sort((a, b) => rang(a.statut) - rang(b.statut) || a.code.localeCompare(b.code, 'fr', { numeric: true }));

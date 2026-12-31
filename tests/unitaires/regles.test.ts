@@ -5,6 +5,7 @@ import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, reve
 import { ecranEtape, etapeAffichee } from '../../src/services/partie';
 import { annulerPreparation, apparenceDe, chasseDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
+import { visageDuPion } from '../../src/services/habitants';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
 import { flecheVers } from '../../src/services/fleche';
@@ -346,7 +347,18 @@ describe('image propre à un PNJ', () => {
     expect(apparenceDe(avB, de('x'))).toMatchObject({ illustration: 'bete.webp', portrait: pnj.cadrage, pv: m.pv });
     expect(apparenceDe(avB, de('y'))?.illustration).toBe('loup.webp');
     expect(apparenceDe(avB, { ...de('y'), pnj: 'pnj-nu' })?.illustration).toBe('loup.webp');
-    expect(vueJoueurs(avB, { ...p, combat: c }).ennemis!.find((e) => e.id === 'x')?.image).toBe('bete.webp');
+    // Chez les joueurs, rien ne le trahit tant qu'ils ne l'ont pas reconnu : ni la liste, ni son pion.
+    const vu = (combat: typeof c) => { const v = vueJoueurs(avB, { ...p, combat }); return { liste: v.ennemis!.find((e) => e.id === 'x')?.image, pion: v.pions.find((k) => k.id === 'x')?.visage, tout: JSON.stringify(v) }; };
+    const inconnu = vu(majCombattant(c, 'x', { nomPropre: 'La Bête' }));
+    expect(inconnu.liste).toBe('loup.webp');
+    expect(inconnu.pion).toBeUndefined();
+    expect(inconnu.tout).not.toContain('bete.webp');
+    const reconnue = majCombattant(c, 'x', { nomPropre: 'La Bête', nom: 'La Bête', court: 'LB' });
+    expect(vu(reconnue)).toMatchObject({ liste: 'bete.webp', pion: { image: 'bete.webp', cadrage: pnj.cadrage } });
+    // Reconnu puis caché : plus rien n'est envoyé.
+    expect(vu(majCombattant(reconnue, 'x', { cache: true })).tout).not.toContain('bete.webp');
+    // Une créature ordinaire garde son code.
+    expect(visageDuPion(avB, de('y'))).toBeUndefined();
   });
   it('laisse place, chez les joueurs seulement, à l’image détourée', () => {
     const m = { ...av.monstres[0], illustration: 'loup.jpg', imageJoueurs: 'loup-detoure.webp', imagesArmes: undefined };
@@ -354,9 +366,10 @@ describe('image propre à un PNJ', () => {
     const avB = { ...av, monstres: [m, ...av.monstres.slice(1)], pnj: [...av.pnj, pnj, { ...pnj, id: 'pnj-decor', imageJoueurs: undefined }] };
     const p = devoilee(avecGroupe());
     let c = commencerCombat(['x', 'y', 'z'].reduce((q, id) => ajouterCreature(q, m, id), preparerCombat(avB, p, 's2', () => 10)));
-    c = majCombattant(c, 'x', { cache: false, pnj: 'pnj-bete' });
+    const connu = { cache: false, nom: 'La Bête', nomPropre: 'La Bête' };
+    c = majCombattant(c, 'x', { ...connu, pnj: 'pnj-bete' });
     c = majCombattant(c, 'y', { cache: false });
-    c = majCombattant(c, 'z', { cache: false, pnj: 'pnj-decor' });
+    c = majCombattant(c, 'z', { ...connu, pnj: 'pnj-decor' });
     const image = (id: string) => vueJoueurs(avB, { ...p, combat: c }).ennemis!.find((e) => e.id === id)?.image;
     // Un PNJ sans image détourée garde la sienne : jamais celle, détourée, de sa créature.
     expect([image('x'), image('y'), image('z')]).toEqual(['bete-detouree.webp', 'loup-detoure.webp', 'bete.jpg']);

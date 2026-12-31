@@ -90,9 +90,9 @@ export function visageDe(av: Aventure, pnj: Pnj): { image?: string; cadrage?: Pn
   return { image: m?.illustration, cadrage: m?.portrait };
 }
 
-/** Visage à mettre sur un pion : seulement un PNJ qui n'est pas un ennemi, dont le code sert à la liste des ennemis. */
-export function visageDuPion(av: Aventure, c: { camp: string; pnj?: string }) {
-  const pnj = c.camp === 'pnj' ? av.pnj.find((x) => x.id === c.pnj) : undefined;
+/** Visage à mettre sur un pion : un allié, ou un ennemi que les joueurs ont reconnu. Avant, son code seul : l'image le trahirait. */
+export function visageDuPion(av: Aventure, c: { camp: string; pnj?: string; nom: string; nomPropre?: string }) {
+  const pnj = c.camp === 'pnj' || (c.camp === 'monstre' && c.nom === c.nomPropre) ? av.pnj.find((x) => x.id === c.pnj) : undefined;
   return pnj && visageDe(av, pnj);
 }
 

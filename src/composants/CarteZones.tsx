@@ -14,10 +14,10 @@ export interface ZoneDessin { id: string; points: Point[]; numero?: number; etat
 type Cadrage = { x: number; y: number; taille: number };
 
 /** Image ronde, recadrée sur le visage. */
-function Rond({ url, cadrage, R, terne }: { url: string; cadrage?: Cadrage; R: number; terne?: boolean }) {
+function Rond({ url, cadrage, R, terne, gris }: { url: string; cadrage?: Cadrage; R: number; terne?: boolean; /** Mort ou assommé : gris, mais encore lisible. */ gris?: boolean }) {
   return (
     <foreignObject x={-R} y={-R} width={2 * R} height={2 * R} opacity={terne ? 0.6 : 1} pointerEvents="none">
-      <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', filter: terne ? 'saturate(0.35)' : undefined }}>
+      <div style={{ position: 'relative', width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', filter: gris ? 'grayscale(1) brightness(1.25)' : terne ? 'saturate(0.35)' : undefined }}>
         <img src={url} alt="" style={cadrage ? { position: 'absolute', left: '50%', top: '50%', maxWidth: 'none', width: `${100 / cadrage.taille}%`, transform: `translate(${-cadrage.x * 100}%, ${-cadrage.y * 100}%)` } : { width: '100%' }} />
       </div>
     </foreignObject>
@@ -240,11 +240,21 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           {p.choisi && !p.actif && <circle r={r + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={1.8 * trait} />}
           {p.visable && <circle r={r + 4.5 * trait} fill="none" stroke={TIR} strokeWidth={3 * trait} />}
           <circle r={r} fill="#1E2029" stroke={p.attente || p.etats?.includes('Calmé') ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} />
-          {p.url ? <g className="pion-visage"><Rond url={p.url} cadrage={p.cadrage} R={r} terne={p.cache} /><circle r={r} fill="none" stroke={COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} pointerEvents="none" /></g>
+          {p.url ? <g className="pion-visage"><Rond url={p.url} cadrage={p.cadrage} R={r} terne={p.cache} gris={p.ko} /><circle r={r} fill="none" stroke={p.attente || p.etats?.includes('Calmé') ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR[p.camp]} strokeWidth={2.5 * trait} strokeDasharray={p.cache ? `${4 * trait} ${3 * trait}` : undefined} pointerEvents="none" /></g>
             : <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={r * 0.8} fill={p.assomme ? '#A8A49A' : '#EEEAE0'} pointerEvents="none">{p.court}</text>}
           {p.ko && !p.assomme && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>
       ))}
+      {/* Ennemi reconnu : ses initiales, au-dessus des pions voisins, pour le retrouver dans la liste. */}
+      {pions.filter((p) => p.url && p.camp === 'monstre').map((p) => {
+        const corps = r * 0.62, l = p.court.length * corps * 0.62 + corps * 0.6;
+        return (
+          <g key={`code-${p.id}`} className="code-pion" transform={`translate(${p.x + r * 0.82} ${p.y - r * 0.78})`} opacity={p.cache || (p.ko && !p.assomme) ? 0.7 : 1} pointerEvents="none">
+            <rect x={-l / 2} y={-corps * 0.62} width={l} height={corps * 1.24} rx={corps * 0.35} fill="#15161C" stroke={p.etats?.includes('Calmé') ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR.monstre} strokeWidth={1.2 * trait} />
+            <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill="#EEEAE0">{p.court}</text>
+          </g>
+        );
+      })}
       {etiquettes.map(({ id, x, y, largeur, corps, ligne, lignes }) => (
         <g key={`etat-${id}`} className="etat-pion" transform={`translate(${x} ${y})`} pointerEvents="none">
           <rect x={-largeur / 2} y={0} width={largeur} height={lignes.length * ligne} rx={corps * 0.35} fill="#15161C" fillOpacity="0.88" />
@@ -263,7 +273,7 @@ function placerEtats(pions: PionDessin[], r: number, trait: number) {
   const corps = r * 0.7, ligne = corps * 1.22;
   const pris = pions.map((p) => ({ x0: p.x - r * 0.75, x1: p.x + r * 0.75, y0: p.y - r * 0.6, y1: p.y + r * 0.6 }));
   return pions.filter((p) => p.etats?.length).sort((a, b) => a.y - b.y || a.x - b.x).map((p) => {
-    const boite = (lignes: string[]) => ({ lignes, h: lignes.length * ligne, largeur: Math.max(...lignes.map((l) => l.length)) * corps * 0.58 + corps * 0.6 });
+    const boite = (lignes: string[]) => ({ lignes, h: lignes.length * ligne, largeur: Math.max(...lignes.map((l) => l.length)) * corps * 0.64 + corps * 0.6 });
     const simple = boite(p.etats!), rappel = boite([`${p.court} : ${p.etats![0]}`, ...p.etats!.slice(1)]);
     const dessous = p.y + r + (p.actif || p.choisi || p.visable ? 7 : 1.5) * trait, dessus = p.y - r - (p.actif || p.choisi || p.visable ? 7 : 1.5) * trait - simple.h;
     // Plus bas que le pion du dessous, ses états sembleraient être ceux de ce voisin.
