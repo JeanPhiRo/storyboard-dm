@@ -107,6 +107,8 @@ export const Carte = z.looseObject({
 export const FichePnj = z.looseObject({
   race: z.string(), metier: z.string(), alignement: z.string(), arme: z.string(), ca: z.number(), pv: z.number(),
   carac: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
+  /** Ce qu'il porte, dit comme `caNote` au bestiaire. */
+  armure: z.string().optional(),
   source: z.string(), note: z.string().optional(), propose: z.array(z.enum(['alignement', 'arme', 'ca', 'pv', 'carac'])).optional(),
 });
 

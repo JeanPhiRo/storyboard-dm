@@ -605,6 +605,7 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-chiffres dd { font-size: 20px; line-height: 26px; }
 .pnj-chiffres small { font-size: 13px; color: var(--encre-douce); }
 .pnj-chiffres .fort dd { color: var(--or); font-weight: 700; }
+.pnj-chiffres .fort .pnj-armure { padding: 0 4px; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--encre-douce); }
 .pnj-etoile { color: var(--arcane); }
 .pnj-corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .pnj-corps.sans-infos { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }

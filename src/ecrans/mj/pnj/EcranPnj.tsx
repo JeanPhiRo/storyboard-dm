@@ -63,7 +63,7 @@ function FicheChiffree({ fiche }: { fiche: FichePnj }) {
       </dl>
       <dl className="pnj-chiffres">
         <div className="fort"><dt>PV</dt><dd>{fiche.pv}{etoile('pv')}</dd></div>
-        <div className="fort"><dt>CA</dt><dd>{fiche.ca}{etoile('ca')}</dd></div>
+        <div className="fort"><dt>CA</dt><dd>{fiche.ca}{etoile('ca')}</dd>{fiche.armure && <dd className="pnj-armure">{fiche.armure}</dd>}</div>
         {CARAC.map((c, i) => <div key={c}><dt>{c}{etoile('carac')}</dt><dd>{fiche.carac[i]} <small>{signe(mod(fiche.carac[i]))}</small></dd></div>)}
       </dl>
       <div className="petit doux">{fiche.note && <strong>{fiche.note} </strong>}Source : {fiche.source}.{!!fiche.propose?.length && ' * Absent des livres, valeur proposée.'}</div>
