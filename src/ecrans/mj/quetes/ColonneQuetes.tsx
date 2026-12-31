@@ -36,7 +36,7 @@ export function ColonneQuetes() {
       </article>
     );
   };
-  const groupes: [string, Quete[]][] = [['En cours', de('en-cours')], ['Connues, pas commencées', de('connue')], ['Closes', de('terminee', 'echouee')]];
+  const groupes: [string, Quete[]][] = [['En cours', de('en-cours')], ['Connues, pas commencées', de('connue')], ['Terminées', de('terminee', 'echouee')]];
   return (
     <section className="carte suivi-colonne">
       <h2 className="t">Quêtes</h2>
