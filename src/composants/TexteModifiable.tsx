@@ -58,7 +58,7 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, vide = 
               <button className="btn petit" onClick={() => setBrouillon(null)}>Annuler</button>
               <span className="espace" />
               {estModifie && <button className="btn petit" onClick={() => { enregistrer(undefined); setBrouillon(null); }}>Revenir au texte du livre</button>}
-              <span className="petit doux">Sélectionne puis G, I ou S (Ctrl+B, I, U) · « - » en début de ligne : liste</span>
+              <span className="petit doux">Sélectionne puis G, I ou S (Ctrl+B, I, U) · « - » en début de ligne : liste · « ---- » seul sur une ligne : séparation</span>
             </div>
           </>
         )}

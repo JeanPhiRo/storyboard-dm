@@ -26,9 +26,20 @@ export function garderLignesVides(texte: string): string {
   });
 }
 
+/**
+ * Une ligne faite seulement de tirets (3 ou plus) devient un trait de séparation. On l'isole par des lignes vides :
+ * collée sous un texte, le Markdown en ferait un titre.
+ */
+export function isolerSeparations(texte: string): string {
+  return texte.replace(/^ {0,3}-{3,}[ \t]*$/gm, '\n----\n');
+}
+
 // Texte du pack en Markdown, nettoyé avant affichage. Un seul retour à la ligne est conservé (breaks),
 // comme dans un traitement de texte.
+/** Affichage HTML d'un texte, avant nettoyage. */
+export const enHtml = (texte: string) => md.parse(isolerSeparations(garderLignesVides(texte)), { async: false }) as string;
+
 export function Md({ texte, className }: { texte: string; className?: string }) {
-  const html = useMemo(() => DOMPurify.sanitize(md.parse(garderLignesVides(texte), { async: false }) as string), [texte]);
+  const html = useMemo(() => DOMPurify.sanitize(enHtml(texte)), [texte]);
   return <div className={`md ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }

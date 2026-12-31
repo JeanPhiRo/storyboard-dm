@@ -1,6 +1,7 @@
 // Fiche d'un combattant sous la liste : d'abord celui qui est sélectionné (au départ, celui qui joue), puis sa cible.
 // Capacités, caractéristiques et armes de la cible sont derrière « Détails », pour que tout tienne en hauteur.
 import { useState } from 'react';
+import { Md } from '../../../composants/Md';
 import { useMagasin } from '../../../etat/magasin';
 import { apparenceDe, armeDe, assommer, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, rendreHostile, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
@@ -85,8 +86,8 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
       ))}
       {profil && <div className="combat-carac" title={profil.details || undefined}>{profil.carac.map((v, i) => <span key={CARAC[i]}>{CARAC[i]} <strong>{signe(mod(v))}</strong></span>)}{perception && <span>Perception <strong>{perception}</strong></span>}</div>}
       {pj && languesDe(pj).length > 0 && <div className="petit"><span className="lab">Langues</span> {languesDe(pj).join(', ')}</div>}
-      {pj?.objectif && <div className="petit texte-libre"><span className="lab">Objectifs secondaires</span><br />{pj.objectif}</div>}
-      {pj?.notes && <div className="petit texte-libre"><span className="lab">Notes MJ</span><br /><span className="doux">{pj.notes}</span></div>}
+      {pj?.objectif && <div className="petit notes-pj"><span className="lab">Objectifs secondaires</span><Md texte={pj.objectif} /></div>}
+      {pj?.notes && <div className="petit notes-pj"><span className="lab">Notes MJ</span><Md texte={pj.notes} className="doux" /></div>}
       </div>}
       {!pj && c.pv === 0 && (
         <div className="sort-ennemi" role="group" aria-label={`Sort de ${c.nom}`}>
