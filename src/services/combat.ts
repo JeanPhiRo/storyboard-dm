@@ -744,5 +744,7 @@ export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const avant = p.bilans?.[c.scene]?.plateau;
   // Le groupe a pu bouger depuis ce combat : il reste où il était en dernier.
   const places = placesDuGroupe(av, p, c.scene);
-  return { ...p, scenes, combat: avant ? { ...avant, combattants: [...avant.combattants.filter((x) => x.camp === 'pj').map((x) => ({ ...x, ...places?.[x.id] })), ...revenants(p, c.scene, avant.combattants)] } : null };
+  // Un renfort déjà montré aux joueurs garde son code : son numéro ne sera pas sauté.
+  const codes = Object.fromEntries(c.combattants.filter((x) => x.camp !== 'pj' && etatDe(x).code).map((x) => [x.id, { ...p.ennemis?.[x.id], code: x.court }]));
+  return { ...p, scenes, ennemis: { ...p.ennemis, ...codes }, combat: avant ? { ...avant, combattants: [...avant.combattants.filter((x) => x.camp === 'pj').map((x) => ({ ...x, ...places?.[x.id] })), ...revenants(p, c.scene, avant.combattants)] } : null };
 }

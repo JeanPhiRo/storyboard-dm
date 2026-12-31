@@ -132,6 +132,15 @@ describe('codes vus par les joueurs', () => {
     p = coderVus(av, revelerScene(p, 's2', true));
     expect(p.combat!.combattants.find((c) => c.id === id)!.court).toBe('R1');
   });
+  it('un renfort montré puis annulé garde son numéro', () => {
+    const renfort = `s2/c-${rat}-1`;
+    let p = revelerScene(lancer(neuve(), 's1'), 's1', true);
+    p = viderPlateau(av, terminerCombat(av, montrer(montrer(p, A), B), T));
+    p = deplacerPion(av, p, 's1', renfort, 30, 90);
+    p = annulerPreparation(av, montrer(ouvrirRenforts(av, p, 's1'), renfort));
+    p = montrer(ouvrirRenforts(av, p, 's1'), renfort);
+    expect(p.combat!.combattants.find((c) => c.id === renfort)!.court).toBe('R3');
+  });
   it('n’envoie jamais un code provisoire aux joueurs', () => {
     let p: Partie = { ...revelerScene(lancer(neuve(), 's2'), 's2', true), ecran: { mode: 'carte', scene: 's2' } };
     p = coderVus(av, { ...p, combat: { ...p.combat!, combattants: p.combat!.combattants.map((c) => ({ ...c, cache: false })) } });
