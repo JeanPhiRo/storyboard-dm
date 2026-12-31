@@ -40,6 +40,8 @@ interface Etat {
   /** Le pointeur n'est montré aux joueurs que si le MJ l'a activé (décoché à chaque ouverture). */
   pointeurActif: boolean;
   activerPointeur(actif: boolean): void;
+  /** Largeur sur hauteur de la carte chez les joueurs. Absente tant que leur fenêtre n'a pas montré de carte. */
+  formeJoueurs?: number;
   ouvrirApercu(): void;
   fermerApercu(): void;
   pnjSel?: string;
@@ -72,7 +74,7 @@ interface Etat {
 }
 
 let minuterie: ReturnType<typeof setTimeout> | undefined;
-const canal = typeof BroadcastChannel !== 'undefined' ? canalMJ() : null;
+const canal = typeof BroadcastChannel !== 'undefined' ? canalMJ((formeJoueurs) => { if (formeJoueurs !== useMagasin.getState().formeJoueurs) useMagasin.setState({ formeJoueurs }); }) : null;
 let derniereVue = '';
 
 /** Envoie le pointeur du MJ à l'écran des joueurs (message très léger : envoyé à chaque mouvement). */

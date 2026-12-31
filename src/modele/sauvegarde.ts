@@ -69,7 +69,7 @@ const partie = z.looseObject({
   combat: combat.nullable(),
   positions: dico(dico(z.looseObject({ x: nombre, y: nombre }))).optional(),
   bilans: dico(z.looseObject({ tues: nombre.optional(), assommes: nombre.optional(), monstres: nombre.optional(), debout: nombre.optional(), enfuis: z.array(texte).optional(), calmes: nombre.optional(), px: nombre, parPj: nombre, plateau: combat.optional() })).optional(),
-  ecran: z.looseObject({ mode: z.enum(['noir', 'illustration', 'region', 'carte']), scene: texte.optional(), illustrationDe: texte.optional(), boutique: texte.optional(), pnj: z.array(texte).optional() }),
+  ecran: z.looseObject({ mode: z.enum(['noir', 'illustration', 'region', 'carte']), scene: texte.optional(), illustrationDe: texte.optional(), boutique: texte.optional(), pnj: z.array(texte).optional(), centre: texte.optional() }),
   sceneCourante: texte,
   zonesParBouton: z.boolean().optional(),
 }) satisfies z.ZodType<Partie>;

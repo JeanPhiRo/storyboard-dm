@@ -2,7 +2,7 @@
 import type { Aventure } from '../modele/pack';
 import type { Combat, Partie } from '../modele/partie';
 import { annulerPreparation, bilanDe, enAttente, garderPlaces, pionsDuGroupe, preparerAvecCompagnons, preparerCombat, viderPlateau } from './combat';
-import { memeCarte } from './partie';
+import { carteDejaAffichee, memeCarte } from './partie';
 
 /** Pions de la carte de cette scène : ceux du combat qui s'y joue ou s'y est terminé, sinon le groupe seul,
  * sous la forme d'un combat terminé pour servir au même plateau : ni tour, ni cible, ni portée de tir. */
@@ -41,7 +41,7 @@ export function ouvrirPlateau(av: Aventure, p: Partie, scene: string): Partie {
 export function revenirAuVillage(av: Aventure, p: Partie, quartier: string): Partie {
   const r = ouvrirPlateau(av, p, quartier);
   const enCombat = !!p.combat && !p.combat.termine;
-  return enCombat || p.ecran.mode === 'noir' || p.ecran.mode === 'region' ? r : { ...r, ecran: { mode: 'carte', scene: r.sceneCourante } };
+  return enCombat || p.ecran.mode === 'noir' || p.ecran.mode === 'region' ? r : { ...r, ecran: { mode: 'carte', scene: r.sceneCourante, ...(carteDejaAffichee(av, p, r.sceneCourante) && p.ecran.centre && { centre: p.ecran.centre }) } };
 }
 
 /** Bouton « Ouvrir le plateau » d'une étape. Des ennemis debout y attendent : la préparation du combat s'ouvre aussitôt. Sinon, le plateau.

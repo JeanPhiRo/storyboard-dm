@@ -191,6 +191,13 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Village', exact: true }).click();
   await page.getByRole('button', { name: 'Dévoiler La forge' }).click();
   await joueurs.getByText('La forge').first().waitFor();
+  // Un quartier agrandi chez les joueurs, puis toute la carte
+  const cadre = () => joueurs.locator('svg[aria-label="Carte explorée"]').getAttribute('viewBox');
+  const entier = await cadre();
+  await page.getByRole('button', { name: 'Centrer La forge chez les joueurs' }).click();
+  await expect.poll(cadre).not.toBe(entier);
+  await page.getByRole('button', { name: 'Centrer La forge chez les joueurs' }).click();
+  await expect.poll(cadre).toBe(entier);
   await page.locator('.lien-quartier', { hasText: 'La forge' }).click();
   await page.getByRole('button', { name: 'Boutique', exact: true }).click();
   await page.getByRole('button', { name: 'Afficher la liste aux joueurs' }).click();

@@ -5,10 +5,10 @@ import { useMagasin } from '../../../etat/magasin';
 import { aReprendre, bilanDe, enAttente, libelle, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { deplacerPion, explorationDe } from '../../../services/exploration';
 import { faireVenir, remettreSurLaCarte, retires } from '../../../services/ennemis';
-import { allerEtape, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
+import { allerEtape, carteDejaAffichee, centrerZone, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
 import { estCompagnon, habitantsDe, montrerSurCarte, ramenerHabitant } from '../../../services/habitants';
 import { COULEUR_PNJ, Vignette, cadre, statutEcrit } from '../pnj/EcranPnj';
-import { Oeil, Plateau } from '../combat/communs';
+import { Oeil, Plateau, Viseur } from '../combat/communs';
 
 /** Statut d'un quartier du village. */
 const STATUT = { 'non-visitee': ' · non visité', 'en-cours': ' · en cours', visitee: ' · visité', videe: ' · terminé' };
@@ -23,6 +23,7 @@ export function EcranPlateau() {
   const zones = zonesVoisines(aventure, scene.id).filter((z) => quartierDe(aventure, z.id)[0].id === z.id);
   const village = aventure.cartes.find((c) => c.id === scene.carte && c.village);
   const ouvrirEtape = (id: string) => { maj((av, p) => allerEtape(av, p, id)); aller('storyboard'); };
+  const affichee = carteDejaAffichee(aventure, partie, scene.id);
   const plateau = explorationDe(aventure, partie, scene.id);
   const combat = partie.combat && !partie.combat.termine ? partie.combat : null;
   const habitants = habitantsDe(aventure, partie, scene.id).sort((a, b) => Number(b.compagnon) - Number(a.compagnon) || a.pnj.nom.localeCompare(b.pnj.nom, 'fr'));
@@ -77,6 +78,9 @@ export function EcranPlateau() {
                 <span className="plateau-zone-nom">{village ? lieux.map((l) => <button key={l.id} type="button" className="lien-quartier" title="Ouvrir l’étape, sans rien dévoiler aux joueurs" onClick={() => ouvrirEtape(l.id)}>{l.titre}{lieux.length > 1 && <span className="petit doux">{STATUT[partie.scenes[l.id]?.statut ?? 'non-visitee']}</span>}</button>) : <strong>{z.titre}</strong>}<span className="petit"><Oeil cache={!devoile} /> {devoile ? 'Visible' : village ? 'Caché' : 'Cachée'}{village ? (lieux.length > 1 ? '' : STATUT[partie.scenes[z.id]?.statut ?? 'non-visitee']) : partie.scenes[z.id]?.statut === 'en-cours' ? ' · en cours' : ''}{la.length > 0 && <span className="plateau-zone-ennemis" title={la.map((e) => libelle(e.pion)).join(', ')}>· {la.length} ennemi{la.length > 1 ? 's' : ''}</span>}</span></span>
                 {enJeu && la.length > 0 && <button className="btn petit alerte" aria-label={`Faire venir les ennemis de la zone ${z.numero}`} title="Ils entrent dans l’initiative là où ils sont, cachés aux joueurs"
                   onClick={() => maj((av, p) => faireVenir(av, p, la.map((e) => e.pion.id)))}>Faire venir</button>}
+                <button className="btn petit plateau-centrer" aria-pressed={devoile && affichee && partie.ecran.centre === z.id} disabled={!devoile || !affichee} aria-label={`Centrer ${village ? nom : `la zone ${z.numero}`} chez les joueurs`}
+                  title={!affichee ? 'Affiche d’abord la carte aux joueurs' : !devoile ? 'Dévoile d’abord cette zone' : partie.ecran.centre === z.id ? 'Cliquer pour que les joueurs revoient toute la carte' : 'Agrandir cette zone sur l’écran des joueurs'}
+                  onClick={() => maj((_, p) => centrerZone(p, p.ecran.centre === z.id ? undefined : z.id))}><Viseur /></button>
                 <button className={`btn petit ${devoile ? '' : 'contour-or'}`} aria-label={`${devoile ? 'Recacher' : 'Dévoiler'} ${village ? nom : `la zone ${z.numero}`}`} onClick={() => maj((av, p) => revelerQuartier(av, p, z.id, !devoile))}>{devoile ? 'Recacher' : 'Dévoiler'}</button>
               </div>
             );

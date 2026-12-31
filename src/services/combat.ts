@@ -389,7 +389,7 @@ export function preparerAvecCompagnons(av: Aventure, p: Partie, sceneId: string)
 export function ouvrirPreparation(av: Aventure, p: Partie, sceneId: string): Partie {
   if (bilanDe(p, sceneId)) return p; // terminé : il ne se rejoue pas, voir ouvrirRenforts
   const r = passerEnCours(av, devoilerCarte(av, viderPlateau(av, p), sceneId), sceneId);
-  const ecran: Partie['ecran'] = montreSaCarte(av, r, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId }
+  const ecran: Partie['ecran'] = montreSaCarte(av, r, sceneId) || carteDejaAffichee(av, p, sceneId) ? { mode: 'carte', scene: sceneId, ...(carteDejaAffichee(av, p, sceneId) && p.ecran.centre && { centre: p.ecran.centre }) }
     : r.ecran.mode === 'carte' ? ecranPour(av, r, 'illustration', sceneId) : r.ecran;
   return { ...r, sceneCourante: sceneId, combat: preparerAvecCompagnons(av, r, sceneId), ecran };
 }

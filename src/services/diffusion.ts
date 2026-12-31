@@ -49,6 +49,8 @@ export interface VueJoueurs {
   /** PNJ que le MJ montre : habitants du village, compagnons du groupe. */
   habitants?: ReturnType<typeof habitantsVus>;
   pions: { id: string; court: string; camp: Camp; x: number; y: number; ko: boolean; assomme?: boolean; etats?: string[]; visage?: ReturnType<typeof visageDuPion> }[];
+  /** Zone à montrer en grand : toujours une des zones envoyées. */
+  centre?: string;
   /** Hors combat, ou combat terminé alors que le groupe est passé à une autre étape : la carte montre tout ce qui est dévoilé. */
   explore?: boolean;
   /** Rangés par code, les morts à la fin : l'ordre d'initiative n'est pas dévoilé. */
@@ -96,6 +98,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         .filter((s) => quartierDevoile(av, p, s.id))
         .map((s) => ({ id: s.id, points: s.zone as Point[], ...(carte.village && { nom: s.titreJoueurs ?? s.titre, etiquette: s.etiquette }) }));
       vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, village: carte.village, zones, decor: carte.decor };
+      if (zones.some((z) => z.id === p.ecran.centre)) vue.centre = p.ecran.centre;
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = toutes.length > 0;
       if (carte.image && (aZones ? zones.length > 0 : scene?.carte === carte.id && estRevelee(p, scene.id))) vue.image = carte.image;
@@ -134,10 +137,14 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
 
 const CANAL = nomPropre('storyboard-dm-joueurs');
 
-export function canalMJ() {
+/** `forme` : largeur sur hauteur de la carte à l'écran des joueurs, pour savoir ce qu'ils voient d'une zone agrandie. */
+export function canalMJ(forme?: (ratio: number) => void) {
   const canal = new BroadcastChannel(CANAL);
   let derniere: VueJoueurs | null = null;
-  canal.onmessage = (e) => { if (e.data?.type === 'bonjour' && derniere) canal.postMessage({ type: 'vue', vue: derniere }); };
+  canal.onmessage = (e) => {
+    if (e.data?.type === 'bonjour' && derniere) canal.postMessage({ type: 'vue', vue: derniere });
+    if (e.data?.type === 'forme' && e.data.ratio > 0) forme?.(e.data.ratio);
+  };
   return {
     envoyer(vue: VueJoueurs) { derniere = vue; canal.postMessage({ type: 'vue', vue }); },
     /** Les images d'un pack ont changé : la fenêtre des joueurs doit les relire. */
@@ -155,5 +162,5 @@ export function canalJoueurs(recevoir: (v: VueJoueurs) => void, pointer?: (p: Po
     if (e.data?.type === 'pointeur') pointer?.(e.data.p ?? null);
   };
   canal.postMessage({ type: 'bonjour' });
-  return () => canal.close();
+  return { forme(ratio: number) { canal.postMessage({ type: 'forme', ratio }); }, fermer() { canal.close(); } };
 }

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { ecranEtape, etapeAffichee } from '../../src/services/partie';
+import { centrerZone, ecranEtape, etapeAffichee } from '../../src/services/partie';
 import { annulerPreparation, apparenceDe, chasseDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
 import { visageDuPion } from '../../src/services/habitants';
@@ -855,6 +855,34 @@ describe('exploration du plateau', () => {
   });
 });
 
+describe('centrer une zone chez les joueurs', () => {
+  const deux = () => centrerZone(devoilee(revelerScene(allerEtape(av, avecGroupe(), 's1'), 's1', true)), 's1');
+  it('ne désigne jamais une zone cachée', () => {
+    expect(vueJoueurs(av, deux()).centre).toBe('s1');
+    const p = centrerZone(revelerScene(devoilee(avecGroupe()), 's1', false), 's1');
+    expect(vueJoueurs(av, p).centre).toBeUndefined();
+    expect(JSON.stringify(vueJoueurs(av, p))).not.toContain('"s1"');
+  });
+  it('un second appui, ou recacher la zone, rend toute la carte', () => {
+    expect(vueJoueurs(av, centrerZone(deux(), undefined)).centre).toBeUndefined();
+    const p = revelerScene(revelerScene(deux(), 's1', false), 's1', true);
+    expect(vueJoueurs(av, p).centre).toBeUndefined();
+    expect(revelerScene(deux(), 's2', false).ecran.centre).toBe('s1'); // une autre zone : rien ne bouge
+  });
+  it('reste en changeant d’étape, en préparant et en terminant un combat', () => {
+    let p = allerEtape(av, deux(), 's2');
+    expect(p.ecran).toEqual({ mode: 'carte', scene: 's2', centre: 's1' });
+    p = ouvrirPreparation(av, p, 's2');
+    expect(p.ecran.centre).toBe('s1');
+    p = terminerCombat(av, { ...p, combat: commencerCombat(p.combat!) }, T);
+    expect(p.ecran.centre).toBe('s1');
+  });
+  it('s’efface avec tout autre choix d’écran', () => {
+    expect(ecranPour(av, deux(), 'illustration').centre).toBeUndefined();
+    expect(ecranPour(av, deux(), 'carte').centre).toBeUndefined();
+  });
+});
+
 describe('repères des cases', () => {
   const carte = { largeur: 600, hauteur: 400, taillecase: 25 };
   it('nomme les lignes de A à Z, puis AA', () => {
@@ -916,6 +944,10 @@ describe("cadre de l'écran des joueurs", () => {
     const [x, , l] = cadreJoueurs(vue('carte.jpg'), 0.1)!;
     expect(x).toBeLessThanOrEqual(0);
     expect(x + l).toBeGreaterThanOrEqual(200);
+  });
+  it('agrandit la zone centrée, et elle seule', () => {
+    expect(cadreJoueurs({ ...vue('carte.jpg'), centre: 'z100' }, 1)).toEqual([90, -10, 120, 120]);
+    expect(cadreJoueurs({ ...vue('carte.jpg'), centre: 'inconnue' }, 1)).toEqual(cadreJoueurs(vue('carte.jpg'), 1));
   });
   it('reste autour des pions en combat sur une carte sans illustration', () => {
     expect(cadreJoueurs(vue(), 1)).toEqual([-10, -10, 120, 120]);

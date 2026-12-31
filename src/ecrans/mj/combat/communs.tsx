@@ -2,7 +2,7 @@
 import { deplacerHabitant, estCompagnon, habitantsDe, visageDe, visageDuPion, type Habitant } from '../../../services/habitants';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { carteDejaAffichee, ecranPour, estRevelee, memeCarte, quartierDevoile, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
+import { carteDejaAffichee, centrerZone, ecranPour, estRevelee, memeCarte, quartierDevoile, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
 import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
@@ -42,6 +42,14 @@ export function Oeil({ cache }: { cache: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{cache && <path d="M3 3l18 18" />}
+    </svg>
+  );
+}
+
+export function Viseur() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" /><circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
@@ -128,7 +136,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   /** Village : un clic sur un quartier ouvre son étape. */
   ouvrirZone?: (id: string) => void;
 }) {
-  const { aventure, partie, maj } = useMagasin();
+  const { aventure, partie, maj, formeJoueurs } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
   const habitants = donnes ?? (aventure && partie ? habitantsDe(aventure, partie, combat.scene) : []);
   const zones = aventure ? zonesVoisines(aventure, combat.scene) : [];
@@ -194,6 +202,10 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   const decor = decors.find((d) => d.id === choisi);
   // En combat : la zone du combat, à dévoiler ou recacher, et les autres zones encore cachées où il y a des pions.
   const aDevoiler = exploration ? [] : zones.filter((s) => s.id === combat.scene || (!!partie && !zoneDevoilee(partie, s.id) && combat.combattants.some((c) => dansZone([c.x, c.y], s.zone!))));
+  // Zone agrandie chez les joueurs, et personnages qu'ils n'y voient plus.
+  const centree = affichee ? zones.find((z) => z.id === partie?.ecran.centre && quartierDevoile(aventure, partie!, z.id)) : undefined;
+  const cadreCentre = centree && cadrer([centree.zone!], carte.taillecase, formeJoueurs);
+  const horsCadre = cadreCentre ? combat.combattants.filter((k) => k.camp === 'pj' && (k.x < cadreCentre[0] || k.y < cadreCentre[1] || k.x > cadreCentre[0] + cadreCentre[2] || k.y > cadreCentre[1] + cadreCentre[3])) : [];
   const { bord } = graduations(carte, cadre, [large, haut], 1);
   const coins = { '--carte-gauche': `${bord.gauche}px`, '--carte-droite': `${large - bord.droite}px`, '--carte-haut': `${bord.haut}px`, '--carte-bas': `${haut - bord.bas}px` } as CSSProperties;
   const tourner = (de: number) => { if (decor) maj((_, p) => deplacerDecor(p, combat.scene, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
@@ -248,6 +260,14 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
           return <button key={s.id} type="button" className={`btn plateau-devoiler ${vueJoueurs ? '' : 'cachee'}`} title={vueJoueurs ? 'Les joueurs voient cette zone sur leur carte' : 'Zone noire sur la carte des joueurs'}
             onClick={() => maj((_, p) => revelerScene(p, s.id, !vueJoueurs))}>{vueJoueurs ? 'Recacher' : 'Dévoiler'} la zone {s.numero}</button>;
         })}
+        {!exploration && [...new Set([scene?.zone && scene.id, centree?.id])].map((id) => zones.find((z) => z.id === id)).map((z) => {
+          if (!z) return null;
+          const oui = z.id === centree?.id, pret = affichee && !!partie && quartierDevoile(aventure, partie, z.id);
+          return <button key={`centre-${z.id}`} type="button" className="btn plateau-centrer" aria-pressed={oui} disabled={!pret}
+            title={!affichee ? 'Affiche d’abord la carte aux joueurs' : !pret ? 'Dévoile d’abord cette zone' : oui ? 'Cliquer pour que les joueurs revoient toute la carte' : 'Agrandir cette zone sur l’écran des joueurs. Ta carte ne bouge pas.'}
+            onClick={() => maj((_, p) => centrerZone(p, oui ? undefined : z.id))}><Viseur />{z.numero === undefined ? `${oui ? 'Centré' : 'Centrer'} : ${z.titre}` : oui ? `Zone ${z.numero} centrée` : `Centrer la zone ${z.numero}`}</button>;
+        })}
+        {horsCadre.length > 0 && <span className="plateau-hors" role="status" title="Les joueurs ne voient pas ces pions tant que la zone est centrée">Hors du cadre : {horsCadre.map((x) => x.nom).join(', ')}</span>}
         {pointeur.actif && <span className="plateau-pointeur" role="status">{pointeur.montre ? 'Les joueurs voient ton pointeur' : 'Pointeur prêt : affiche d’abord la carte aux joueurs'}</span>}
         {tireur && tir && (
           <span className={`plateau-tir ${proche ? 'genee' : ''}`} title={`Selon la distance et le contact seulement : les murs et les abris ne sont pas pris en compte. Au-delà de ${tir.normale} m, désavantage${tir.longue ? ` ; au-delà de ${tir.longue} m, tir impossible` : ''}.`}>

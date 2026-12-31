@@ -842,3 +842,9 @@ details.suivi-groupe > summary { cursor: pointer; }
 .ennemis-vus .assomme img { opacity: 0.6; }
 .ennemis-vus .assomme .ennemi-statut { padding: 1px 10px; border-radius: 999px; background: #A99BFF; color: #15161C; }
 .combat-colonne .combat-bilan { grid-auto-columns: auto; justify-content: space-between; } .combat-bilan > div { white-space: nowrap; }
+
+/* Zone agrandie chez les joueurs. */
+.plateau-centrer { display: inline-flex; align-items: center; gap: 6px; }
+.plateau-haut .plateau-centrer { min-height: 32px; height: 32px; padding: 0 12px; background: var(--surface); }
+.plateau-centrer[aria-pressed='true'] { border-color: var(--soin); color: var(--soin); }
+.plateau-hors { padding: 5px 12px; border: 1px solid var(--alerte); border-radius: var(--r-12); background: var(--surface); color: var(--alerte); font-size: 13px; line-height: 20px; }

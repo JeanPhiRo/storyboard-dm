@@ -182,7 +182,7 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
   const village = av.cartes.some((c) => c.village && c.id === zones[0]?.carte) && zones.some((s) => zoneDevoilee(p, s.id));
   if (zones.length > 0 && !village && zones.every((s) => (p.scenes[s.id]?.statut ?? 'non-visitee') === 'non-visitee')) r = revelerQuartier(av, r, sceneId, true);
   // La carte déjà montrée suit le groupe d'une zone à l'autre. Sinon, l'étape affichée est notée, pour ne pas suivre celle du MJ.
-  if (carteDejaAffichee(av, p, sceneId)) return { ...r, ecran: { mode: 'carte', scene: sceneId } };
+  if (carteDejaAffichee(av, p, sceneId)) return { ...r, ecran: { mode: 'carte', scene: sceneId, ...(p.ecran.centre && { centre: p.ecran.centre }) } };
   return p.ecran.scene || p.ecran.mode === 'noir' || p.ecran.mode === 'region' ? r : { ...r, ecran: { ...p.ecran, scene: p.sceneCourante } };
 }
 
@@ -229,6 +229,12 @@ export const revelerQuartier = (av: Aventure, p: Partie, sceneId: string, revele
 /** Les joueurs regardent-ils déjà la carte de cette scène ? Elle reste alors affichée, d'une zone à l'autre ou à l'arrivée d'un combat. */
 export function carteDejaAffichee(av: Aventure, p: Partie, sceneId: string): boolean {
   return p.ecran.mode === 'carte' && memeCarte(av, sceneId, p.ecran.scene ?? p.sceneCourante);
+}
+
+/** Agrandit une zone dévoilée sur la carte des joueurs, ou revient à toute la carte. */
+export function centrerZone(p: Partie, sceneId: string | undefined): Partie {
+  const { centre: _c, ...ecran } = p.ecran;
+  return { ...p, ecran: sceneId ? { ...ecran, centre: sceneId } : ecran };
 }
 
 /** Partie d'une version précédente : une étape commencée y était dévoilée d'office, elle le reste. */
@@ -280,7 +286,9 @@ export function zoneDevoilee(p: Partie, sceneId: string): boolean { return !!p.s
 
 export function revelerScene(p: Partie, sceneId: string, revelee: boolean): Partie {
   const actuel = p.scenes[sceneId] ?? { statut: 'non-visitee', revelee: false };
-  return { ...p, scenes: { ...p.scenes, [sceneId]: { ...actuel, revelee } } };
+  // Recachée, une zone agrandie chez les joueurs ne l'est plus : la redévoiler ne doit pas les recadrer.
+  const { centre, ...ecran } = p.ecran;
+  return { ...p, ecran: centre === sceneId && !revelee ? ecran : p.ecran, scenes: { ...p.scenes, [sceneId]: { ...actuel, revelee } } };
 }
 
 export function changerStatutPnj(p: Partie, pnjId: string, statut: StatutPnj): Partie {
