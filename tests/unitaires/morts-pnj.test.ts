@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import type { Combat, Partie } from '../../src/modele/partie';
-import { assommer, commencerCombat, etatsDuPion, fixerPvDepart, majCombattant, modifierPv, ouvrirPreparation, ouvrirRenforts, reconnaitre, surLaCarte, terminerCombat, viderPlateau } from '../../src/services/combat';
+import { assommer, commencerCombat, etatsDuPion, fixerPvDepart, majCombattant, modifierPv, ouvrirPreparation, ouvrirRenforts, reconnaitre, rendreHostile, rouvrirPreparation, surLaCarte, terminerCombat, viderPlateau } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
-import { faireVenir, reprendreMorts, suivreMorts } from '../../src/services/ennemis';
+import { faireVenir, reprendreHostiles, reprendreMorts, suivreHostiles, suivreMorts } from '../../src/services/ennemis';
 import { deplacerPion } from '../../src/services/exploration';
 import { visageDuPion } from '../../src/services/habitants';
 import { changerSituationPnj, changerStatutPnj, creerPartie, pnjConnu, revelerScene } from '../../src/services/partie';
@@ -103,4 +103,57 @@ describe('visage d’un PNJ reconnu qui change de zone', () => {
     p = deplacerPion(av, p, 'z1', CHEF, 50, 50);
     vu(de(ouvrirRenforts(av, p, 'z1'), CHEF));
   });
+});
+
+describe('PNJ combattu', () => {
+  const maj = (p: Partie, f: (p: Partie) => Partie): Partie => suivreHostiles(p, f(p));
+  const prepare = (p = depart(), z = 'z1') => maj(p, (q) => ouvrirPreparation(av, q, z));
+  const commence = (p: Partie) => maj(p, (q) => ({ ...q, combat: commencerCombat(q.combat!) }));
+  it('devient hostile au début du combat, pas pendant la préparation ; un allié garde son statut', () => {
+    expect(prepare().pnj.chef.statut).toBe('inconnu');
+    const p = commence(prepare());
+    expect(p.pnj.chef.statut).toBe('hostile');
+    expect(p.pnj.ami.statut).toBe('allie');
+  });
+  it('reste inconnu des joueurs, puis hostile une fois reconnu', () => {
+    let p = commence(prepare());
+    expect(pnjConnu(p, 'chef')).toBe(false);
+    const fuite = viderPlateau(av, terminerCombat(av, p, 2, { ids: [], parPj: 0, issue: 'fuite' }));
+    expect(de(ouvrirRenforts(av, fuite, 'z1'), CHEF).nom).not.toBe('Klorg');
+    p = maj(p, (q) => reconnaitre(q, CHEF));
+    expect(p.pnj.chef.statut).toBe('hostile');
+    expect(pnjConnu(p, 'chef')).toBe(true);
+    // Un statut choisi par le MJ le fait connaître, comme avant.
+    expect(pnjConnu(changerStatutPnj(commence(prepare()), 'chef', 'rencontre'), 'chef')).toBe(true);
+  });
+  it('garde son nom s’il était déjà connu', () => {
+    const p = commence(prepare(changerStatutPnj(depart(), 'chef', 'rencontre')));
+    expect(p.pnj.chef.statut).toBe('hostile');
+    expect(pnjConnu(p, 'chef')).toBe(true);
+  });
+  it('le devient aussi en entrant dans un combat, ou s’il n’est plus calmé', () => {
+    let p = commence(prepare(depart(), 'z2'));
+    expect(p.pnj.chef.statut).toBe('inconnu');
+    p = maj(p, (q) => faireVenir(av, q, [CHEF]));
+    expect(p.pnj.chef.statut).toBe('hostile');
+    const calme = { ...changerStatutPnj(p, 'chef', 'rencontre'), combat: majCombattant(p.combat!, CHEF, { calme: true }) };
+    expect(maj(calme, (q) => rendreHostile(q, CHEF)).pnj.chef.statut).toBe('hostile');
+  });
+  it('garde le statut choisi ensuite par le MJ', () => {
+    let p = changerStatutPnj(commence(prepare()), 'chef', 'allie');
+    p = maj(p, (q) => ({ ...q, combat: modifierPv(q.combat!, CHEF, -99) }));
+    p = maj(p, (q) => ({ ...q, combat: modifierPv(q.combat!, CHEF, 3) }));
+    p = commence(maj(p, (q) => ({ ...q, combat: rouvrirPreparation(q.combat!) })));
+    expect(p.pnj.chef.statut).toBe('allie');
+  });
+  it('rattrape une fois une ancienne partie, sans toucher aux choix du MJ', () => {
+    const p = commencerSansSuivi();
+    expect(reprendreHostiles(p).pnj.chef.statut).toBe('hostile');
+    expect(pnjConnu(reprendreHostiles(p), 'chef')).toBe(false);
+    expect(reprendreHostiles(changerStatutPnj(p, 'chef', 'rencontre')).pnj.chef.statut).toBe('rencontre');
+    expect(reprendreHostiles(prepare()).pnj.chef.statut).toBe('inconnu');
+    const change = changerStatutPnj(reprendreHostiles(p), 'chef', 'inconnu');
+    expect(reprendreHostiles(change)).toBe(change);
+  });
+  const commencerSansSuivi = () => { const p = prepare(); return { ...p, combat: commencerCombat(p.combat!) }; };
 });

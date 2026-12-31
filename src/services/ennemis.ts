@@ -2,7 +2,7 @@
 import type { Aventure, Point } from '../modele/pack';
 import type { Combat, Combattant, Partie } from '../modele/partie';
 import { dansZone, enAttente, ennemisDeCarte, lettreDe, profilDe, remplacerListe, sansDoublon, tirerInitiatives, trier } from './combat';
-import { changerSituationPnj, zoneDevoilee, zonesVoisines } from './partie';
+import { changerSituationPnj, changerStatutPnj, pnjConnu, zoneDevoilee, zonesVoisines } from './partie';
 
 /** Combat qui se prépare : les joueurs n'en voient encore aucun pion, sauf s'il a été rouvert. */
 export const enPreparation = (c: Combat | null) => !!c?.preparation && !c.reprise && !c.renforts;
@@ -86,9 +86,27 @@ function tuer(p: Partie, pnj: string): Partie {
   return { ...r, pnj: { ...r.pnj, [pnj]: { ...r.pnj[pnj], avantMort: { situation: e?.situation, visible: e?.visible, place: e?.place } } } };
 }
 
-/** Partie d'une version précédente : les PNJ ennemis déjà tués passent à « Mort », une seule fois. */
-export function reprendreMorts(p: Partie): Partie {
-  if (p.mortsSuivies) return p;
+/** PNJ dans le camp ennemi d'un combat commencé. Une préparation rouverte en plein combat ne l'interrompt pas. */
+const seBat = (c: Combat | null, x: Combattant | undefined): boolean => !!c && !c.termine && (!c.preparation || !!c.reprise) && !!x?.pnj && x.camp === 'monstre' && !x.calme;
+
+/** Un PNJ que le groupe combat devient hostile : au début du combat, ou quand il y entre. Le MJ peut ensuite changer son statut. */
+export function suivreHostiles(avant: Partie, p: Partie): Partie {
+  const c = p.combat;
+  if (!c || c === avant.combat) return p;
+  return c.combattants.filter((x) => x.pv > 0 && seBat(c, x) && !seBat(avant.combat, avant.combat?.combattants.find((k) => k.id === x.id)))
+    .reduce((r, x) => rendrePnjHostile(r, x.pnj!), p);
+}
+
+/** Son nom n'est pas dévoilé pour autant : les joueurs peuvent se battre contre un inconnu. */
+function rendrePnjHostile(p: Partie, pnj: string): Partie {
+  const e = p.pnj[pnj];
+  if (e?.statut === 'hostile' || e?.situation === 'avec-le-groupe') return p;
+  const connu = pnjConnu(p, pnj), r = changerStatutPnj(p, pnj, 'hostile');
+  return { ...r, pnj: { ...r.pnj, [pnj]: { ...r.pnj[pnj], connu } } };
+}
+
+/** Pions des combats commencés, terminés ou non, dans leur état le plus récent. */
+function pionsCombattus(p: Partie): Combattant[] {
   const pions = new Map<string, Combattant>();
   for (const x of Object.values(p.bilans ?? {}).flatMap((b) => b.plateau?.combattants ?? [])) {
     // Son état le plus récent : il a pu mourir ou être soigné dans une autre zone.
@@ -96,7 +114,23 @@ export function reprendreMorts(p: Partie): Partie {
     pions.set(x.id, { ...x, pv: e.pv ?? x.pv, assomme: e.assomme });
   }
   for (const x of p.combat && !enPreparation(p.combat) ? p.combat.combattants : []) pions.set(x.id, x);
-  const morts = [...pions.values()].filter((x) => x.pnj && x.camp === 'monstre' && estMort(x) && p.pnj[x.pnj]?.situation !== 'mort');
+  return [...pions.values()];
+}
+
+/** Partie d'une version précédente : les PNJ déjà combattus passent à « Hostile », une seule fois.
+ * Seulement si le MJ n'a pas choisi leur statut : encore inconnus, ou reconnus au combat puis tués. */
+export function reprendreHostiles(p: Partie): Partie {
+  if (p.hostilesSuivis) return p;
+  return pionsCombattus(p).filter((x) => {
+    const e = x.pnj && x.camp === 'monstre' && !x.calme ? p.pnj[x.pnj] : undefined;
+    return e?.statut === 'inconnu' || (e?.statut === 'rencontre' && e.initial === 'inconnu' && !!e.connu && estMort(x));
+  }).reduce<Partie>((r, x) => rendrePnjHostile(r, x.pnj!), { ...p, hostilesSuivis: true });
+}
+
+/** Partie d'une version précédente : les PNJ ennemis déjà tués passent à « Mort », une seule fois. */
+export function reprendreMorts(p: Partie): Partie {
+  if (p.mortsSuivies) return p;
+  const morts = pionsCombattus(p).filter((x) => x.pnj && x.camp === 'monstre' && estMort(x) && p.pnj[x.pnj]?.situation !== 'mort');
   return morts.reduce<Partie>((r, x) => tuer(r, x.pnj!), { ...p, mortsSuivies: true });
 }
 

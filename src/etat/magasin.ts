@@ -7,7 +7,7 @@ import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, dep
 import { avecTexte, poserTextes, textesModifies, textesPropres } from '../services/lecture';
 import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
-import { coderVus, reprendreEnnemis, reprendreMorts, suivreMorts } from '../services/ennemis';
+import { coderVus, reprendreEnnemis, reprendreHostiles, reprendreMorts, suivreHostiles, suivreMorts } from '../services/ennemis';
 import { reprendreInventaire } from '../services/inventaire';
 import { reprendreGains } from '../services/gains';
 import { exporterPartie, exporterTextes, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
@@ -287,7 +287,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     await depotReglages.ecrire('derniere-partie', id);
     // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
     let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
-    let partie = reprendreGains(av, reprendreInventaire(av, reprendreMorts(reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p)))))))));
+    let partie = reprendreGains(av, reprendreInventaire(av, reprendreHostiles(reprendreMorts(reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p))))))))));
     if (partie !== p) await depotParties.ecrire(partie);
     if (partie.textes && Object.keys(partie.textes).length) {
       textes = { ...textes, ...partie.textes };
@@ -328,7 +328,7 @@ export const useMagasin = create<Etat>((set, get) => ({
   maj(f) {
     const { aventure, partie } = get();
     if (!aventure || !partie) return;
-    const p = { ...suivreMorts(partie, coderVus(aventure, f(aventure, partie))), modifieLe: Date.now() };
+    const p = { ...suivreHostiles(partie, suivreMorts(partie, coderVus(aventure, f(aventure, partie)))), modifieLe: Date.now() };
     set({ partie: p, parties: get().parties.map((x) => (x.id === p.id ? p : x)) });
     diffuser(aventure, p);
     clearTimeout(minuterie);

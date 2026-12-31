@@ -194,6 +194,7 @@ export interface Partie {
   /** Où les combats terminés ont laissé les objets de la carte, par scène. */
   decors?: Record<string, Record<string, PoseDecor>>;
   // connu : les joueurs savent qui il est, son nom remplace son code en combat.
+  //   false : devenu hostile au combat sans qu'ils l'aient reconnu.
   // initial : statut de départ du pack déjà appliqué (voir reprendreStatutsPnj).
   // situation absente : ni le MJ ni le pack ne l'ont fixée, le PNJ est libre.
   pnj: Record<string, { statut: StatutPnj; situation?: SituationPnj; /** Carte d'un village : montré aux joueurs. Absent : seulement s'il a rejoint le groupe. */ visible?: boolean; /** Place donnée par le MJ sur la carte d'un village. */ place?: { carte: string; x: number; y: number }; infos: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj;
@@ -238,6 +239,8 @@ export interface Partie {
   zonesParBouton?: boolean;
   /** Les PNJ tués en combat ont la situation « Mort ». Absent des anciennes parties (voir reprendreMorts). */
   mortsSuivies?: boolean;
+  /** Les PNJ combattus ont le statut « Hostile ». Absent des anciennes parties (voir reprendreHostiles). */
+  hostilesSuivis?: boolean;
 }
 
 export type TypeMusique = 'ambiance' | 'combat';
