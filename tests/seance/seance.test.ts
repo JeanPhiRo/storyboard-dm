@@ -171,6 +171,8 @@ it('mène une séance du pack à la restauration', async () => {
   await menu(page, 'Inventaire');
   await page.getByRole('button', { name: '+ Ajouter un objet' }).click();
   await page.getByLabel('Nom', { exact: true }).fill('Potion de vol');
+  // Choix de l'image abandonné : le navigateur envoie « cancel » depuis le champ, la saisie doit rester ouverte
+  await page.locator('dialog input[type=file]').dispatchEvent('cancel', { bubbles: true });
   await page.getByLabel(/^Valeur en po/).fill('90');
   await page.getByLabel('Nombre').fill('2');
   await page.getByRole('button', { name: 'Bleu' }).click();
