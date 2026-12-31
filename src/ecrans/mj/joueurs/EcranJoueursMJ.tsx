@@ -9,7 +9,7 @@ import { AvatarPj } from './AvatarPj';
 import { FichePersonnage, type Saisie } from './FichePersonnage';
 
 export function EcranJoueursMJ() {
-  const { partie, joueurs, maj, ecrireJoueur, ajouterPortrait } = useMagasin();
+  const { partie, joueurs, maj, ecrireJoueur, ajouterPortrait, rangerPortraits } = useMagasin();
   const [edition, setEdition] = useState<Saisie | null>(null);
   const [modifiee, setModifiee] = useState(false);
   // Fiche modifiée : on demande avant de perdre la saisie. `suite` = fiche à ouvrir ensuite, ou null pour fermer.
@@ -32,6 +32,7 @@ export function EcranJoueursMJ() {
       ? { ...p, personnages: p.personnages.map((x) => (x.id === p2.id ? p2 : x)) }
       : basculerPresence({ ...p, personnages: [...p.personnages, p2] }, p2.id)));
     afficher(null);
+    await rangerPortraits(partie.packId);
   };
 
   return (
@@ -87,7 +88,7 @@ export function EcranJoueursMJ() {
       )}
       {retrait && edition && (
         <Fenetre titre={`Retirer ${edition.nom} ?`} action="Retirer de la partie" danger fermer={() => setRetrait(false)}
-          valider={() => { maj((_, p) => ({ ...p, personnages: p.personnages.filter((x) => x.id !== edition.id) })); setRetrait(false); afficher(null); }}>
+          valider={() => { maj((_, p) => ({ ...p, personnages: p.personnages.filter((x) => x.id !== edition.id) })); setRetrait(false); afficher(null); void rangerPortraits(partie.packId); }}>
           <p>Sa fiche sera supprimée de cette partie, avec ses objectifs et ses notes. Le joueur, lui, reste connu de l’application.</p>
         </Fenetre>
       )}

@@ -80,11 +80,21 @@ it('mène une séance du pack à la restauration', async () => {
     const fiche = page.getByRole('form', { name: 'Nouveau personnage' });
     await fiche.getByLabel('Personnage').fill(nom);
     await fiche.getByLabel('Joué par').fill(joueur);
+    if (nom === 'Aria') {
+      await fiche.getByLabel('Race').selectOption('Elfe');
+      await fiche.getByLabel('Ajouter une langue').selectOption('Draconique');
+      await fiche.getByLabel('Fichier du portrait').setInputFiles(image);
+      await page.getByRole('button', { name: 'Utiliser ce portrait' }).click();
+      await page.getByRole('dialog').waitFor({ state: 'detached' });
+    }
     await fiche.getByLabel('PV max').fill('10');
     await fiche.getByLabel('CA', { exact: false }).last().fill('14');
     await fiche.getByRole('button', { name: 'Ajouter au groupe' }).click();
     await page.getByRole('button', { name: nom, exact: true }).waitFor();
   }
+
+  await page.getByRole('region', { name: 'Langues du groupe' }).getByText('Draconique').waitFor();
+  expect(await page.locator('.groupe .avatar-image').count()).toBe(1);
 
   // Une musique du MJ, qui doit jouer malgré la règle de sécurité
   await menu(page, 'Musiques et illustrations');
@@ -152,6 +162,8 @@ it('mène une séance du pack à la restauration', async () => {
     await page.getByLabel(`Points de vie à retirer ou à rendre à ${rat}`).fill('7');
     await page.getByRole('button', { name: 'Dégâts' }).first().click();
   }
+  // Le portrait d'Aria est sur son pion, chez le MJ
+  expect(await page.locator('.combat-plateau .pion-visage').count()).toBe(1);
   // Le dernier est assommé : à part des tués, mêmes PX, et son état s'écrit sous son pion
   await page.getByRole('button', { name: 'Assommé', exact: true }).click();
   await expect.poll(() => page.locator('.etat-pion').allTextContents().then((l) => l.join())).toContain('Assommé');
@@ -210,6 +222,8 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Dévoiler La forge' }).click();
   await joueurs.getByText('La forge').first().waitFor();
   // Un quartier agrandi chez les joueurs, puis toute la carte
+  // Le portrait d'Aria est aussi sur son pion chez les joueurs
+  await expect.poll(() => joueurs.locator('.pion-visage').count()).toBe(1);
   const cadre = () => joueurs.locator('svg[aria-label="Carte explorée"]').getAttribute('viewBox');
   const entier = await cadre();
   await page.getByRole('button', { name: 'Centrer La forge chez les joueurs' }).click();
@@ -273,6 +287,7 @@ it('mène une séance du pack à la restauration', async () => {
   await ouvrirMenu(autre);
   await menu(autre, 'Joueurs');
   await autre.getByRole('button', { name: 'Aria', exact: true }).waitFor();
+  await expect.poll(() => autre.locator('.groupe .avatar-image').count()).toBe(1);
   await menu(autre, 'Musiques et illustrations');
   await autre.getByRole('button', { name: 'Écouter : Cave humide' }).first().waitFor();
   await expect.poll(() => autre.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).locator('img').count()).toBe(1);

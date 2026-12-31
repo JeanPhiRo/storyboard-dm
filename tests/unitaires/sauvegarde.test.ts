@@ -88,3 +88,22 @@ describe('rappel d’export', () => {
     expect(copieAncienne(p, 3 * JOUR, 30 * JOUR)).toBe(false);
   });
 });
+
+describe('portraits des personnages', () => {
+  const avec = (nom: string, portrait: string) => ({ ...creerPartie(av, nom, 1), personnages: [{ id: 'a', joueurId: 'j', nom: 'A', classe: '', langues: ['Commun'], portrait, pvMax: 8, ca: 12, perception: 10, niveau: 1, objectif: '', notes: '' }] });
+
+  it('gardent les langues et le portrait dans la sauvegarde', async () => {
+    const p = avec('Portrait', 'perso/portraits/1');
+    const s = await lireSauvegarde(await exporterPartie(p, [], 5, {}, {}, { images: [['perso/portraits/1', image]], musiques: [] }));
+    expect(s.partie.personnages[0]).toMatchObject({ langues: ['Commun'], portrait: 'perso/portraits/1' });
+    expect(s.fichiers.images.map(([x]) => x)).toEqual(['perso/portraits/1']);
+  });
+
+  it('ne sont effacés que si aucune partie ne les utilise, et jamais les autres images du MJ', async () => {
+    const chemins = ['perso/portraits/1', 'perso/portraits/2', 'perso/illustration'];
+    await depotImages.ecrireTout(chemins.map((x) => [`rangement/${x}`, image]));
+    useMagasin.setState({ parties: [{ ...avec('Copie', 'perso/portraits/1'), packId: 'rangement' }] });
+    await useMagasin.getState().rangerPortraits('rangement');
+    expect((await depotImages.chemins('rangement')).sort()).toEqual(['perso/illustration', 'perso/portraits/1']);
+  });
+});

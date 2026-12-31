@@ -40,6 +40,8 @@ interface Etat {
   ajouterImage(f: File): Promise<string | null>;
   /** Range un portrait déjà recadré et rend son chemin. */
   ajouterPortrait(b: Blob): Promise<string | null>;
+  /** Efface les portraits qu'aucune partie de cette aventure n'utilise plus. */
+  rangerPortraits(packId: string): Promise<void>;
   supprimerImage(chemin: string): Promise<void>;
   /** Le pointeur n'est montré aux joueurs que si le MJ l'a activé (décoché à chaque ouverture). */
   pointeurActif: boolean;
@@ -97,7 +99,9 @@ async function copier(partie: Partie, textes: Record<string, string>, ambiances?
   if (exportEnCours) return;
   useMagasin.setState({ exportEnCours: true });
   try {
-    const chemins = (await depotImages.chemins(partie.packId)).filter((x) => x.startsWith(DOSSIER_PERSO));
+    // Les portraits des autres parties ne regardent pas celle-ci.
+    const siens = partie.personnages.map((x) => x.portrait);
+    const chemins = (await depotImages.chemins(partie.packId)).filter((x) => x.startsWith(DOSSIER_PERSO) && (!x.startsWith(DOSSIER_PORTRAITS) || siens.includes(x)));
     const images = await Promise.all(chemins.map(async (x) => [x, await depotImages.lire(`${partie.packId}/${x}`)] as const));
     const fichiers = { images: images.filter((x): x is [string, Blob] => !!x[1]), musiques: await depotMusiques.toutes() };
     telecharger(await exporterPartie(partie, joueurs, Date.now(), textes, ambiances, fichiers), nomFichierExport(partie.nom));
@@ -170,6 +174,12 @@ export const useMagasin = create<Etat>((set, get) => ({
       set({ erreur: `Portrait non enregistré : ${(e as Error).message}` });
       return null;
     }
+  },
+  async rangerPortraits(packId) {
+    const utiles = new Set(get().parties.filter((p) => p.packId === packId).flatMap((p) => p.personnages.map((x) => x.portrait)));
+    const perdus = (await depotImages.chemins(packId)).filter((x) => x.startsWith(DOSSIER_PORTRAITS) && !utiles.has(x));
+    for (const x of perdus) await depotImages.supprimer(`${packId}/${x}`);
+    if (perdus.length && get().aventure?.id === packId) set({ images: get().images.filter((x) => !perdus.includes(x)) });
   },
   async supprimerImage(chemin) {
     const av = get().aventure; if (!av || !chemin.startsWith(DOSSIER_PERSO)) return;
@@ -299,8 +309,10 @@ export const useMagasin = create<Etat>((set, get) => ({
   },
 
   async supprimerPartie(id) {
+    const packId = get().parties.find((p) => p.id === id)?.packId;
     await depotParties.supprimer(id);
     set({ parties: get().parties.filter((p) => p.id !== id) });
+    if (packId) await get().rangerPortraits(packId);
   },
 
   maj(f) {
