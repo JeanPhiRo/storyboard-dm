@@ -124,6 +124,24 @@ function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
   );
 }
 
+/** Le nom du fichier tel que le MJ l'a ajouté. Une sauvegarde restaurée ne le garde pas : le titre le remplace. */
+const nomFichier = (m: Musique) => (m.fichier instanceof File && m.fichier.name) || m.titre;
+
+/** Ce qui sort des haut-parleurs, quel que soit l'écran d'où la musique a été lancée. */
+function EnLecture() {
+  const lecteur = useLecteur();
+  const m = useMusiques((s) => s.musiques.find((x) => x.id === lecteur.id));
+  return (
+    <section className="carte en-lecture" aria-label="Lecture en cours">
+      <BoutonEcoute m={m} />
+      <div>
+        <span className="lab">{m && !lecteur.enLecture ? 'En pause' : 'En cours de lecture'}</span>
+        {m ? <strong>{nomFichier(m)}</strong> : <span className="petit doux">Aucune musique</span>}
+      </div>
+    </section>
+  );
+}
+
 export function EcranMusique() {
   const { aventure, aventures, partie, ambiances: choix, changerAmbiances } = useMagasin();
   const { musiques, ajouter } = useMusiques();
@@ -193,6 +211,7 @@ export function EcranMusique() {
         </section>
       </main>
       <aside className="cote biblio">
+        <EnLecture />
         <h2 className="t">Mes morceaux</h2>
         {TYPES.map(([t, l]) => {
           const l2 = musiques.filter((m) => m.type === t);

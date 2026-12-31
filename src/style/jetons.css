@@ -675,6 +675,9 @@ button.entete-etape:hover { background: var(--creux); }
 .ecoute { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--bordure-ctrl); border-radius: 50%; background: none; }
 .ecoute.joue { background: var(--or); border-color: var(--or); color: var(--sur-or); }
 .ecoute:disabled { opacity: 0.35; cursor: default; }
+.cote.biblio .en-lecture { flex-direction: row; align-items: center; gap: 12px; }
+.en-lecture > div { flex: 1; min-width: 0; }
+.en-lecture strong { display: block; overflow-wrap: anywhere; }
 .morceau-tete { display: flex; align-items: center; gap: 10px; }
 .morceau-titre { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .morceau-tete > .petit { white-space: nowrap; }
@@ -893,14 +896,12 @@ details.suivi-groupe > summary { cursor: pointer; }
 .plateau-pnj.ici { background: var(--action); border-left: 3px solid var(--or); }
 .plateau-ramener { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--or); font-size: 13px; text-decoration: underline; cursor: pointer; }
 
-/* Étape : PNJ présents et leurs paroles */
+/* Étape : PNJ présents */
 .pnj-rang.present { padding: 6px 0; }
 .pnj-rang.present:hover { background: none; }
 .pnj-rang.present .pnj-rang-texte { flex: 1; }
 .present-vu { display: flex; align-items: center; gap: 6px; color: var(--soin); text-align: right; }
 .present-vu.cache { color: var(--arcane); }
-.paroles { display: flex; flex-direction: column; gap: 8px; }
-.paroles h3.t { margin: 0; font-size: 17px; line-height: 24px; color: var(--or); }
 
 /* Ennemi à 0 PV : tué ou assommé. */
 .sort-ennemi { display: flex; align-items: center; gap: 10px; min-height: 34px; white-space: nowrap; }

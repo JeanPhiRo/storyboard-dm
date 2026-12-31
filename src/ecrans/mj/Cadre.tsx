@@ -89,8 +89,8 @@ export function Cadre() {
   // La bibliothèque musicale est chargée dès l'ouverture (la musique de combat démarre depuis n'importe quelle page).
   const chargerMusiques = useMusiques((s) => s.charger);
   useEffect(() => { void chargerMusiques(); }, [chargerMusiques]);
-  // Menu d'icônes et colonne des étapes : ouverts ou fermés ensemble, toujours fermés à l'ouverture d'une partie.
-  const [menuFerme, setMenuFerme] = useState(true);
+  // Menu d'icônes et colonne des étapes : ouverts ou fermés ensemble, toujours ouverts à l'ouverture d'une partie.
+  const [menuFerme, setMenuFerme] = useState(false);
   // Colonne de droite du storyboard : montrée à l'ouverture d'une partie. Cachée par le style, pour ne rien interrompre (musique, saisie).
   const [coteCache, setCoteCache] = useState(false);
   const titreCote = coteCache ? 'Afficher la colonne de droite' : 'Cacher la colonne de droite';
