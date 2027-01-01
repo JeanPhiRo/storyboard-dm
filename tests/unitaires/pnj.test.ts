@@ -23,6 +23,11 @@ describe('statut et situation', () => {
     expect(p.pnj[meunier]).toMatchObject({ statut: 'hostile', situation: 'mort' });
     expect(changerStatutPnj(p, meunier, 'allie').pnj[meunier]).toMatchObject({ statut: 'allie', situation: 'mort' });
   });
+  it('un événement « rencontré » ne fait pas redescendre un allié', () => {
+    const avR = { ...av, evenements: [{ id: 'r', libelle: 'Livré', detail: '', effets: [{ type: 'statutPnj' as const, pnj: meunier, statut: 'rencontre' as const }] }] };
+    expect(realiserEvenement(avR, changerStatutPnj(neuve(), meunier, 'allie'), 'r').pnj[meunier].statut).toBe('allie');
+    expect(realiserEvenement(avR, changerStatutPnj(neuve(), meunier, 'inconnu'), 'r').pnj[meunier].statut).toBe('rencontre');
+  });
   it('un événement peut changer les deux à la fois', () => {
     const avE = { ...av, evenements: [{ ...av.evenements[0], id: 'e', effets: [{ type: 'statutPnj' as const, pnj: meunier, statut: 'allie' as const, situation: 'libre' as const }] }] };
     const p = realiserEvenement(avE, changerSituationPnj(neuve(), meunier, 'captif'), 'e');

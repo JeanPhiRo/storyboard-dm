@@ -219,6 +219,8 @@ export interface Partie {
   inventaire: ElementInventaire[];
   /** Trésors du pack déjà récupérés, même vendus ou bus depuis. */
   recuperes?: string[];
+  /** Récompenses versées, par événement : de quoi les reprendre, objet livré compris, s'il est décoché. */
+  paiements?: Record<string, { po: number; objet?: ElementInventaire }>;
   /** D'où viennent les PX. Absent des anciennes parties (voir reprendreGains). */
   gains?: Gain[];
   boutiques?: Record<string, EtatBoutique>;

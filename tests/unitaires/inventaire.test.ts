@@ -4,7 +4,7 @@ import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
 import { annulerRachat, prixDeRachat, racheter } from '../../src/services/boutique';
-import { boirePotion, changerStock, donnerPotion, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
+import { boirePotion, changerStock, donnerPotion, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, dejaPris, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
 import { donnerPx, reprendreGains } from '../../src/services/gains';
 import { annulerEvenement, creerPartie, realiserEvenement } from '../../src/services/partie';
 import { preparerCombat, terminerCombat } from '../../src/services/combat';
@@ -39,6 +39,34 @@ describe('valeur en or', () => {
     expect(ficheDe(av, o).valeurPo).toBe(1);
     expect(prixDeRachat([], 'Corde', o, ficheDe(av, o))).toBe(50);
     expect(prixDeRachat([], 'Corde', { ...o, valeurPo: 4 }, ficheDe(av, { ...o, valeurPo: 4 }))).toBe(200);
+  });
+});
+
+describe('paiement d’un événement', () => {
+  const evt = (paiement: object) => ({ ...av, objets: [...av.objets, { id: 'obj-char', nom: 'Charrette', description: '' }], evenements: [{ id: 'e', libelle: 'Livrée', detail: '', effets: [], paiement }] }) as typeof av;
+  const livraison = evt({ po: 10, parPersonnage: true, objet: 'obj-char' });
+  const avec = (): Partie => { const p = prendreObjet(livraison, neuve(), 'obj-char', T); return { ...p, bourse: { po: 3, pa: 1, pc: 0 }, inventaire: p.inventaire.map((o) => ({ ...o, note: 'deux bœufs' })) }; };
+  it('livraison : 10 po par personnage, l’objet quitte l’inventaire', () => {
+    const p = realiserEvenement(livraison, avec(), 'e', T);
+    expect([p.bourse, p.inventaire, dejaPris(p, 'obj-char')]).toEqual([{ po: 23, pa: 1, pc: 0 }, [], true]);
+    expect(p.journal.slice(-2).map((j) => j.texte)).toEqual(['Livré : Charrette', 'Bourse : +20 po']);
+  });
+  it('sans l’objet, l’événement est coché mais rien n’est payé', () => {
+    const p = realiserEvenement(livraison, neuve(), 'e', T);
+    expect([p.bourse.po, p.evenements.e, p.paiements]).toEqual([0, T, undefined]);
+    expect(annulerEvenement(livraison, p, 'e', T).bourse.po).toBe(0);
+  });
+  it('décoché, même après un export : l’or repart, l’objet revient avec sa note, et se livre à nouveau', async () => {
+    const q = realiserEvenement(livraison, avec(), 'e', T);
+    const { partie } = await lireSauvegarde(await exporterPartie(q, []));
+    const p = annulerEvenement(livraison, partie, 'e', T);
+    expect([p.bourse.po, p.inventaire]).toEqual([3, avec().inventaire]);
+    expect(realiserEvenement(livraison, p, 'e', T).bourse.po).toBe(23);
+  });
+  it('montant fixe sans objet ; l’or déjà dépensé ne rend pas la bourse négative', () => {
+    const p = realiserEvenement(evt({ po: 50 }), neuve(), 'e', T);
+    expect(p.bourse.po).toBe(50);
+    expect(annulerEvenement(av, { ...p, bourse: { ...p.bourse, po: 20 } }, 'e', T).bourse.po).toBe(0);
   });
 });
 

@@ -219,6 +219,8 @@ export const Evenement = z.looseObject({
   scene: z.string().optional(),
   detail: z.string().default(''),
   effets: z.array(Effet).default([]),
+  /** Récompense versée dans la bourse. Avec `objet`, c'est une livraison : sans lui dans l'inventaire, rien n'est payé. Hors des effets, pour qu'une app plus ancienne lise encore le pack. */
+  paiement: z.looseObject({ po: z.number().int().positive(), parPersonnage: z.boolean().optional(), objet: z.string().optional() }).optional(),
 });
 
 export const CategorieObjet = z.enum(['potion', 'parchemin', 'important', 'ordinaire']);

@@ -2,7 +2,7 @@
 import type { Aventure, Effet, Evenement, RepereRegion, Scene, SituationPnj, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
 import { noterGain } from './gains';
-import { prendreObjet } from './inventaire';
+import { annulerPaiement, prendreObjet, recevoirPaiement } from './inventaire';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
 
@@ -344,7 +344,8 @@ export const ORDRE_QUETE: StatutQuete[] = ['inconnue', 'connue', 'en-cours', 'te
 function appliquerEffet(av: Aventure, p: Partie, ef: Effet, maintenant: number): Partie {
   switch (ef.type) {
     case 'statutPnj': {
-      const r = changerStatutPnj(p, ef.pnj, ef.statut);
+      // Une simple rencontre ne fait pas redescendre un PNJ déjà allié.
+      const r = ef.statut === 'rencontre' && p.pnj[ef.pnj]?.statut === 'allie' ? p : changerStatutPnj(p, ef.pnj, ef.statut);
       return ef.situation ? changerSituationPnj(r, ef.pnj, ef.situation) : r;
     }
     case 'statutQuete': return changerStatutQuete(p, ef.quete, ef.statut);
@@ -394,19 +395,21 @@ export function realiserEvenement(av: Aventure, p: Partie, evtId: string, mainte
   let r: Partie = { ...p, evenements: { ...p.evenements, [evtId]: maintenant } };
   r = journaliser(r, 'evenement', evt.libelle, maintenant);
   for (const ef of evt.effets) r = appliquerEffet(av, r, ef, maintenant);
+  r = recevoirPaiement(av, r, evt, maintenant);
   const px = pxEvenement(evt);
   // Les PX d'un événement ne sont donnés qu'une fois, même s'il est décoché puis recoché sans les retirer.
   if (px > 0 && !r.pxDonnes?.[`evt:${evtId}`]) r = noterGain(noterPxDonnes(ajouterPx(r, px, evt.libelle, maintenant), `evt:${evtId}`, px, r), { type: 'evenement', ref: evtId, montant: px, heure: maintenant });
   return r;
 }
 
-// Décocher un événement retire les PX qu'il avait donnés ; ses autres effets restent (le MJ les corrige à la main).
+// Décocher un événement retire les PX et l'or qu'il avait donnés, et rend l'objet livré ; ses autres effets restent (le MJ les corrige à la main).
 export function annulerEvenement(av: Aventure, p: Partie, evtId: string, maintenant = Date.now()): Partie {
   if (!p.evenements[evtId]) return p;
   const evenements = { ...p.evenements };
   delete evenements[evtId];
   const evt = av.evenements.find((e) => e.id === evtId);
   let r = journaliser({ ...p, evenements }, 'note', `Annulé : ${evt?.libelle ?? evtId}`, maintenant);
+  r = annulerPaiement(r, evtId, maintenant);
   const donnes = r.pxDonnes?.[`evt:${evtId}`];
   if (donnes) r = noterPxDonnes(retirerPx(r, donnes, evt?.libelle ?? evtId, maintenant, r.pxGroupeDonnes?.[`evt:${evtId}`]), `evt:${evtId}`, 0);
   return donnes ? { ...r, gains: r.gains?.filter((g) => g.type !== 'evenement' || g.ref !== evtId) } : r;

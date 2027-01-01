@@ -1,6 +1,6 @@
 // Inventaire du groupe : quatre catégories, potions réparties entre les personnages, un porteur pour les autres objets.
 // Un objet du pack n'est pas recopié dans la partie : sa fiche est relue dans le pack, sauf ce que le MJ a changé.
-import type { Aventure, CategorieObjet, Objet } from '../modele/pack';
+import type { Aventure, CategorieObjet, Evenement, Objet } from '../modele/pack';
 import type { ElementInventaire, Partie, Personnage } from '../modele/partie';
 import { journaliser, nouvelId } from './partie';
 import { identite } from './personnages';
@@ -73,6 +73,30 @@ export function annulerPrise(av: Aventure, p: Partie, id: string, maintenant = D
   const rendre = (k: 'po' | 'pa' | 'pc') => Math.max(0, r.bourse[k] - (x.monnaie?.[k] ?? 0));
   r = { ...r, bourse: { po: rendre('po'), pa: rendre('pa'), pc: rendre('pc') } };
   return journaliser(r, 'tresor', `Remis à sa place : ${x.nom}`, maintenant);
+}
+
+/** Un événement paie le groupe. Une livraison ne paie que si l'objet est dans l'inventaire, et l'en retire. */
+export function recevoirPaiement(av: Aventure, p: Partie, e: Evenement, maintenant = Date.now()): Partie {
+  const x = e.paiement;
+  if (!x) return p;
+  const objet = x.objet ? p.inventaire.find((o) => duPack(av, o)?.id === x.objet) : undefined;
+  if (x.objet && !objet) return p;
+  const po = x.po * (x.parPersonnage ? p.personnages.length : 1);
+  let r: Partie = { ...p, bourse: { ...p.bourse, po: p.bourse.po + po }, paiements: { ...p.paiements, [e.id]: { po, ...(objet && { objet }) } } };
+  // Livré, pas rendu : l'étape où il a été trouvé ne le propose plus.
+  if (objet) r = journaliser({ ...sans(r, objet.id), recuperes: [...new Set([...(r.recuperes ?? []), objet.objet ?? objet.id])] }, 'tresor', `Livré : ${objet.nom}`, maintenant);
+  return journaliser(r, 'tresor', `Bourse : +${po} po`, maintenant);
+}
+
+/** Événement décoché : l'or repart, l'objet livré revient tel qu'il était. */
+export function annulerPaiement(p: Partie, evtId: string, maintenant = Date.now()): Partie {
+  const x = p.paiements?.[evtId];
+  if (!x) return p;
+  const { [evtId]: _x, ...paiements } = p.paiements ?? {};
+  const po = Math.min(x.po, p.bourse.po);
+  let r: Partie = { ...p, paiements, bourse: { ...p.bourse, po: p.bourse.po - po } };
+  if (x.objet && !r.inventaire.some((o) => o.id === x.objet?.id)) r = journaliser({ ...r, inventaire: [...r.inventaire, x.objet] }, 'tresor', `De retour dans l’inventaire : ${x.objet.nom}`, maintenant);
+  return journaliser(r, 'tresor', `Bourse : −${po} po`, maintenant);
 }
 
 /** Objet noté à la main par le MJ. */
