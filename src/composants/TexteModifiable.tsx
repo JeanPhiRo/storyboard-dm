@@ -6,17 +6,13 @@ interface Props {
   original: string;
   modifie?: string;
   enregistrer(texte: string | undefined): void; // undefined = revenir à l'original
-  titre?: ReactNode;
-  /** Ligne sous le texte, qui porte alors le bouton « Modifier » : rien ne s'ajoute au-dessus du texte. */
-  pied?: ReactNode;
-  /** Autres boutons de la ligne `pied`, à gauche de « Modifier ». */
-  actions?: ReactNode;
+  titre: ReactNode;
   /** Nom du bouton, s'il y en a plusieurs sur la page. */
   bouton?: string;
   vide?: string;
 }
 
-export function TexteModifiable({ original, modifie, enregistrer, titre, pied, actions, bouton, vide = 'Rien de particulier.' }: Props) {
+export function TexteModifiable({ original, modifie, enregistrer, titre, bouton, vide = 'Rien de particulier.' }: Props) {
   const [brouillon, setBrouillon] = useState<string | null>(null);
   const zone = useRef<HTMLTextAreaElement>(null);
   /** Entoure la sélection d'une marque (**gras**, *italique*, ++souligné++). Sans sélection, place le curseur entre les marques. */
@@ -41,15 +37,13 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, pied, a
   };
   const texte = modifie ?? original;
   const estModifie = modifie !== undefined && modifie !== original;
-  const outils = (
-    <>
-      {estModifie && brouillon === null && <span className="petit" style={{ color: 'var(--or)' }}>modifié</span>}
-      {brouillon === null && <button className="btn petit" onClick={() => setBrouillon(texte)} aria-label={bouton ?? 'Modifier ce texte'}>{pied !== undefined && bouton ? bouton : texte || !bouton ? 'Modifier' : 'Ajouter'}</button>}
-    </>
-  );
   return (
     <>
-      {pied === undefined && <div className="ligne" style={{ gap: 8 }}><div style={{ flex: 1 }}>{titre}</div>{outils}</div>}
+      <div className="ligne" style={{ gap: 8 }}>
+        <div style={{ flex: 1 }}>{titre}</div>
+        {estModifie && brouillon === null && <span className="petit" style={{ color: 'var(--or)' }}>modifié</span>}
+        {brouillon === null && <button className="btn petit" onClick={() => setBrouillon(texte)} aria-label={bouton ?? 'Modifier ce texte'}>{texte || !bouton ? 'Modifier' : 'Ajouter'}</button>}
+      </div>
       {brouillon === null
         ? (texte ? <Md texte={texte} /> : vide && <span className="doux">{vide}</span>)
         : (
@@ -70,7 +64,6 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, pied, a
             </div>
           </>
         )}
-      {pied !== undefined && <div className="ligne" style={{ gap: 8, alignItems: 'flex-start' }}><div style={{ flex: 1 }}>{pied}</div>{actions}{outils}</div>}
     </>
   );
 }

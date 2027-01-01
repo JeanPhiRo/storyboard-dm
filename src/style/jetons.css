@@ -635,6 +635,7 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-quete .btn { flex-shrink: 0; }
 .pnj-quete + .pnj-quete { border-top: 1px solid var(--bordure); padding-top: 8px; }
 .pnj-modifie { color: var(--or); }
+.pnj-description { padding: 12px 16px; gap: 8px; }
 .pnj-jouer .md ul { margin: 0; padding-left: 18px; }
 .pnj-jouer .md li + li { margin-top: 3px; }
 .pnj-deplacer { padding: 12px 16px; }

@@ -181,15 +181,16 @@ export function EcranPnj() {
                   onClick={() => maj((av, p) => basculerPortrait(av, p, pnj.id))}>{montre ? 'Retirer de l’écran' : 'Montrer aux joueurs'}</button>}
               </div>
             </div>
-            <TexteModifiable key={pnj.id} original={pnj.description ?? ''} {...texte('description')} bouton="Modifier la description" vide=""
-              actions={deplace !== pnj.id && <button className="btn petit" onClick={() => setDeplace(pnj.id)}>Déplacer les sections</button>} pied={
+            <section className="carte pnj-description"><TexteModifiable key={pnj.id} original={pnj.description ?? ''} {...texte('description')} titre={<h2 className="t">Description</h2>} bouton="Modifier la description" vide="" /></section>
             <div className="ligne pnj-liens">
               {!pnj.fiche && (profil || pv !== undefined) && <span className="petit">{profil && <><span className="doux">CA</span> <strong>{profil.ca}</strong>&ensp;</>}<span className="doux">PV</span> <strong>{pv}</strong></span>}
               {profil && <button className="puce" onClick={() => aller('bestiaire', { monstre: profil.id })}>Profil : {profil.nom}</button>}
               {scenesDe(pnj).map((s) => (
                 <button key={s.id} className="puce" onClick={() => { maj((_, p) => ({ ...p, sceneCourante: s.id })); aller('storyboard'); }}>{s.numero !== undefined ? `Zone ${s.numero} · ` : ''}{s.titre}</button>
               ))}
-            </div>} />
+              <span className="espace" />
+              {deplace !== pnj.id && <button className="btn petit" onClick={() => setDeplace(pnj.id)}>Déplacer les sections</button>}
+            </div>
           </div>
         </header>
         {pnj.fiche && <FicheChiffree fiche={pnj.fiche} />}
