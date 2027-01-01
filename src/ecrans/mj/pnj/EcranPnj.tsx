@@ -3,14 +3,15 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
-import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj, StatutQuete } from '../../../modele/pack';
+import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
 import { PORTRAITS_MAX, basculerPortrait, pnjParChapitre, portraitsVus } from '../../../services/habitants';
 import { imagePnj } from '../../../services/diffusion';
-import { basculerInfoPnj, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
+import { attribuerQuete, basculerInfoPnj, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
 import { ARevelers } from './ARevelers';
 import { CadreFaction, ListeFactions, PageFaction } from './Factions';
+import { SesQuetes } from './SesQuetes';
 import { Portrait, mod, signe } from '../bestiaire/EcranBestiaire';
 
 const LIBELLE_PNJ: Partial<Record<StatutPnj, string>> = { rencontre: 'Rencontré', allie: 'Allié', hostile: 'Hostile', inconnu: 'Inconnu' };
@@ -30,7 +31,6 @@ export function statutEcrit(e?: Etat): string {
 /** Couleur du cadre selon la relation ; un mort passe en noir et blanc. */
 export const cadre = (e?: Etat) => `relation-${e?.statut ?? 'inconnu'} ${situationDe(e) === 'mort' ? 'mort' : ''}`;
 
-const LIBELLE_QUETE: Record<StatutQuete, string> = { inconnue: 'inconnue', connue: 'connue', 'en-cours': 'en cours', terminee: 'terminée', echouee: 'échouée' };
 
 function initiales(nom: string) { return nom.split(/\s+/).slice(0, 2).map((m) => m[0]).join('').toUpperCase(); }
 const lieu = (s: Scene) => (s.numero !== undefined ? `Zone ${s.numero}` : s.titre);
@@ -170,6 +170,7 @@ export function EcranPnj() {
 
         <div className="pnj-corps">
           <div className="pnj-colonne">
+            <SesQuetes aventure={aventure} partie={partie} quetes={quetes} attribuer={(q) => maj((av, p) => attribuerQuete(av, p, q))} ouvrir={() => aller('quetes')} />
             {dialogues.length > 0 && (
               <section className="carte lire">
                 <h2 className="t">Dialogues</h2>
@@ -183,17 +184,6 @@ export function EcranPnj() {
             )}
             {pnj.personnalite.length > 0 && (
               <section className="carte"><h2 className="t">Comment le jouer</h2><ul className="fiche-liste">{pnj.personnalite.map((t, i) => <li key={i}>{t}</li>)}</ul></section>
-            )}
-            {quetes.length > 0 && (
-              <section className="carte">
-                <h2 className="t">Ses quêtes</h2>
-                {quetes.map((q) => (
-                  <div key={q.id} className="pnj-quete">
-                    <span>{q.titre}{q.recompense && <span className="petit doux"> · {q.recompense}</span>}</span>
-                    <button className="puce" title="Ouvrir les quêtes" onClick={() => aller('quetes')}>{LIBELLE_QUETE[partie.quetes[q.id] ?? 'inconnue']}</button>
-                  </div>
-                ))}
-              </section>
             )}
             <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />
           </div>

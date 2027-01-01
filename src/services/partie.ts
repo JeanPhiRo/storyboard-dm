@@ -387,6 +387,18 @@ export function evenementsAVenir(av: Aventure, p: Partie, queteId: string): { ev
     ef.type === 'statutQuete' && ef.quete === queteId && ORDRE_QUETE.indexOf(ef.statut) > actuel ? [{ evenement: e, statut: ef.statut }] : [])));
 }
 
+/** Événement du pack qui donne cette quête au groupe, tant qu'il n'est pas arrivé. */
+export function evenementQuiDonne(av: Aventure, p: Partie, queteId: string): Evenement | undefined {
+  return evenementsAVenir(av, p, queteId).find((x) => x.statut === 'en-cours')?.evenement;
+}
+
+/** Le PNJ confie sa quête : par l'événement prévu, avec tous ses effets (objets, infos, PX), sinon par le seul statut. */
+export function attribuerQuete(av: Aventure, p: Partie, quete: { id: string; titre: string }, maintenant = Date.now()): Partie {
+  if (!['inconnue', 'connue'].includes(p.quetes[quete.id] ?? 'inconnue')) return p;
+  const evt = evenementQuiDonne(av, p, quete.id);
+  return evt ? realiserEvenement(av, p, evt.id, maintenant) : choisirStatutQuete(p, quete, 'en-cours', 'En cours', maintenant);
+}
+
 /** Événements notés à la main par le MJ : ceux du journal qui ne viennent pas du pack.
  * L'heure reconnaît un événement du pack dont le libellé a changé depuis. */
 export function evenementsLibres(av: Aventure, p: Partie): Entree[] {
