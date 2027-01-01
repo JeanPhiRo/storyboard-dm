@@ -1,4 +1,4 @@
-// Lecture, choix de la musique et volume : dans l'en-tête d'une étape, et dans la barre d'icônes pendant un combat.
+// La seule commande de la musique : lecture, choix et volume, dans la barre d'icônes de tous les écrans.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { lancer, useLecteur, useMusiques } from '../../../etat/musiques';
@@ -29,31 +29,20 @@ function useCommandes(sceneId: string, enCombat: boolean) {
   };
 }
 
-export function MusiqueEtape({ sceneId }: { sceneId: string }) {
-  const { lecteur, pret, titre, basculer, liste } = useCommandes(sceneId, false);
+export function CommandesMusique({ sceneId, enCombat }: { sceneId: string; enCombat: boolean }) {
+  const { lecteur, valeur, nom, pret, titre, basculer, liste } = useCommandes(sceneId, enCombat);
   return (
-    <span className="lecteur" role="group" aria-label="Musique">
-      <button className="btn petit" disabled={!pret} aria-label={lecteur.enLecture ? 'Pause' : 'Lecture'} title={titre} onClick={basculer}>{lecteur.enLecture ? '❚❚' : '▶'}</button>
-      {liste}
-      <input type="range" min={0} max={1} step={0.05} value={lecteur.volume} aria-label="Volume" title="Volume" onChange={(ev) => audio.volume(Number(ev.target.value))} />
-    </span>
-  );
-}
-
-export function MusiqueCombat({ sceneId }: { sceneId: string }) {
-  const { lecteur, valeur, nom, pret, titre, basculer, liste } = useCommandes(sceneId, true);
-  return (
-    <>
-      <button type="button" className={`barre-icone combat-musique ${lecteur.enLecture ? 'joue' : ''}`} disabled={!pret} aria-pressed={lecteur.enLecture} aria-label={titre} onClick={basculer}>
+    <div className="barre-musique" role="group" aria-label="Musique">
+      <button type="button" className={`barre-icone bouton-musique ${lecteur.enLecture ? 'joue' : ''}`} disabled={!pret} aria-pressed={lecteur.enLecture} aria-label={titre} onClick={basculer}>
         <svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
           <circle cx="13" cy="13" r="11.5" />{lecteur.enLecture ? <rect x="9" y="9" width="8" height="8" rx="1" fill="currentColor" stroke="none" /> : <path d="M10.5 8v10l8-5z" fill="currentColor" stroke="none" />}
         </svg>
       </button>
       {/* Barre étroite : le nom du choix, avec la vraie liste posée par-dessus, invisible. */}
-      <span className="combat-choix"><span>{estListe(valeur) ? nom(valeur) : 'Du lieu'}</span>
+      <span className="choix-musique"><span>{estListe(valeur) ? nom(valeur) : 'Du lieu'}</span>
         <svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M1 1l4 4 4-4" /></svg>{liste}</span>
       <input type="range" className="volume-debout" min={0} max={1} step={0.05} value={lecteur.volume} aria-label="Volume" title={`Volume : ${Math.round(lecteur.volume * 100)} %`}
         onChange={(e) => audio.volume(Number(e.target.value))} />
-    </>
+    </div>
   );
 }
