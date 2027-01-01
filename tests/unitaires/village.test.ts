@@ -6,9 +6,10 @@ import type { Partie } from '../../src/modele/partie';
 import { acheter, annulerAchat, annulerRachat, bourseMarchand, corrigerArticle, corrigerBourse, ecrirePoids, ecrirePrix, etatArticle, lirePrix, prixDeRachat, racheter } from '../../src/services/boutique';
 import { ennemisDeCarte, ouvrirPreparation } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
+import { cadreJoueurs } from '../../src/composants/CarteZones';
 import { revenirAuVillage } from '../../src/services/exploration';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
-import { allerEtape, creerPartie, ecranEtape, ecranPour, etapeAffichee, illustrationPour, quartierDevoile, retourVillage, revelerQuartier, revelerScene } from '../../src/services/partie';
+import { allerEtape, basculerInfoPnj, creerPartie, ecranEtape, ecranPour, etapeAffichee, illustrationPour, quartierDevoile, retourVillage, revelerQuartier, revelerScene } from '../../src/services/partie';
 
 const av = Aventure.parse(demo);
 const forge = av.boutiques![0];
@@ -135,5 +136,27 @@ describe('village', () => {
     expect(vue.boutique?.articles[1]).toEqual({ id: 'epee', nom: 'Épée courte', description: '', poids: '1 kg', prix: '10 po', stock: 2 });
     for (const secret of ['98765', '987', 'Fermée la nuit', 'Guilde', 'guilde', 'cache un trésor']) expect(JSON.stringify(vue)).not.toContain(secret);
     expect(vueJoueurs(av, { ...p, ecran: ecranPour(av, p, 'illustration') }).boutique).toBeUndefined();
+  });
+});
+
+describe('lieu secret', () => {
+  const pnj = av.pnj[0], village = av.cartes.find((c) => c.village)!;
+  const tunnel = { id: 'tunnel', nom: 'Tunnel secret', image: 'tunnel.webp', x: 10, y: 20, largeur: 8, hauteur: 6, pnj: pnj.id, info: 'i-tunnel' };
+  const avec: Aventure = { ...av, cartes: av.cartes.map((c) => (c === village ? { ...c, secrets: [tunnel] } : c)) };
+  const quartier = av.scenes.find((s) => s.carte === village.id && s.zone)!.id;
+  const montree = (p: Partie): Partie => ({ ...revelerQuartier(avec, p, quartier, true), ecran: { mode: 'carte', scene: quartier } });
+  it('n’arrive chez les joueurs qu’une fois l’info révélée, et repart si on la décoche', () => {
+    const p = montree(neuve());
+    expect(JSON.stringify(vueJoueurs(avec, p))).not.toContain('tunnel');
+    const su = basculerInfoPnj(p, pnj.id, 'i-tunnel');
+    const { pnj: _p, info: _i, ...vu } = tunnel;
+    expect(vueJoueurs(avec, su).carte?.secrets).toEqual([vu]);
+    expect(vueJoueurs(avec, basculerInfoPnj(su, pnj.id, 'i-tunnel')).carte?.secrets).toBeUndefined();
+  });
+  it('reste dans le cadre même hors des quartiers dévoilés', () => {
+    const vue = vueJoueurs(avec, basculerInfoPnj(montree(neuve()), pnj.id, 'i-tunnel'));
+    const loin = { ...vue, carte: { ...vue.carte!, secrets: [{ ...vue.carte!.secrets![0], x: 5000 }] } };
+    const [x, , l] = cadreJoueurs(loin, 1.6)!;
+    expect(x + l).toBeGreaterThan(5000);
   });
 });

@@ -119,7 +119,8 @@ export function EcranPnj() {
     jouer: <section className="carte pnj-jouer"><TexteModifiable original={jouerDuPack(pnj)} {...texte('jouer')} titre={<h2 className="t">Comment le jouer</h2>} bouton="Modifier « Comment le jouer »" vide="" /></section>,
     faction: aventure.factions?.some((f) => f.id === pnj.faction?.id) && <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />,
     reveler: <ARevelers pnj={pnj} liste={groupesInfos(pnj, textes[cleInfos(pnj.id)])} enregistrer={(g) => ecrireTexte(cleInfos(pnj.id), garderInfos(pnj, g))}
-      revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure} />,
+      revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure}
+      surCarte={Object.fromEntries(aventure.cartes.flatMap((c) => (c.secrets ?? []).filter((s) => s.pnj === pnj.id).map((s) => [s.info, `affiche « ${s.nom} » sur la carte de ${c.titre}`])))} />,
     notes: (
       <section className="carte">
         <h2 className="t titre-mj">Notes MJ</h2>

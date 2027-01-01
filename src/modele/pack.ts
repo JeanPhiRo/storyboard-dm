@@ -103,6 +103,9 @@ export const Carte = z.looseObject({
   /** Village : le nom des zones s'affiche sur la carte, et les distances ne se mesurent pas (ni cases, ni repères). */
   village: z.boolean().optional(),
   decor: z.array(z.looseObject({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
+  /** Lieux secrets, dessinés sur la carte dès que l'info d'un PNJ est révélée (ex. un tunnel). x, y : centre de l'image. */
+  secrets: z.array(z.looseObject({ id: z.string(), nom: z.string(), image: z.string(), x: z.number(), y: z.number(), largeur: z.number().positive(), hauteur: z.number().positive(),
+    pnj: z.string(), info: z.string() })).optional(),
 });
 
 /** Chiffres et identité d'un PNJ, réservés au MJ. « propose » : champs absents des livres. */

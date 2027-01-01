@@ -49,6 +49,10 @@ export interface PorteeDessin { x: number; y: number; r: number; genee: boolean 
 /** Objet posé sur la carte, sous les pions. Position = centre, angle en degrés dans le sens horaire. */
 export interface DecorPose { id: string; url?: string; x: number; y: number; largeur: number; hauteur: number; angle: number }
 
+/** Lieu secret révélé : son dessin et son nom. Dans un quartier encore caché, la carte n'apparaît qu'autour de lui. */
+export interface SecretDessin { id: string; nom: string; url?: string; x: number; y: number; largeur: number; hauteur: number }
+const autour = (s: Pick<SecretDessin, 'largeur'>) => s.largeur * 0.95;
+
 const TIR = '#6FC3F7';
 const COULEUR: Record<Camp, string> = { pj: '#6FCF97', monstre: '#F2867E', pnj: '#F0B35A' };
 
@@ -63,6 +67,7 @@ interface Props {
   pions?: PionDessin[];
   visages?: VisageDessin[];
   decors?: DecorPose[];
+  secrets?: SecretDessin[];
   decorChoisi?: string;
   deplacerDecor?: (id: string, x: number, y: number) => void;
   choisirDecor?: (id: string) => void;
@@ -81,7 +86,7 @@ interface Props {
   reperes?: { taille: [number, number]; grand?: boolean; etendue?: Etendue };
 }
 
-export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], visages = [], decors = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], visages = [], decors = [], secrets = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -153,7 +158,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       onPointerLeave={lacher}
     >
       <defs>
-        <clipPath id={clipId}>{visibles.map((z) => <polygon key={z.id} points={z.points.join(' ')} />)}</clipPath>
+        <clipPath id={clipId}>{visibles.map((z) => <polygon key={z.id} points={z.points.join(' ')} />)}{secrets.map((s) => <circle key={s.id} cx={s.x} cy={s.y} r={autour(s)} />)}</clipPath>
         <pattern id={`${clipId}-g`} width={pas} height={pas} patternUnits="userSpaceOnUse">
           <path d={`M ${pas} 0 L 0 0 0 ${pas}`} fill="none" stroke="#EEEAE0" strokeOpacity="0.12" strokeWidth="1" />
         </pattern>
@@ -187,12 +192,13 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       {zones.some((z) => z.voilee) && <defs><pattern id={`${clipId}-v`} width={pas / 3} height={pas / 3} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width={pas / 3} height={pas / 3} fill="#15161C" fillOpacity="0.62" /><line x1="0" y1="0" x2="0" y2={pas / 3} stroke="#A99BFF" strokeOpacity="0.4" strokeWidth={pas / 12} /></pattern></defs>}
       {zones.filter((z, i) => z.voilee && zones.findIndex((k) => String(k.points) === String(z.points)) === i).map((z) => <polygon key={`v-${z.id}`} points={z.points.join(' ')} fill={`url(#${clipId}-v)`} stroke="#A99BFF" strokeWidth={pas / 18} strokeDasharray={`${pas / 5} ${pas / 8}`} pointerEvents="none" />)}
+      {secrets.map((s) => s.url && <image key={s.id} className="lieu-secret" href={s.url} x={s.x - s.largeur / 2} y={s.y - s.hauteur / 2} width={s.largeur} height={s.hauteur} pointerEvents="none" />)}
       {numeros && zones.filter((z) => z.numero !== undefined).map((z) => {
         const cx = z.points.reduce((a, p) => a + p[0], 0) / z.points.length;
         const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;
         return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}{z.voilee && <tspan x={cx} dy={pas * 0.75} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={pas * 0.4} fill="#A99BFF">cachée</tspan>}</text>;
       })}
-      {zones.filter((z) => z.nom).map((z) => {
+      {[...zones.filter((z) => z.nom), ...secrets.map((s) => ({ id: s.id, nom: s.nom, points: [], voilee: false, etiquette: [s.x, s.y + s.hauteur * 0.72] as Point }))].map((z) => {
         // La carte du MJ (cliquable) est bien plus petite à l'écran que celle des joueurs : des noms aussi fins y seraient illisibles.
         const lignes = deuxLignes(z.nom!), corps = Math.max(vue?.[2] ?? carte.largeur, (vue?.[3] ?? carte.hauteur) * 1.6) / (surZone ? 90 : 128);
         const [x, y] = z.etiquette ?? z.points[0];
@@ -325,5 +331,7 @@ export function cadreJoueurs(vue: Pick<VueJoueurs, 'image' | 'carte' | 'pions' |
   const centre = vue.carte.zones.find((z) => z.id === vue.centre);
   if (centre) return cadrer([centre.points], pas, ratio);
   if (pions.length > 0 && !vue.image && !(vue.explore && zones.length > 0)) return cadrer([pions], pas * 6, ratio);
-  return cadrer([pions, ...zones], pas, ratio);
+  // Un lieu secret hors des quartiers dévoilés reste dans le cadre.
+  const secrets = (vue.carte.secrets ?? []).map((s) => [[s.x - autour(s), s.y - autour(s)], [s.x + autour(s), s.y + autour(s)]] as Point[]);
+  return cadrer([pions, ...zones, ...secrets], pas, ratio);
 }

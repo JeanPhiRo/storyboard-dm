@@ -1,5 +1,5 @@
 // Règles métier de la partie. Fonctions pures : elles reçoivent une partie et en rendent une nouvelle.
-import type { Aventure, Effet, Evenement, RepereRegion, Scene, SituationPnj, StatutPnj, StatutQuete } from '../modele/pack';
+import type { Aventure, Carte, Effet, Evenement, RepereRegion, Scene, SituationPnj, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
 import { noterGain } from './gains';
 import { annulerPaiement, prendreObjet, recevoirPaiement } from './inventaire';
@@ -141,6 +141,10 @@ export function retourVillage(av: Aventure, sceneId: string): string | undefined
   const quartiers = av.scenes.filter((s) => s.zone && av.cartes.some((c) => c.village && c.id === s.carte));
   return (quartiers.find((s) => s.id === sceneId) ?? quartiers.find((s) => s.chapitre === av.scenes.find((x) => x.id === sceneId)?.chapitre))?.id;
 }
+
+/** Lieux secrets d'une carte que le groupe connaît : l'info du PNJ est cochée. */
+export const secretsConnus = (p: Partie, carte: Pick<Carte, 'secrets'>) =>
+  (carte.secrets ?? []).filter((s) => p.pnj[s.pnj]?.infos[s.info]).map(({ id, nom, image, x, y, largeur, hauteur }) => ({ id, nom, image, x, y, largeur, hauteur }));
 
 /** Repère de la carte de la région visible par les joueurs. */
 export function repereVisible(p: Partie, r: Pick<RepereRegion, 'apres' | 'desEnCours' | 'quete'>): boolean {

@@ -4,7 +4,7 @@ import type { Pnj } from '../../../modele/pack';
 import { groupesDuPack, retirerGroupe, type GroupeInfos } from '../../../services/revelations';
 import { GroupesModifiables, nouvelle } from './GroupesModifiables';
 
-export function ARevelers({ pnj, liste, enregistrer, revelees, basculer, heure }: { pnj: Pnj; liste: GroupeInfos[]; enregistrer(groupes: GroupeInfos[]): void; revelees: Record<string, number>; basculer(id: string): void; heure(t: number): string }) {
+export function ARevelers({ pnj, liste, enregistrer, revelees, basculer, heure, surCarte }: { /** Infos qui font apparaître un lieu sur une carte : ce qu'il faut en dire. */ surCarte: Record<string, string>; pnj: Pnj; liste: GroupeInfos[]; enregistrer(groupes: GroupeInfos[]): void; revelees: Record<string, number>; basculer(id: string): void; heure(t: number): string }) {
   // Liste ouverte à la modification.
   const [b, setB] = useState<GroupeInfos[] | null>(null);
   const toutes = liste.flatMap((g) => g.infos);
@@ -22,7 +22,7 @@ export function ARevelers({ pnj, liste, enregistrer, revelees, basculer, heure }
             <label key={i.id} className={`coche ${revelees[i.id] ? 'pnj-revele' : ''}`}>
               <input type="checkbox" checked={!!revelees[i.id]} onChange={() => basculer(i.id)} />
               <span className="revele-rang">{k + 1}</span>
-              <span className="petit">{i.texte}{revelees[i.id] && <span className="pnj-heure">{heure(revelees[i.id])}</span>}</span>
+              <span className="petit">{i.texte}{surCarte[i.id] && <span className="doux"> ({surCarte[i.id]})</span>}{revelees[i.id] && <span className="pnj-heure">{heure(revelees[i.id])}</span>}</span>
             </label>
           ))}
         </div>

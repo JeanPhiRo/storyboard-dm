@@ -2,7 +2,7 @@
 import { deplacerHabitant, estCompagnon, etiquetteDuPion, habitantsDe, nomDuPion, nomSousPion, nomVu, visageDe, visageDuPion, type Habitant } from '../../../services/habitants';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { carteDejaAffichee, centrerZone, ecranPour, estRevelee, memeCarte, quartierDevoile, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
+import { carteDejaAffichee, centrerZone, ecranPour, estRevelee, memeCarte, quartierDevoile, revelerScene, secretsConnus, zoneDevoilee, zonesVoisines } from '../../../services/partie';
 import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
@@ -156,7 +156,8 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   // Zone que quitte l'ennemi en cours de glissement.
   const venuDe = useRef<string | null>(null);
   const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
-  const urls = useImages(aventure?.id, decors.map((d) => d.image));
+  const secrets = carte && partie ? secretsConnus(partie, carte) : [];
+  const urls = useImages(aventure?.id, [...decors, ...secrets].map((d) => d.image));
   // Un compagnon hors combat n'a que son visage, à côté du groupe : le pion d'un combat terminé ne le double pas.
   const enScene = combat.combattants.filter((c) => !(combat.termine && partie && estCompagnon(partie, c)));
   const visages = useImages(aventure?.id, [...habitants.map((h) => visageDe(aventure!, h.pnj)), ...[...attente.map((e) => e.pion), ...enScene].map((c) => visageDuPion(aventure!, c, partie ?? undefined))].flatMap((v) => v?.image ?? []));
@@ -249,7 +250,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
           if (zone && enJeu) maj((av, p) => poserEnnemi(av, p, id, zone));
         }}
         choisirPion={(id) => { if (habitants.some((h) => h.pnj.id === id)) { choisirHabitant?.(id); return; } setChoisi(undefined); const dehors = attente.some((e) => e.pion.id === id); setAutre(dehors && id !== autre ? id : undefined); if (!dehors) choisir?.(id); }}
-        decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
+        decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} secrets={secrets.map((s) => ({ ...s, url: urls[s.image] }))} decorChoisi={choisi}
         deplacerDecor={(id, x, y) => { setAutre(undefined); setChoisi(id); maj((_, p) => deplacerDecor(p, combat.scene, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
         choisirDecor={(id) => { setAutre(undefined); setChoisi(id === choisi ? undefined : id); }} />
       </div>

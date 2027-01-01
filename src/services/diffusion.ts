@@ -3,7 +3,7 @@
 import type { Aventure, Carte, Pnj, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { autreImage, estRevelee, repereVisible, quartierDevoile } from './partie';
+import { autreImage, estRevelee, repereVisible, quartierDevoile, secretsConnus } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
@@ -44,6 +44,8 @@ export interface VueJoueurs {
     village?: boolean;
     zones: { id: string; points: Point[]; /** Village seulement. */ nom?: string; etiquette?: Point }[];
     decor: Carte['decor'];
+    /** Lieux secrets déjà révélés, jamais les autres. */
+    secrets?: ReturnType<typeof secretsConnus>;
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
   /** PNJ que le MJ montre : habitants du village, compagnons du groupe. */
@@ -98,6 +100,8 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         .filter((s) => quartierDevoile(av, p, s.id))
         .map((s) => ({ id: s.id, points: s.zone as Point[], ...(carte.village && { nom: s.titreJoueurs ?? s.titre, etiquette: s.etiquette }) }));
       vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, village: carte.village, zones, decor: carte.decor };
+      const secrets = secretsConnus(p, carte);
+      if (secrets.length && zones.length) vue.carte.secrets = secrets;
       if (zones.some((z) => z.id === p.ecran.centre)) vue.centre = p.ecran.centre;
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = toutes.length > 0;
