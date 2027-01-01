@@ -20,6 +20,8 @@ const TYPES: [TypeMusique, string, string][] = [
 
 const Icone = ({ joue }: { joue: boolean }) => <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d={joue ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 1l8 5-8 5z'} /></svg>;
 
+const ONGLETS = [['etapes', 'Étapes'], ['musiques', 'Musiques']] as const;
+
 function BoutonEcoute({ m }: { m?: Musique }) {
   const lecteur = useLecteur();
   const joue = !!m && lecteur.id === m.id && lecteur.enLecture;
@@ -128,6 +130,8 @@ function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
         {m.type === 'specifique' && <span className="petit doux" title={usages.join('\n')}>{usages.length ? etapes : 'Non utilisé'}</span>}
         <button className="morceau-crayon" aria-expanded={ouvert} aria-label={`Modifier : ${m.titre}`} title="Modifier" onClick={() => setOuvert(!ouvert)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" /></svg></button>
+        <button className="morceau-crayon retirer" aria-label={`Retirer : ${m.titre}`} title="Retirer" onClick={() => setRetrait(true)}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg></button>
       </div>
       <div className="morceau-infos">
         <span className="petit doux">{details(m)}</span>
@@ -138,15 +142,12 @@ function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
           <Saisie libelle="Nom" valeur={m.titre} enregistrer={(v) => { if (v.trim()) void modifier({ ...m, titre: v.trim() }); }} />
           <Saisie libelle="Description" valeur={m.description ?? ''} vide="Ambiance, moment où la jouer…" enregistrer={(v) => void modifier({ ...m, description: v.trim() || undefined })} />
           <Saisie libelle="Auteur et licence" valeur={m.credit} vide="À citer si la licence le demande" enregistrer={(v) => void modifier({ ...m, credit: v })} />
-          <div className="ligne morceau-type">
-            <label><span className="lab">Type</span>
-              <select className="champ" value={m.type} onChange={(e) => void modifier({ ...m, type: e.target.value as TypeMusique })}>{TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select></label>
-            <button className="btn petit danger" onClick={() => (usages.length ? setRetrait(true) : void supprimer(m.id))}>Retirer</button>
-          </div>
+          <label><span className="lab">Type</span>
+            <select className="champ" value={m.type} onChange={(e) => void modifier({ ...m, type: e.target.value as TypeMusique })}>{TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select></label>
         </div>
       )}
       {retrait && <Fenetre titre="Retirer ce morceau ?" action="Retirer" danger fermer={() => setRetrait(false)} valider={() => void supprimer(m.id)}>
-        <p>« {m.titre} » est utilisé par {etapes}, qui passer{usages.length > 1 ? 'ont' : 'a'} à la musique d’aventure.</p></Fenetre>}
+        <p>« {m.titre} » sera effacé de l’application ; le fichier de ton ordinateur n’est pas touché.{usages.length > 0 && ` Il est utilisé par ${etapes}, qui passer${usages.length > 1 ? 'ont' : 'a'} à la musique d’aventure.`}</p></Fenetre>}
     </div>
   );
 }
@@ -170,6 +171,7 @@ export function EcranMusique() {
   const { aventure, aventures, partie, ambiances: choix, changerAmbiances } = useMagasin();
   const { musiques, ajouter } = useMusiques();
   const [galerie, setGalerie] = useState<string>();
+  const [onglet, setOnglet] = useState<'etapes' | 'musiques'>('etapes');
   // Le pack tel quel, pour retrouver les images d'origine ; `aventure` porte celles choisies.
   const pack = aventures.find((a) => a.id === aventure?.id);
   if (!aventure || !partie || !pack) return null;
@@ -216,44 +218,54 @@ export function EcranMusique() {
     );
   };
 
+  const carteType = (t: TypeMusique) => {
+    const [, nom, role] = TYPES.find(([x]) => x === t)!;
+    const liste = musiques.filter((m) => m.type === t);
+    return (
+      <section className="carte" aria-label={`Musiques : ${nom}`}>
+        <div className="ligne"><h2 className="t">{nom}</h2><span className="doux petit" style={{ flex: 1 }}>{role}</span>
+          <label className="btn petit contour-or">Ajouter
+            <input type="file" accept="audio/*" multiple hidden onChange={(e) => { if (e.target.files) void ajouter(e.target.files, t); e.target.value = ''; }} />
+          </label>
+        </div>
+        {liste.map((m) => <Morceau key={m.id} m={m} usages={usages(m)} />)}
+        {!liste.length && <span className="doux petit">Aucun morceau pour l’instant (fichier MP3 ou OGG).</span>}
+      </section>
+    );
+  };
+
   return (
     <>
       <main className="principal ambiances">
-        <div>
-          <h1 className="t">Musiques et illustrations</h1>
-          <span className="petit doux">Tes choix valent pour toutes tes parties de cette aventure.</span>
-        </div>
-        <section className="etapes-tableau">
-          <div className="etape-rang entete-liste"><span className="lab">Image</span><span className="lab">Étape</span><span className="lab">Musique par défaut</span></div>
-          {aventure.chapitres.map((ch, i) => (
-            <div key={ch.id}>
-              {i === 0 && aventure.introduction.length > 0 && etape('intro')}
-              {blocsDuChapitre(aventure, ch.id).map((b) => (
-                <div key={b.scenes[0].id}>{groupe(b.nom ?? ch.titre, b.scenes.map((s) => s.id))}{b.scenes.map((s) => etape(s.id))}</div>
-              ))}
+        <div className="ambiances-tete">
+          <div>
+            <h1 className="t">Musiques et illustrations</h1>
+            <div className="onglets" role="tablist">
+              {ONGLETS.map(([id, l]) => <button key={id} role="tab" className="puce" aria-selected={onglet === id} aria-pressed={onglet === id} onClick={() => setOnglet(id)}>{l}</button>)}
             </div>
-          ))}
-        </section>
-      </main>
-      <aside className="cote biblio">
-        <EnLecture />
-        <h2 className="t">Mes morceaux</h2>
-        {TYPES.map(([t, l, role]) => {
-          const l2 = musiques.filter((m) => m.type === t);
-          return (
-            <section key={t} className="carte">
-              <div className="ligne"><h3 className="t" style={{ flex: 1 }}>{l}</h3>
-                <label className="btn petit contour-or">Ajouter
-                  <input type="file" accept="audio/*" multiple hidden onChange={(e) => { if (e.target.files) void ajouter(e.target.files, t); e.target.value = ''; }} />
-                </label>
+          </div>
+          <EnLecture />
+        </div>
+        <span className="petit doux">{onglet === 'etapes' ? 'Tes choix valent pour toutes tes parties de cette aventure.' : 'Aventure, Inquiétante et Combat enchaînent leurs morceaux dans l’ordre affiché, puis recommencent. Un morceau spécifique se répète.'}</span>
+        {onglet === 'etapes' ? (
+          <section className="etapes-tableau">
+            <div className="etape-rang entete-liste"><span className="lab">Image</span><span className="lab">Étape</span><span className="lab">Musique par défaut</span></div>
+            {aventure.chapitres.map((ch, i) => (
+              <div key={ch.id}>
+                {i === 0 && aventure.introduction.length > 0 && etape('intro')}
+                {blocsDuChapitre(aventure, ch.id).map((b) => (
+                  <div key={b.scenes[0].id}>{groupe(b.nom ?? ch.titre, b.scenes.map((s) => s.id))}{b.scenes.map((s) => etape(s.id))}</div>
+                ))}
               </div>
-              <span className="doux petit">{role}</span>
-              {l2.map((m) => <Morceau key={m.id} m={m} usages={usages(m)} />)}
-              {!l2.length && <span className="doux petit">Aucun morceau pour l’instant (fichier MP3 ou OGG).</span>}
-            </section>
-          );
-        })}
-      </aside>
+            ))}
+          </section>
+        ) : (
+          <div className="biblio">
+            <div>{carteType('aventure')}{carteType('inquietante')}</div>
+            <div>{carteType('combat')}{carteType('specifique')}</div>
+          </div>
+        )}
+      </main>
       {galerie && <Galerie pack={pack} etape={galerie} fermer={() => setGalerie(undefined)} />}
     </>
   );

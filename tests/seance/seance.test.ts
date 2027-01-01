@@ -27,13 +27,13 @@ async function pack() {
   return { name: 'pack-demo.zip', mimeType: 'application/zip', buffer: await zip.generateAsync({ type: 'nodebuffer' }) };
 }
 
-/** Un quart de seconde de silence, en WAV. */
-function musique() {
-  const donnees = 4000;
+/** Une seconde de silence, en WAV. */
+function musique(titre = 'Cave humide') {
+  const donnees = 16000;
   const b = Buffer.alloc(44 + donnees);
   b.write('RIFF', 0); b.writeUInt32LE(36 + donnees, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
   b.writeUInt32LE(8000, 24); b.writeUInt32LE(16000, 28); b.writeUInt16LE(2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(donnees, 40);
-  return { name: 'Cave humide.wav', mimeType: 'audio/wav', buffer: b };
+  return { name: `${titre}.wav`, mimeType: 'audio/wav', buffer: b };
 }
 
 /** Un seul pixel, en PNG. */
@@ -96,12 +96,23 @@ it('mène une séance du pack à la restauration', async () => {
 
   // Une musique du MJ, qui doit jouer malgré la règle de sécurité
   await menu(page, 'Musiques et illustrations');
-  await page.locator('input[type=file][accept*="audio"]').first().setInputFiles(musique());
+  await page.getByRole('tab', { name: 'Musiques' }).click();
+  await page.getByRole('region', { name: 'Musiques : Spécifique' }).locator('input[type=file]').setInputFiles(musique());
+  await page.getByRole('region', { name: 'Musiques : Aventure' }).locator('input[type=file]').setInputFiles([musique('Départ'), musique('Voyage')]);
+  await page.getByText('Voyage.wav · 0:01').waitFor();
   await page.getByRole('button', { name: 'Écouter : Cave humide' }).first().click();
   const enLecture = page.getByRole('region', { name: 'Lecture en cours' });
-  await expect.poll(() => enLecture.innerText()).toMatch(/en cours de lecture\s+Cave humide\.\w+/i);
+  await expect.poll(() => enLecture.innerText()).toMatch(/en cours de lecture\s+Cave humide\s+Cave humide\.wav · 0:01/i);
   await page.getByRole('button', { name: 'Pause : Cave humide' }).first().click();
   await expect.poll(() => enLecture.innerText()).toMatch(/en pause/i);
+  // Une liste passe d'un morceau à l'autre, puis recommence
+  await page.getByRole('button', { name: 'Écouter : Départ' }).click();
+  for (const titre of ['Voyage', 'Départ', 'Voyage']) await enLecture.getByText(titre, { exact: true }).waitFor();
+  await enLecture.getByRole('button', { name: /^Pause/ }).click();
+  await expect.poll(() => enLecture.innerText()).toMatch(/en pause/i);
+  // Le premier lieu a sa musique à lui
+  await page.getByRole('tab', { name: 'Étapes' }).click();
+  await page.getByLabel(/^Musique par défaut.*L’escalier/).selectOption('Cave humide');
   // Et une image, pour la première étape
   await page.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).click();
   await page.locator('input[type=file][accept*="image"]').setInputFiles(image);
@@ -114,6 +125,9 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Afficher l’illustration' }).waitFor();
   const musiqueEtape = page.getByRole('group', { name: 'Musique', exact: true });
   await musiqueEtape.getByRole('button', { name: 'Lecture' }).click();
+  await musiqueEtape.getByTitle('Pause : Cave humide').waitFor();
+  await musiqueEtape.getByLabel('Choisir la musique').selectOption('aventure');
+  await musiqueEtape.getByTitle(/^Pause : (Départ|Voyage)$/).waitFor();
   await musiqueEtape.getByRole('button', { name: 'Pause' }).click();
   expect(await joueurs.getByText('L’escalier').count()).toBe(0);
   await montrer(page);
@@ -305,6 +319,7 @@ it('mène une séance du pack à la restauration', async () => {
   await autre.getByRole('button', { name: 'Aria', exact: true }).waitFor();
   await expect.poll(() => autre.locator('.groupe .avatar-image').count()).toBe(1);
   await menu(autre, 'Musiques et illustrations');
+  await expect.poll(() => autre.getByLabel(/^Musique par défaut.*L’escalier/).locator('option:checked').innerText()).toBe('Cave humide');
   await autre.getByRole('button', { name: 'Écouter : Cave humide' }).first().waitFor();
   await expect.poll(() => autre.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).locator('img').count()).toBe(1);
   await menu(autre, 'Journal');

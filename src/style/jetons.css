@@ -657,9 +657,12 @@ button.entete-etape:hover { background: var(--creux); }
 .chasse-points i.mort { background: var(--danger); border-color: var(--danger); }
 @media (max-width: 1100px) { .bete-corps { grid-template-columns: minmax(0, 1fr); } }
 
-/* Musiques et illustrations : un rang par étape, et la bibliothèque des morceaux à droite. */
+/* Musiques et illustrations : deux onglets, un rang par étape ou les morceaux rangés par type. */
 .principal.ambiances { padding: 14px 20px 16px 24px; gap: 12px; }
-.cote.biblio { flex: 0 0 350px; padding: 20px 20px 16px 0; }
+.ambiances-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.ambiances-tete .onglets { margin-top: 10px; }
+.biblio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.biblio > div { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .etapes-tableau { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); padding-bottom: 6px; }
 .etape-rang { display: grid; grid-template-columns: 78px minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 14px; padding: 5px 16px; border-left: 3px solid transparent; }
 .etape-rang.entete-liste { padding-top: 10px; padding-bottom: 6px; }
@@ -679,16 +682,16 @@ button.entete-etape:hover { background: var(--creux); }
 .ecoute { flex: 0 0 32px; width: 32px; height: 32px; display: grid; place-items: center; border: 1px solid var(--bordure-ctrl); border-radius: 50%; background: none; }
 .ecoute.joue { background: var(--or); border-color: var(--or); color: var(--sur-or); }
 .ecoute:disabled { opacity: 0.35; cursor: default; }
-.cote.biblio .en-lecture { flex-direction: row; align-items: center; gap: 12px; }
+.en-lecture { flex: 0 1 420px; flex-direction: row; align-items: center; gap: 12px; padding: 10px 16px; }
 .en-lecture > div { flex: 1; min-width: 0; }
 .en-lecture strong { display: block; overflow-wrap: anywhere; }
 .morceau-tete { display: flex; align-items: center; gap: 10px; }
 .morceau-titre { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .morceau-tete > .petit { white-space: nowrap; }
-.morceau-detail { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 12px; background: var(--creux); border-radius: var(--r-12); }
+.morceau-crayon.retirer { margin-left: -6px; }
+.morceau-crayon.retirer:hover { color: var(--danger); }
+.morceau-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 10px; padding: 12px; background: var(--creux); border-radius: var(--r-12); }
 .morceau-infos { display: flex; flex-direction: column; margin: -4px 0 0 42px; overflow-wrap: anywhere; }
-.morceau-type { align-items: flex-end; }
-.morceau-type label { flex: 1; }
 .morceau-detail .champ { min-height: 36px; padding: 6px 10px; background: var(--fond); }
 .fenetre:has(.galerie) { width: 860px; }
 .galerie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
