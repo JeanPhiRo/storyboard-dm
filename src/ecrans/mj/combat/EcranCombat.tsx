@@ -53,14 +53,15 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
 }
 
 /** Bandeau entre les deux fiches (`actif` = celui du haut) : qui attaque qui, et pour une créature le résultat à faire au dé. */
-function Duel({ actif, cible, combat, cle, proposer, multi }: { multi?: { rang: number; total: number; fini: boolean; rate: () => void }; actif: Combattant; cible?: Combattant; combat: Combat; cle: string; proposer: (montant: string | null) => void }) {
+function Duel({ actif, cible, combat, cle, proposer, multi }: { multi?: { rang: number; total: number; fini: boolean; entamee: boolean; rate: () => void }; actif: Combattant; cible?: Combattant; combat: Combat; cle: string; proposer: (montant: string | null) => void }) {
   const { aventure, partie } = useMagasin();
   if (!aventure || !partie) return null;
   const adverse = !!cible && adversaires(actif, cible);
   const arme = armeDe(aventure, actif);
   const seuil = adverse && arme ? seuilPourToucher(arme.toucher, cible.ca) : undefined;
   const carte = aventure.cartes.find((k) => k.id === aventure.scenes.find((s) => s.id === combat.scene)?.carte);
-  const effet = adverse && effetSurJet(aventure, partie.personnages, combat, actif, cible, carte);
+  // Attaquer révèle sa position : l'avantage d'un attaquant caché ne vaut que pour la première attaque du tour.
+  const effet = adverse && effetSurJet(aventure, partie.personnages, combat, multi?.entamee ? { ...actif, cache: false } : actif, cible, carte);
   const lance = adverse && arme && seuil !== undefined;
   return (
     <>
@@ -195,7 +196,7 @@ export function EcranCombat() {
               <FicheCombattant key={`fiche-${tour}-${vu.id}`} c={vu} role={vu.id === actif.id ? 'joue' : 'vue'} degats="" actif={actif} fermer={() => setChoisi(null)}
                 tour={noms.length > 0 ? { attaques, rang, choisir: aSonTour ? (i) => allerA(attaques.map((a, j) => (j === i ? { nom: a.nom } : a)), i) : undefined, armer: (nom) => { if (aSonTour && rang < attaques.length) setSuivi({ tour, rang, attaques: attaques.map((a, i) => (i === rang ? { ...a, nom } : a)) }); } } : undefined} />
               <Duel actif={vu} cible={cible} combat={combat} cle={cle} proposer={proposer}
-                multi={multiple ? { rang, total: attaques.length, fini: rang >= attaques.length, rate: () => noter('Raté') } : undefined} />
+                multi={multiple ? { rang, total: attaques.length, fini: rang >= attaques.length, entamee: attaques.some((a, i) => i !== rang && a.resultat), rate: () => noter('Raté') } : undefined} />
               {cible && <FicheCombattant key={`cible-${tour}-${vu.id}-${cible.id}-${degats}-${lance?.rang}-${multiple ? rang : ''}`} c={cible} role="cible" degats={lance ? lance.montant : multiple && rang >= attaques.length ? '' : degats} saisir={!!lance?.montant}
                 blesse={multiple && vu && adversaires(vu, cible) ? (n) => noter(`${n} dégâts`) : undefined} />}
             </section>
