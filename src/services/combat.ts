@@ -528,6 +528,16 @@ export function attaquesDe(av: Aventure, c: Combattant): AttaqueCombat[] {
   return (profilDe(av, c)?.actions ?? []).flatMap((a) => (a.attaque ? [{ nom: a.nom, toucher: a.attaque.toucher, degats: a.attaque.degats, detail: a.attaque.detail, genre: a.attaque.genre ?? '', portee: a.attaque.portee }] : []));
 }
 
+/** Attaques multiples : une entrée par attaque du tour, dans l'ordre. Vide si la créature n'en fait qu'une. */
+export function enchainementDe(av: Aventure, c: Combattant): string[] {
+  const connues = attaquesDe(av, c).map((a) => a.nom);
+  const noms = (profilDe(av, c)?.attaquesParTour ?? []).filter((a) => connues.includes(a.nom)).flatMap((a) => Array<string>(a.nombre ?? 1).fill(a.nom));
+  return noms.length > 1 ? noms : [];
+}
+
+/** « Bec, Griffes ×2 ». */
+export const resumeEnchainement = (noms: string[]) => [...new Set(noms)].map((n) => { const k = noms.filter((x) => x === n).length; return k > 1 ? `${n} ×${k}` : n; }).join(', ');
+
 export function armeDe(av: Aventure, c: Combattant): AttaqueCombat | undefined {
   const l = attaquesDe(av, c);
   return l.find((a) => a.nom === c.arme) ?? l[0];

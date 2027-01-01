@@ -6,6 +6,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { apparenceDe, armeDe, assommer, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, rendreHostile, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
+import { AttaquesDuTour, type AttaqueDuTour } from './AttaquesDuTour';
 import { chiffres, ChoixCible, majCombat, HOSTILE } from './communs';
 import { languesDe, libelleIdentite } from '../../../services/personnages';
 import { AvatarPj } from '../joueurs/AvatarPj';
@@ -33,12 +34,16 @@ function JetsContreLaMort({ c }: { c: Combattant }) {
 }
 
 /** `degats` : montant proposé (dégâts moyens de la créature qui l'attaque), à corriger ou à valider. */
-export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
+export function FicheCombattant({ c, role, degats, saisir, actif, fermer, tour, blesse }: {
   c: Combattant; role: 'joue' | 'cible' | 'vue'; degats: string;
   /** Dégâts tout juste lancés : le champ est prêt à corriger, Entrée les applique. */
   saisir?: boolean;
   /** Sélectionné hors de son tour : celui qui joue, et de quoi revenir à lui. */
   actif?: Combattant; fermer?: () => void;
+  /** Attaques multiples : où en est la créature dans son tour. */
+  tour?: { attaques: AttaqueDuTour[]; rang: number; choisir?: (i: number) => void; armer: (nom: string) => void };
+  /** Dégâts appliqués à cette cible. */
+  blesse?: (degats: number) => void;
 }) {
   const { aventure, partie, maj } = useMagasin();
   const [montant, setMontant] = useState(degats);
@@ -52,7 +57,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
   const choisie = armeDe(aventure, c);
   const perception = /Perception passive (\d+)/.exec(profil?.details ?? '')?.[1];
   const n = parseInt(montant, 10) || 0;
-  const appliquer = (delta: number) => { majCombat((k) => modifierPv(k, c.id, delta)); setMontant(''); };
+  const appliquer = (delta: number) => { majCombat((k) => modifierPv(k, c.id, delta)); setMontant(''); if (delta < 0) blesse?.(-delta); };
   const titre = { joue: 'À son tour', cible: 'Sa cible', vue: 'Pas à son tour' }[role];
   // Un ennemi se repère à son code, celui de la liste et de la carte ; son nom passe en petit.
   const ennemi = c.camp === 'monstre';
@@ -71,8 +76,9 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer }: {
         {pj && <Mini l="Perc.">{pj.perception}</Mini>}
         {role === 'vue' && actif && <button className="btn petit combat-retour" title={`C’est au tour de ${actif.nom} : revenir à sa fiche`} onClick={fermer}>↩ {actif.nom}</button>}
       </div>
+      {tour && <AttaquesDuTour {...tour} />}
       {(role !== 'cible' || details) && attaques.map((a) => (
-        <button key={a.nom} className="combat-arme" aria-pressed={a.nom === choisie?.nom} title={`${a.toucher} pour toucher, ${a.degats} ${a.detail}${profil && !c.caCorrigee ? `. CA ${caAvec(profil, a.nom)}` : ''}`} onClick={() => majCombat((k) => changerArme(aventure, k, c.id, a.nom))}>
+        <button key={a.nom} className="combat-arme" aria-pressed={a.nom === choisie?.nom} title={`${a.toucher} pour toucher, ${a.degats} ${a.detail}${profil && !c.caCorrigee ? `. CA ${caAvec(profil, a.nom)}` : ''}`} onClick={() => { majCombat((k) => changerArme(aventure, k, c.id, a.nom)); tour?.armer(a.nom); }}>
           <span className="rond" /><span className="fiche-nom">{a.nom}</span>
           <span><span className="n">{a.toucher}</span> <span className="petit doux mot-toucher">toucher</span></span>
           <span><strong>{a.degats}</strong> <span className="petit doux">{a.detail.replace(/\).*$/, ')')}</span></span>

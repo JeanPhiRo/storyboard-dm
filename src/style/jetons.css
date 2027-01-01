@@ -510,6 +510,14 @@ button.entete-etape:hover { background: var(--creux); }
 .ennemis-vus .mort .ennemi-code { text-decoration: line-through; }
 
 /* Dés des créatures : jet pour toucher puis dégâts, entre les deux fiches. Hauteur fixe, pour que rien ne saute. */
+.attaques-tour { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.attaques-nombre { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; margin-right: 4px; }
+.attaques-nombre strong { color: var(--or); }
+.attaques-tour button { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 7px; height: 40px; padding: 2px 8px; border: 1px solid var(--bordure-ctrl); border-radius: 9px; background: var(--creux); text-align: left; font-size: 14px; line-height: 16px; }
+.attaques-tour button[aria-pressed='true'] { border-color: var(--or); box-shadow: inset 0 0 0 1px var(--or); }
+.attaques-rang { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; background: var(--surface); color: var(--or); }
+.attaques-tour .faite .attaques-rang { background: var(--soin); color: var(--sur-or); }
+.attaques-nom { min-width: 0; display: flex; flex-direction: column; overflow: hidden; white-space: nowrap; }
 .combat-jet { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 12px; background: var(--creux); }
 .combat-jet .btn { min-height: 34px; height: 34px; padding: 0 12px; white-space: nowrap; }
 .combat-jet .segment button { min-height: 32px; padding: 0 10px; }

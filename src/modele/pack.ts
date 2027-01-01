@@ -195,6 +195,8 @@ export const Monstre = z.looseObject({
   actions: z.array(z.looseObject({ nom: z.string(), texte: z.string(), attaque: Attaque.optional() })).default([]),
   description: z.string().default(''),
   illustration: z.string().optional(),
+  // Attaques multiples : ce que la créature enchaîne à son tour, dans l'ordre, par nom d'attaque. Absent : une seule attaque.
+  attaquesParTour: z.array(z.looseObject({ nom: z.string(), nombre: z.number().int().positive().default(1) })).optional(),
   // Champs ajoutés après la première version : ils restent facultatifs (sans « default »), car un pack
   // déjà installé est relu tel quel, sans repasser par ce schéma.
   detouree: z.boolean().optional(),

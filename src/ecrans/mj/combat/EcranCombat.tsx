@@ -1,7 +1,7 @@
 // Suivi de combat : à gauche la liste par initiative, la fiche du combattant sélectionné et celle de sa cible ; à droite la carte.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { adversaires, aReprendre, annulerPreparation, armeDe, bilanDe, enAttente, profilDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, retirerEnnemis, viderPlateau } from '../../../services/combat';
+import { adversaires, aReprendre, annulerPreparation, armeDe, changerArme, enchainementDe, bilanDe, enAttente, profilDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
 import { lancerEtape } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
@@ -11,6 +11,7 @@ import { ChoixCible, majCombat, OuvrirPlateau, Plateau, resumeBilan, RetourStory
 import { FenetreFinCombat } from './FenetreFinCombat';
 import { FicheCombattant } from './FicheCombattant';
 import { JetAttaque } from './JetAttaque';
+import type { AttaqueDuTour } from './AttaquesDuTour';
 import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
 import { useToucheTour } from './useToucheTour';
@@ -52,7 +53,7 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
 }
 
 /** Bandeau entre les deux fiches (`actif` = celui du haut) : qui attaque qui, et pour une créature le résultat à faire au dé. */
-function Duel({ actif, cible, combat, cle, proposer }: { actif: Combattant; cible?: Combattant; combat: Combat; cle: string; proposer: (montant: string | null) => void }) {
+function Duel({ actif, cible, combat, cle, proposer, multi }: { multi?: { rang: number; total: number; fini: boolean; rate: () => void }; actif: Combattant; cible?: Combattant; combat: Combat; cle: string; proposer: (montant: string | null) => void }) {
   const { aventure, partie } = useMagasin();
   if (!aventure || !partie) return null;
   const adverse = !!cible && adversaires(actif, cible);
@@ -64,13 +65,15 @@ function Duel({ actif, cible, combat, cle, proposer }: { actif: Combattant; cibl
   return (
     <>
     <div className="combat-duel">
-      <span className="doux">{!cible ? 'Sans cible' : adverse ? 'Attaque' : 'Aide'}</span>
+      <span className="doux">{!cible ? 'Sans cible' : adverse ? (multi && !multi.fini ? `Attaque ${multi.rang + 1} sur ${multi.total}` : 'Attaque') : 'Aide'}</span>
       <ChoixCible c={actif} combat={combat} />
       {seuil !== undefined && <><span className="n">{seuil}</span><span className="doux">{seuil < 20 ? 'ou plus ' : ''}au d20</span></>}
       {adverse && seuil === undefined && <><span className="doux">CA à atteindre</span><span className="n">{cible.ca}</span></>}
       {effet && !(lance && /^(Avantage|Désavantage)/.test(effet)) && <span className="pastille" title={effet}>{effet.split(' : ')[0]}</span>}
     </div>
-    {lance && <JetAttaque key={cle} arme={arme} ca={cible.ca} effet={effet || undefined} proposer={proposer} />}
+    {lance && (multi?.fini
+      ? <div className="combat-jet doux">Ses {multi.total} attaques sont faites.</div>
+      : <JetAttaque key={cle} arme={arme} ca={cible.ca} effet={effet || undefined} proposer={proposer} suivante={multi && multi.rang + 1 < multi.total ? multi.rang + 2 : undefined} rate={multi?.rate} />)}
     </>
   );
 }
@@ -86,9 +89,19 @@ export function EcranCombat() {
   // Quand le tour change, la sélection revient à celui qui joue.
   const enCours = partie?.combat;
   useToucheTour(!!enCours && !enCours.preparation && !enCours.termine);
+  // Attaques multiples de celui qui joue : oubliées au tour suivant, comme les jets.
+  const [suivi, setSuivi] = useState<{ tour: string; attaques: AttaqueDuTour[]; rang: number } | null>(null);
   const tour = `${enCours?.round}-${enCours?.combattants[enCours.actif]?.id}`;
   const [tourVu, setTourVu] = useState(tour);
   if (tourVu !== tour) { setTourVu(tour); setChoisi(null); }
+  // À chaque tour, l'enchaînement repart de sa première attaque.
+  useEffect(() => {
+    const joue = enCours?.combattants[enCours.actif];
+    if (!aventure || !joue || enCours.preparation || enCours.termine) return;
+    const noms = enchainementDe(aventure, joue);
+    const tenue = armeDe(aventure, joue)?.nom;
+    if (tenue && tenue !== noms[0] && noms.includes(tenue)) majCombat((k) => changerArme(aventure, k, joue.id, noms[0]));
+  }, [tour]);
   if (!aventure || !partie) return null;
   const combat = partie.combat;
   if (!combat) return <ChoixDuCombat />;
@@ -144,7 +157,22 @@ export function EcranCombat() {
   // Dégâts moyens proposés seulement quand une créature attaque : les joueurs lancent leurs propres dés.
   const arme = vu && armeDe(aventure, vu);
   const degats = vu && cible && vu.camp !== 'pj' && adversaires(vu, cible) ? /^\d+$/.exec(arme?.degats.trim() ?? '')?.[0] ?? '' : '';
-  const cle = `${tour}-${vu?.id}-${cible?.id}-${arme?.nom}`;
+  const noms = vu ? enchainementDe(aventure, vu) : [];
+  const aSonTour = vu?.id === actif?.id;
+  const { attaques, rang } = aSonTour && suivi?.tour === tour ? suivi : { attaques: noms.map((nom): AttaqueDuTour => ({ nom })), rang: 0 };
+  const allerA = (liste: AttaqueDuTour[], i: number) => {
+    setSuivi({ tour, attaques: liste, rang: i });
+    if (vu && liste[i] && liste[i].nom !== arme?.nom) majCombat((k) => changerArme(aventure, k, vu.id, liste[i].nom));
+  };
+  // Attaque faite : on passe à la première qui reste ; toutes faites, le rang sort de la liste.
+  const noter = (resultat: string) => {
+    if (rang >= attaques.length) return;
+    const liste = attaques.map((a, i) => (i === rang ? { ...a, resultat } : a));
+    const reste = liste.findIndex((a) => !a.resultat);
+    allerA(liste, reste < 0 ? liste.length : reste);
+  };
+  const multiple = noms.length > 0 && aSonTour;
+  const cle = `${tour}-${vu?.id}-${cible?.id}-${arme?.nom}-${multiple ? rang : ''}`;
   const lance = jet?.cle === cle ? jet : null;
   const proposer = (montant: string | null) => setJet((j) => (montant === null ? null : { cle, montant, rang: (j?.rang ?? 0) + 1 }));
 
@@ -164,9 +192,12 @@ export function EcranCombat() {
           <ListeCombat combat={combat} large={!aCarte} choisi={vu?.id} voir={setChoisi} />
           {actif && vu && (
             <section className="combat-face">
-              <FicheCombattant key={`fiche-${tour}-${vu.id}`} c={vu} role={vu.id === actif.id ? 'joue' : 'vue'} degats="" actif={actif} fermer={() => setChoisi(null)} />
-              <Duel actif={vu} cible={cible} combat={combat} cle={cle} proposer={proposer} />
-              {cible && <FicheCombattant key={`cible-${tour}-${vu.id}-${cible.id}-${degats}-${lance?.rang}`} c={cible} role="cible" degats={lance ? lance.montant : degats} saisir={!!lance?.montant} />}
+              <FicheCombattant key={`fiche-${tour}-${vu.id}`} c={vu} role={vu.id === actif.id ? 'joue' : 'vue'} degats="" actif={actif} fermer={() => setChoisi(null)}
+                tour={noms.length > 0 ? { attaques, rang, choisir: aSonTour ? (i) => allerA(attaques.map((a, j) => (j === i ? { nom: a.nom } : a)), i) : undefined, armer: (nom) => { if (aSonTour && rang < attaques.length) setSuivi({ tour, rang, attaques: attaques.map((a, i) => (i === rang ? { ...a, nom } : a)) }); } } : undefined} />
+              <Duel actif={vu} cible={cible} combat={combat} cle={cle} proposer={proposer}
+                multi={multiple ? { rang, total: attaques.length, fini: rang >= attaques.length, rate: () => noter('Raté') } : undefined} />
+              {cible && <FicheCombattant key={`cible-${tour}-${vu.id}-${cible.id}-${degats}-${lance?.rang}-${multiple ? rang : ''}`} c={cible} role="cible" degats={lance ? lance.montant : multiple && rang >= attaques.length ? '' : degats} saisir={!!lance?.montant}
+                blesse={multiple && vu && adversaires(vu, cible) ? (n) => noter(`${n} dégâts`) : undefined} />}
             </section>
           )}
         </div>
