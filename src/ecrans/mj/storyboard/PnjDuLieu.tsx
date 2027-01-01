@@ -26,7 +26,7 @@ export function PnjPresents({ aventure, partie, scene, presents }: Props) {
   };
   return (
     <section className="carte">
-      <h2 className="t">PNJ présents</h2>
+      <h2 className="t titre-mj">PNJ présents</h2>
       {presents.length === 0 && <span className="petit doux">Personne ici.</span>}
       {presents.map((x) => {
         const e = partie.pnj[x.id], montre = !!e?.visible, texte = vu(x.id);
