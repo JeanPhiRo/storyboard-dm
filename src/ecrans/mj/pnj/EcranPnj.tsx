@@ -7,9 +7,9 @@ import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj } from '..
 import type { Partie } from '../../../modele/partie';
 import { PORTRAITS_MAX, basculerPortrait, pnjParChapitre, portraitsVus } from '../../../services/habitants';
 import { imagePnj } from '../../../services/diffusion';
-import { attribuerQuete, basculerInfoPnj, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
+import { attribuerQuete, basculerInfoPnj, basculerReplique, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
-import { cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, placesDe, type Section } from '../../../services/fiche';
+import { cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, placesDe, suivreDits, type Section } from '../../../services/fiche';
 import { ARevelers } from './ARevelers';
 import { CadreFaction, ListeFactions, PageFaction } from './Factions';
 import { DeplacerSections } from './DeplacerSections';
@@ -101,20 +101,25 @@ export function EcranPnj() {
   const pv = pnj.pv ?? profil?.pv;
   const laFaction = aventure.factions?.find((f) => f.id === faction);
   const quetes = aventure.quetes.filter((q) => q.donneePar === pnj.nom);
-  const heure = (t: number) => `Révélé · séance ${partie.journal.find((j) => Math.abs(j.heure - t) < 1000)?.seance ?? partie.seances.length}, ${new Date(t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
+  const heure = (t: number) => `séance ${partie.journal.find((j) => Math.abs(j.heure - t) < 1000)?.seance ?? partie.seances.length}, ${new Date(t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
 
   /** Texte de la fiche que le MJ peut réécrire. */
   const texte = (quoi: 'description' | 'jouer') => ({ modifie: textes[cleFiche(pnj.id, quoi)], enregistrer: (t: string | undefined) => ecrireTexte(cleFiche(pnj.id, quoi), t) });
   const cleDialogues = cleFiche(pnj.id, 'dialogues');
+  const repliques = dialoguesDe(aventure, pnj.id, textes[cleDialogues]);
   const places = placesDe(textes[cleFiche(pnj.id, 'sections')]);
   const sections: Record<Section, ReactNode> = {
     quetes: quetes.length > 0 && <SesQuetes aventure={aventure} partie={partie} quetes={quetes} attribuer={(q) => maj((av, p) => attribuerQuete(av, p, q))} ouvrir={() => aller('quetes')} />,
-    dialogues: <Dialogues liste={dialoguesDe(aventure, pnj.id, textes[cleDialogues])} duLivre={dialoguesDuPack(aventure, pnj.id)} modifie={textes[cleDialogues] !== undefined}
-      enregistrer={(g) => ecrireTexte(cleDialogues, garderDialogues(aventure, pnj.id, g))} />,
+    dialogues: <Dialogues liste={repliques} duLivre={dialoguesDuPack(aventure, pnj.id)} modifie={textes[cleDialogues] !== undefined}
+      enregistrer={(g) => {
+        ecrireTexte(cleDialogues, garderDialogues(aventure, pnj.id, g));
+        if (ep.dits) maj((_, p) => ({ ...p, pnj: { ...p.pnj, [pnj.id]: { ...(p.pnj[pnj.id] ?? ep), dits: suivreDits(ep.dits!, repliques, g) } } }));
+      }}
+      dits={ep.dits ?? {}} basculer={(r) => maj((_, p) => basculerReplique(p, pnj.id, r))} heure={(t) => `Dit · ${heure(t)}`} />,
     jouer: <section className="carte pnj-jouer"><TexteModifiable original={jouerDuPack(pnj)} {...texte('jouer')} titre={<h2 className="t">Comment le jouer</h2>} bouton="Modifier « Comment le jouer »" vide="" /></section>,
     faction: aventure.factions?.some((f) => f.id === pnj.faction?.id) && <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />,
     reveler: <ARevelers pnj={pnj} liste={groupesInfos(pnj, textes[cleInfos(pnj.id)])} enregistrer={(g) => ecrireTexte(cleInfos(pnj.id), garderInfos(pnj, g))}
-      revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure} />,
+      revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={(t) => `Révélé · ${heure(t)}`} />,
     notes: (
       <section className="carte">
         <h2 className="t titre-mj">Notes MJ</h2>

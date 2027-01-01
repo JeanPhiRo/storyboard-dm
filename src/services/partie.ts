@@ -325,6 +325,14 @@ export function basculerInfoPnj(p: Partie, pnjId: string, infoId: string, mainte
   return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, infos } } };
 }
 
+/** Réplique dite ou non, dans cette partie. Elle est reconnue à son texte : les dialogues n'ont pas d'identifiant. */
+export function basculerReplique(p: Partie, pnjId: string, replique: string, maintenant = Date.now()): Partie {
+  const actuel = p.pnj[pnjId] ?? { statut: 'inconnu', infos: {}, notes: '' };
+  const dits = { ...actuel.dits };
+  if (dits[replique]) delete dits[replique]; else dits[replique] = maintenant;
+  return { ...p, pnj: { ...p.pnj, [pnjId]: { ...actuel, dits } } };
+}
+
 export function changerStatutQuete(p: Partie, queteId: string, statut: StatutQuete): Partie {
   return { ...p, quetes: { ...p.quetes, [queteId]: statut } };
 }

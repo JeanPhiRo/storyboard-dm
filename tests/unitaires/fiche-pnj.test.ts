@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES_DEPART, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, type Section } from '../../src/services/fiche';
+import { PLACES_DEPART, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, suivreDits, type Section } from '../../src/services/fiche';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
 const pnj = { id: 'p', nom: 'Daran', description: 'Un elfe.', personnalite: ['Calme', 'Grave'], infos: [] };
@@ -48,4 +48,12 @@ it('les changements de la fiche partent dans l’export et survivent à un nouve
   expect(textesModifies(av, textes).map((t) => `${t.etape}, ${t.rubrique}`)).toEqual(['Daran, Description', 'Daran, Comment le jouer', 'Daran, Dialogues', 'Daran, Place des sections']);
   expect(textesPropres(av, textes)).toEqual(textes);
   expect(textesPropres(av, { [cleFiche('p', 'jouer')]: jouerDuPack(pnj) })).toEqual({});
+});
+
+it('Une réplique dite reste cochée si elle est corrigée ou déplacée, pas si elle est retirée', () => {
+  const avant = dialoguesDuPack(av, 'p'); // A et B à l'accueil, puis C
+  const [a, b, c] = avant.flatMap((g) => g.infos);
+  const dits = { A: 1, C: 3 };
+  expect(suivreDits(dits, avant, [{ titre: 'x', infos: [b, { ...a, texte: ' A corrigée ' }, { id: 'neuf', texte: 'D' }] }])).toEqual({ 'A corrigée': 1 });
+  expect(suivreDits(dits, avant, [{ titre: 'x', infos: [c, b, { id: 'livre-0-0', texte: 'A' }] }])).toEqual({ A: 1, C: 3 });
 });

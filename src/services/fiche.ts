@@ -32,6 +32,15 @@ export function garderDialogues(av: Pick<Aventure, 'scenes'>, pnjId: string, gro
   return propres === ecrireDialogues(dialoguesDuPack(av, pnjId)) ? undefined : propres;
 }
 
+/** Répliques dites après une modification : une réplique corrigée ou déplacée reste cochée, une réplique retirée est oubliée. */
+export function suivreDits(dits: Record<string, number>, avant: GroupeInfos[], apres: GroupeInfos[]): Record<string, number> {
+  const anciens = new Map(avant.flatMap((g) => g.infos).map((i) => [i.id, i.texte]));
+  return Object.fromEntries(apres.flatMap((g) => g.infos).flatMap((i) => {
+    const texte = i.texte.trim(), heure = dits[texte] ?? dits[anciens.get(i.id) ?? ''];
+    return texte && heure ? [[texte, heure]] : [];
+  }));
+}
+
 // ——— Place des sections, sur deux colonnes ———
 export const SECTIONS = { quetes: 'Ses quêtes', dialogues: 'Dialogues', jouer: 'Comment le jouer', faction: 'Sa faction', reveler: 'À révéler', notes: 'Notes MJ' };
 export type Section = keyof typeof SECTIONS;

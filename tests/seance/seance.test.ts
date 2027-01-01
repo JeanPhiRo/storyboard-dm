@@ -341,6 +341,11 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByLabel('Situation 1').fill('À l’accueil');
   await page.getByPlaceholder('Ce qu’il dit').fill('Encore des curieux !');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  // Réplique cochée, puis corrigée : elle reste cochée, et la coche part avec la copie
+  await page.locator('.pnj-replique').getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Modifier les dialogues' }).click();
+  await page.getByPlaceholder('Ce qu’il dit').fill('Encore des curieux, tiens !');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.getByRole('button', { name: 'Déplacer les sections' }).click();
   await page.getByRole('button', { name: 'Passer Notes MJ à gauche' }).click();
   await page.getByRole('button', { name: 'Monter Notes MJ' }).click();
@@ -400,7 +405,8 @@ it('mène une séance du pack à la restauration', async () => {
   await autre.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
   await expect.poll(() => autre.locator('.revele').innerText()).toMatch(/2 sur 2[\s\S]*sa bague[\s\S]*Elle brille la nuit\.[\s\S]*Révélé[\s\S]*Il a perdu une bague\./i);
   await expect.poll(() => autre.locator('.pnj-colonne').first().locator('h2').allInnerTexts()).toEqual(['Notes MJ', 'Dialogues', 'Comment le jouer']);
-  await autre.getByText('« Encore des curieux ! »').waitFor();
+  await autre.getByText('« Encore des curieux, tiens ! »').waitFor();
+  expect(await autre.locator('.pnj-replique').getByRole('checkbox').isChecked()).toBe(true);
   await autre.getByText('Un homme bourru.').waitFor();
   await menu(autre, 'Journal');
   await autre.getByText(/Nid détruit/).first().waitFor();

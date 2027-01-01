@@ -49,7 +49,7 @@ const partie = z.looseObject({
   seances: z.array(z.looseObject({ id: texte, numero: nombre, debut: nombre, fin: nombre.optional(), presents: z.array(texte) })).min(1),
   scenes: dico(z.looseObject({ statut: z.enum(['non-visitee', 'en-cours', 'visitee', 'videe']), revelee: z.boolean(), terminee: z.boolean().optional() })),
   decors: dico(dico(pose)).optional(),
-  pnj: dico(z.looseObject({ statut: StatutPnj, situation: SituationPnj.optional(), visible: z.boolean().optional(), place: z.looseObject({ carte: texte, x: nombre, y: nombre }).optional(), infos: dico(nombre), notes: texte, connu: z.boolean().optional(), initial: StatutPnj.optional(),
+  pnj: dico(z.looseObject({ statut: StatutPnj, situation: SituationPnj.optional(), visible: z.boolean().optional(), place: z.looseObject({ carte: texte, x: nombre, y: nombre }).optional(), infos: dico(nombre), dits: dico(nombre).optional(), notes: texte, connu: z.boolean().optional(), initial: StatutPnj.optional(),
     avantMort: z.looseObject({ situation: SituationPnj.optional(), visible: z.boolean().optional(), place: z.looseObject({ carte: texte, x: nombre, y: nombre }).optional() }).optional() })),
   ennemis: dico(z.looseObject({
     x: nombre.optional(), y: nombre.optional(), pv: nombre.optional(), pvMax: nombre.optional(), ca: nombre.optional(), caCorrigee: z.boolean().optional(),
