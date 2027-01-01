@@ -3,6 +3,7 @@ import type { Aventure, Carte, Effet, Evenement, RepereRegion, Scene, SituationP
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
 import { noterGain } from './gains';
 import { annulerPaiement, prendreObjet, recevoirPaiement } from './inventaire';
+import { etapeDe, etapesDuPack } from './etapes';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
 
@@ -138,6 +139,7 @@ export function estTerminee(p: Partie, sceneId: string): boolean {
 
 /** Quartier d'où rouvrir la carte du village : l'étape elle-même, sinon (affrontement dans la rue) l'entrée du village. */
 export function retourVillage(av: Aventure, sceneId: string): string | undefined {
+  sceneId = etapeDe(av, sceneId);
   const quartiers = av.scenes.filter((s) => s.zone && av.cartes.some((c) => c.village && c.id === s.carte));
   return (quartiers.find((s) => s.id === sceneId) ?? quartiers.find((s) => s.chapitre === av.scenes.find((x) => x.id === sceneId)?.chapitre))?.id;
 }
@@ -156,12 +158,13 @@ export function repereVisible(p: Partie, r: Pick<RepereRegion, 'apres' | 'desEnC
 
 /** Ordre des étapes : l'introduction, puis les scènes du pack. */
 export function ordreEtapes(av: Aventure): string[] {
-  return [...(av.introduction.length ? ['intro'] : []), ...av.scenes.map((s) => s.id)];
+  return [...(av.introduction.length ? ['intro'] : []), ...etapesDuPack(av).map((s) => s.id)];
 }
 
 /** Scène dont l'image accompagne une étape : la sienne, sinon celle de la dernière étape terminée (« vidée » ou « visitée »)
  * du même chapitre, sinon celle de l'introduction au premier chapitre. L'image d'un lieu du village ne sert qu'à lui. */
 export function imageDuChapitre(av: Aventure, p: Partie, sceneId: string): string | undefined {
+  sceneId = etapeDe(av, sceneId);
   const i = av.scenes.findIndex((s) => s.id === sceneId);
   if (i < 0 || av.scenes[i].illustration) return sceneId;
   const chapitre = av.scenes[i].chapitre;
@@ -177,14 +180,15 @@ export const illustrationPour = (av: Aventure, p: Partie, sceneId: string): stri
 
 /** Étape sans image à montrer : les joueurs voient sa carte, plutôt que l'illustration d'un lieu quitté. */
 export function montreSaCarte(av: Aventure, p: Partie, sceneId: string): boolean {
-  const s = av.scenes.find((x) => x.id === sceneId);
+  const s = av.scenes.find((x) => x.id === etapeDe(av, sceneId));
   return !!s && !s.illustration && av.cartes.some((c) => c.id === s.carte) && (!!s.libre || !imageDuChapitre(av, p, sceneId));
 }
 
 /** L'étape devient « en cours ». L'écran des joueurs ne change pas : le MJ affiche lui-même l'illustration (voir `ecranEtape`). */
 export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { forcer?: boolean; garderTerminee?: boolean } = {}): Partie {
-  if (p.scenes[sceneId]?.statut === 'en-cours' && !opts.forcer) return p;
-  let r = p.scenes[sceneId]?.statut === 'en-cours' ? p : changerStatutScene(p, sceneId, 'en-cours', opts.garderTerminee);
+  const etape = etapeDe(av, sceneId), deja = p.scenes[etape]?.statut === 'en-cours';
+  if (deja && !opts.forcer) return p;
+  let r = deja ? p : changerStatutScene(p, etape, 'en-cours', opts.garderTerminee);
   // La première zone où le groupe arrive se dévoile seule : sans elle, la carte des joueurs serait toute noire.
   const zones = zonesVoisines(av, sceneId);
   // Au village, un clic sur la carte ouvre une étape sans rien dévoiler : seule l'arrivée le fait.
@@ -288,6 +292,34 @@ export function uneSeuleEnCours(p: Partie): Partie {
   if (enCours.length <= 1) return p;
   const garder = enCours.includes(p.sceneCourante) ? p.sceneCourante : enCours[0];
   return changerStatutScene(p, garder, 'en-cours');
+}
+
+/** Hors de son plateau, un combat rattaché laisse la place à son étape. L'écran des joueurs garde la scène qu'il montrait. */
+export function revenirEtape(av: Aventure, p: Partie): Partie {
+  const etape = etapeDe(av, p.sceneCourante);
+  if (etape === p.sceneCourante) return p;
+  return { ...p, sceneCourante: etape, ecran: { ...p.ecran, scene: p.ecran.scene ?? p.sceneCourante } };
+}
+
+/** Partie commencée quand ce combat était encore une étape : son statut et ses notes passent à l'étape dont il dépend. */
+export function reprendreCombatsRattaches(av: Aventure, p: Partie): Partie {
+  let r = p;
+  for (const { id, combatDe } of av.scenes) {
+    if (!combatDe || etapeDe(av, id) === id) continue;
+    const ancien = r.scenes[id], note = r.notes[id]?.trim();
+    if (ancien && ancien.statut !== 'non-visitee') {
+      const etape = r.scenes[combatDe] ?? { statut: 'non-visitee', revelee: false };
+      const finie = estTerminee(r, id) || estTerminee(r, combatDe);
+      const enCours = [ancien.statut, etape.statut].includes('en-cours');
+      r = { ...r, scenes: { ...r.scenes, [id]: { statut: 'non-visitee', revelee: true },
+        [combatDe]: { revelee: etape.revelee, statut: enCours ? 'en-cours' : finie ? 'videe' : 'visitee', ...(enCours && finie ? { terminee: true } : {}) } } };
+    }
+    if (note) {
+      const { [id]: _, ...notes } = r.notes;
+      r = { ...r, notes: { ...notes, [combatDe]: [notes[combatDe]?.trim(), note].filter(Boolean).join('\n\n') } };
+    }
+  }
+  return revenirEtape(av, r);
 }
 
 /** Carte sans zones : montrable dès que l'étape est commencée, ou que le MJ affiche son combat. */
@@ -466,6 +498,7 @@ export function basculerPresence(p: Partie, persoId: string): Partie {
 /** Écran des joueurs dans un mode donné, pour une scène (illustration reprise d'une autre étape si besoin). */
 export function ecranPour(av: Aventure, p: Partie, mode: ModeEcran, scene = p.sceneCourante): Partie['ecran'] {
   if (mode !== 'illustration') return { mode, scene };
+  scene = etapeDe(av, scene);
   const src = illustrationPour(av, p, scene);
   return { mode, scene, illustrationDe: src !== scene ? src : undefined };
 }

@@ -4,8 +4,8 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
-import { avecTexte, poserTextes, textesModifies, textesPropres } from '../services/lecture';
-import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
+import { avecTexte, poserTextes, reprendreTextesRattaches, textesModifies, textesPropres } from '../services/lecture';
+import { creerPartie, reprendreCombatsRattaches, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, revenirEtape, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
 import { coderVus, reprendreEnnemis, reprendreHostiles, reprendreMorts, suivreHostiles, suivreMorts } from '../services/ennemis';
 import { reprendreInventaire } from '../services/inventaire';
@@ -218,7 +218,11 @@ export const useMagasin = create<Etat>((set, get) => ({
     }
   },
 
-  aller(page, opts) { set({ page, pnjSel: opts?.pnj ?? get().pnjSel, monstreSel: opts?.monstre ?? get().monstreSel }); },
+  aller(page, opts) {
+    const { aventure, partie } = get();
+    if (aventure && partie && page !== 'plateau' && page !== 'combat' && revenirEtape(aventure, partie) !== partie) get().maj(revenirEtape);
+    set({ page, pnjSel: opts?.pnj ?? get().pnjSel, monstreSel: opts?.monstre ?? get().monstreSel });
+  },
 
   async lireFichierPack(f) {
     try {
@@ -287,7 +291,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     await depotReglages.ecrire('derniere-partie', id);
     // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
     let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
-    let partie = reprendreGains(av, reprendreInventaire(av, reprendreHostiles(reprendreMorts(reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p))))))))));
+    let partie = reprendreCombatsRattaches(av, reprendreGains(av, reprendreInventaire(av, reprendreHostiles(reprendreMorts(reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p)))))))))));
     if (partie !== p) await depotParties.ecrire(partie);
     if (partie.textes && Object.keys(partie.textes).length) {
       textes = { ...textes, ...partie.textes };
@@ -295,6 +299,8 @@ export const useMagasin = create<Etat>((set, get) => ({
       partie = { ...partie, textes: undefined };
       await depotParties.ecrire(partie);
     }
+    const repris = reprendreTextesRattaches(av, textes);
+    if (repris !== textes) await depotReglages.ecrire(`textes:${av.id}`, textes = repris);
     // Musiques choisies partie par partie (versions précédentes) : elles complètent les choix de l'aventure, sans les remplacer.
     let ambiances = (await depotReglages.lire<Ambiances>(`ambiances:${av.id}`)) ?? {};
     if (partie.musiques) {

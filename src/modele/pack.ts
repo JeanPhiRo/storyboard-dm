@@ -50,6 +50,8 @@ export const Scene = z.looseObject({
   section: z.string().optional(),
   numero: z.number().optional(),
   titre: z.string(),
+  /** Combat d'une autre étape, joué sur sa propre carte (la rue devant une taverne). Ce n'est pas une étape : il s'ouvre depuis la page de celle-ci. */
+  combatDe: z.string().optional(),
   /** Titre montré aux joueurs quand celui du MJ en dit trop (nom d'un ennemi). */
   titreJoueurs: z.string().optional(),
   // Onglets « Réservé au MJ » placés avant la page de l'étape (contexte, chapitre), qui devient l'onglet « L'histoire ». Texte modifié : <étape>/presentation/<id>.

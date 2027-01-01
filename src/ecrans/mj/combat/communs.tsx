@@ -116,15 +116,15 @@ export function RetourStoryboard({ scene, titre }: { scene: string; titre: strin
 
 /** Mène à l'écran du plateau : dévoiler ou recacher des zones, sans rien changer au combat ni à l'écran des joueurs.
  * `etape` : depuis le storyboard, un combat en cours s'ouvre directement, et des ennemis présents mènent droit à la préparation. */
-export function OuvrirPlateau({ scene, or, etape }: { scene: string; or?: boolean; etape?: boolean }) {
+export function OuvrirPlateau({ scene, or, etape, libelle = 'Ouvrir le plateau', titre = 'Voir toute la carte, dévoiler ou recacher ses zones. Rien ne s’affiche chez les joueurs.' }: { scene: string; or?: boolean; etape?: boolean; libelle?: string; titre?: string }) {
   const { aventure, maj, aller } = useMagasin();
   if (!aventure || !memeCarte(aventure, scene, scene)) return null;
-  return <button type="button" className={`btn ${or ? 'or' : ''}`} title="Voir toute la carte, dévoiler ou recacher ses zones. Rien ne s’affiche chez les joueurs."
+  return <button type="button" className={`btn ${or ? 'or' : ''}`} title={titre}
     onClick={() => {
       maj((av, p) => (etape ? entrerEtape : ouvrirPlateau)(av, p, scene));
       const c = useMagasin.getState().partie?.combat;
       aller(etape && c && (c.preparation ? c.scene === scene : !c.termine) ? 'combat' : 'plateau');
-    }}>Ouvrir le plateau</button>;
+    }}>{libelle}</button>;
 }
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.

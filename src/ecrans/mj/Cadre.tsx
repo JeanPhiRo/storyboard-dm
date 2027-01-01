@@ -7,7 +7,7 @@ import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
 import { NavEtapes } from './storyboard/NavEtapes';
 import { ColonneEtapes } from './storyboard/ColonneEtapes';
-import { nomEtape } from '../../services/etapes';
+import { etapeDe, nomEtape } from '../../services/etapes';
 import { EcranPnj } from './pnj/EcranPnj';
 import { EcranQuetes } from './quetes/EcranQuetes';
 import { EcranInventaire } from './inventaire/EcranInventaire';
@@ -106,7 +106,7 @@ export function Cadre() {
   const combatEnCours = !!partie.combat && !partie.combat.termine;
   const enCombat = page === 'combat' && combatEnCours;
   // La musique proposée : celle du combat sur son écran, de l'étape affichée dans le storyboard, et de l'étape en cours ailleurs.
-  const sceneMusique = (enCombat && partie.combat?.scene) || (page !== 'storyboard' && etape) || partie.sceneCourante;
+  const sceneMusique = (enCombat && partie.combat && etapeDe(aventure, partie.combat.scene)) || (page !== 'storyboard' && etape) || partie.sceneCourante;
   return (
     <div className={`app ${enCombat ? 'en-combat' : ''}`}>
       {!enCombat && <header className="entete">

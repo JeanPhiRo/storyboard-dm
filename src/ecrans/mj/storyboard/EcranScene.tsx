@@ -8,13 +8,32 @@ import {
   annulerEvenement, changerStatutScene, repereVisible, realiserEvenement,
 } from '../../../services/partie';
 import { texteALire } from '../../../services/lecture';
-import { OuvrirPlateau } from '../combat/communs';
+import type { Aventure, Scene } from '../../../modele/pack';
+import type { Partie } from '../../../modele/partie';
+import { aReprendre, bilanDe } from '../../../services/combat';
+import { combatRattache } from '../../../services/etapes';
+import { OuvrirPlateau, resumeBilan } from '../combat/communs';
 import { presentsDe } from '../../../services/habitants';
 import { PnjPresents } from './PnjDuLieu';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { AfficherBoutique, PanneauBoutique } from './PanneauBoutique';
 import { EnteteEtape } from './EnteteEtape';
 
+/** Combat de ce lieu, joué sur sa propre carte : qui attend, et le bouton qui ouvre la préparation. */
+function CombatDuLieu({ aventure, partie, combat }: { aventure: Aventure; partie: Partie; combat: Scene }) {
+  const bilan = bilanDe(partie, combat.id), reprendre = aReprendre(aventure, partie, combat.id);
+  const c = partie.combat?.scene === combat.id && !partie.combat.termine ? partie.combat : undefined;
+  const ennemis = combat.creatures.map((x) => `${x.nombre} × ${aventure.monstres.find((m) => m.id === x.monstre)?.nom ?? '?'}`).join(', ');
+  return (
+    <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <h2 className="t">Combat</h2>
+      <span className="petit doux">{bilan && !c ? `${reprendre ? 'Combat interrompu' : 'Combat terminé'} · ${resumeBilan(bilan)}` : ennemis}</span>
+      <OuvrirPlateau scene={combat.id} or={!bilan || reprendre || !!c} etape
+        libelle={c ? (c.preparation ? 'Continuer la préparation' : 'Revenir au combat') : bilan ? 'Revoir le plateau du combat' : 'Préparer le combat'}
+        titre="Sur la carte de ce combat. Rien ne s’affiche chez les joueurs." />
+    </section>
+  );
+}
 
 export function EcranScene() {
   const [onglet, setOnglet] = useState<{ scene: string; id: string }>();
@@ -24,6 +43,7 @@ export function EcranScene() {
   const scene = aventure?.scenes.find((s) => s.id === partie?.sceneCourante);
   if (!aventure || !partie || !scene) return <main className="principal"><div className="vide">Scène introuvable.</div></main>;
   const lire = texteALire(scene, textes);
+  const combat = combatRattache(aventure, scene.id);
   const boutique = aventure.boutiques?.find((b) => b.id === scene.boutique);
   // Le choix ne vaut que pour cette étape : la suivante s'ouvre sur son texte.
   const presentation = scene.presentation ?? [];
@@ -84,7 +104,8 @@ export function EcranScene() {
 
       <aside className="cote">
         <ApercuJoueurs />
-        <OuvrirPlateau scene={scene.id} or etape />
+        {combat && <CombatDuLieu aventure={aventure} partie={partie} combat={combat} />}
+        <OuvrirPlateau scene={scene.id} or={!combat} etape />
         {evenements.length > 0 && (
           <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             <h2 className="t">Événements clefs</h2>

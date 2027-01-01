@@ -1,6 +1,7 @@
 // Texte à lire aux joueurs : un seul par étape. Les encadrés du pack y sont réunis, séparés par un trait en pointillé.
 // Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
 import type { Aventure, Scene } from '../modele/pack';
+import { etapeDe } from './etapes';
 import { PLACES_DEPART, cleFiche, dialoguesDuPack, ecrireDialogues, jouerDuPack } from './fiche';
 import { cleInfos, groupesDuPack, groupesInfos } from './revelations';
 
@@ -31,6 +32,20 @@ export function poserTextes(poste: Textes, sauvegarde: Textes): Textes {
   const repris = new Set(Object.keys(sauvegarde).filter((k) => /\/lire(\/\d+)?$/.test(k)).map((k) => k.replace(/\/\d+$/, '')));
   const gardes = Object.entries(poste).filter(([k]) => !repris.has(k.replace(/\/lire\/\d+$/, '/lire')) || k.startsWith('intro/'));
   return { ...Object.fromEntries(gardes), ...sauvegarde };
+}
+
+/** Textes que le MJ avait réécrits dans une étape devenue un combat rattaché : ils s'ajoutent aux Notes MJ de l'étape dont il dépend. */
+export function reprendreTextesRattaches(av: Aventure, textes: Textes): Textes {
+  let r = textes;
+  for (const s of av.scenes) {
+    const etape = av.scenes.find((x) => x.id === etapeDe(av, s.id));
+    if (!etape || etape === s) continue;
+    const cles = Object.keys(r).filter((k) => k.startsWith(`${s.id}/`)).sort();
+    if (cles.length === 0) continue;
+    const notes = [r[`${etape.id}/notes`] ?? etape.notes, ...cles.map((k) => r[k])].map((t) => t.trim()).filter(Boolean).join(TRAIT);
+    r = { ...Object.fromEntries(Object.entries(r).filter(([k]) => !cles.includes(k))), [`${etape.id}/notes`]: notes };
+  }
+  return r;
 }
 
 export interface TexteModifie { cle: string; etape: string; rubrique: string; texte: string; /** Absent : le pack n'a plus cet endroit. */ original?: string }

@@ -5,6 +5,7 @@ import type { BilanCombat, Camp, Combat, Combattant, EtatEnnemi, Issue, JetsMort
 import { habitantsDe, nomSousPion } from './habitants';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, pnjConnu, revelerScene, seanceCourante, zonesVoisines } from './partie';
 import { monstresGagnes, noterGain } from './gains';
+import { etapeDe } from './etapes';
 
 export const ETATS = ['À terre', 'Empoigné', 'Entravé', 'Aveuglé', 'Effrayé', 'Empoisonné', 'Inconscient', 'Neutralisé', 'Charmé', 'Paralysé', 'Étourdi', 'Pétrifié', 'Assourdi', 'Invisible'];
 
@@ -622,7 +623,8 @@ export function terminerCombat(av: Aventure, p: Partie, maintenant = Date.now(),
   const enfuis = issue === 'enfuis' ? c.combattants.filter(debout) : [];
   const fini: Combat = { ...reste, termine: true, combattants: c.combattants.filter((x) => !enfuis.includes(x)).map((x) => ({ ...x, ...(issue === 'calmes' && debout(x) ? { calme: true, repris: undefined } : {}), cible: undefined, surpris: undefined, compte: x.compte || ids.includes(x.id) || (x.camp === 'monstre' && x.pv === 0) || undefined })) };
   // La scène du combat passe à « vidée » (le MJ peut la remettre « en cours » si le combat a été terminé par erreur).
-  let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: issue === 'fuite' ? 'visitee' : 'videe' } } };
+  const etape = etapeDe(av, c.scene);
+  let r: Partie = { ...p, combat: fini, scenes: { ...p.scenes, [etape]: { revelee: p.scenes[etape]?.revelee ?? false, statut: issue === 'fuite' ? 'visitee' : 'videe' } } };
   // Partis de la carte, avec leurs blessures. S'ils reviennent, ceux dont les PX sont donnés n'en rapportent plus.
   if (enfuis.length > 0) r = { ...r, ennemis: { ...r.ennemis, ...Object.fromEntries(enfuis.map((x) => {
     const compte = x.compte || ids.includes(x.id) || undefined;
@@ -763,7 +765,8 @@ export function annulerPreparation(av: Aventure, p: Partie): Partie {
   const c = p.combat;
   // Les pions déplacés pendant la préparation restent où ils sont, si le groupe était déjà sur la carte.
   if (!c?.renforts) return { ...(c && placesDuGroupe(av, p, c.scene) ? garderPlaces(av, p, c.scene, pionsDuGroupe(c)) : p), combat: null };
-  const scenes = { ...p.scenes, [c.scene]: { revelee: p.scenes[c.scene]?.revelee ?? false, statut: p.bilans?.[c.scene]?.debout ? 'visitee' as const : 'videe' as const } };
+  const etape = etapeDe(av, c.scene);
+  const scenes = { ...p.scenes, [etape]: { revelee: p.scenes[etape]?.revelee ?? false, statut: p.bilans?.[c.scene]?.debout ? 'visitee' as const : 'videe' as const } };
   const avant = p.bilans?.[c.scene]?.plateau;
   // Le groupe a pu bouger depuis ce combat : il reste où il était en dernier.
   const places = placesDuGroupe(av, p, c.scene);

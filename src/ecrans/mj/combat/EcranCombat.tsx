@@ -14,6 +14,7 @@ import { JetAttaque } from './JetAttaque';
 import { ListeCombat } from './ListeCombat';
 import { Preparation } from './Preparation';
 import { useToucheTour } from './useToucheTour';
+import { etapeDe } from '../../../services/etapes';
 
 
 function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
@@ -24,6 +25,7 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
   const range = viderPlateau(aventure, partie);
   const presents = (s: Scene) => enAttente(aventure, range, s.id).filter((e) => e.ici === s.id && e.pion.camp === 'monstre').map((e) => profilDe(aventure, e.pion)?.nom ?? '?');
   const types = (noms: string[]) => [...new Set(noms)].map((nom) => `${noms.filter((x) => x === nom).length} × ${nom}`).join(', ');
+  const ouverte = etapeDe(aventure, partie.sceneCourante);
   const preparer = (s: Scene) => maj((av, p) => ouvrirPreparation(av, p, s.id));
   return (
     <main className="principal">
@@ -32,16 +34,16 @@ function ChoixDuCombat({ revenir }: { revenir?: () => void }) {
       {revenir && <div><button className="btn" onClick={revenir}>Revenir au plateau du dernier combat</button></div>}
       <div className="grille2">
         {aventure.scenes.map((s) => ({ s, noms: presents(s) })).filter(({ s, noms }) => bilans[s.id] || noms.length > 0).map(({ s, noms }) => (
-          <article key={s.id} className={`carte combat-choix ${s.id === partie.sceneCourante ? 'courante' : ''}`}>
+          <article key={s.id} className={`carte combat-choix ${etapeDe(aventure, s.id) === ouverte ? 'courante' : ''}`}>
             <div>
-            {s.id === partie.sceneCourante && <div className="lab">Étape ouverte</div>}
+            {etapeDe(aventure, s.id) === ouverte && <div className="lab">Étape ouverte</div>}
             <strong>{s.groupe ? `${s.groupe} · ` : ''}{s.numero !== undefined ? `${s.numero} · ` : ''}{s.titre}</strong>
             <span className="petit doux" style={{ display: 'block' }}>{types(noms)}</span>
             </div>
             {bilans[s.id]
               ? <span className="combat-fini"><strong>{bilans[s.id]!.debout && noms.length > 0 ? 'Combat interrompu' : 'Combat terminé'}</strong><span className="petit doux">{resumeBilan(bilans[s.id]!)}</span>
                   <button className="btn petit" aria-label={`${noms.length > 0 ? 'Reprendre le combat' : 'Renforts'} : ${s.titre}`} title={noms.length > 0 ? REPRENDRE : RENFORTS} onClick={() => maj((av, p) => ouvrirRenforts(av, p, s.id))}>{noms.length > 0 ? 'Reprendre le combat' : 'Renforts'}</button></span>
-              : <button className={`btn ${s.id === partie.sceneCourante ? 'or' : 'contour-or'}`} aria-label={`Préparer le combat : ${s.titre}`} onClick={() => preparer(s)}>Préparer le combat</button>}
+              : <button className={`btn ${etapeDe(aventure, s.id) === ouverte ? 'or' : 'contour-or'}`} aria-label={`Préparer le combat : ${s.titre}`} onClick={() => preparer(s)}>Préparer le combat</button>}
           </article>
         ))}
       </div>
@@ -97,7 +99,7 @@ export function EcranCombat() {
   // La musique de combat ne survit pas au combat. Si elle ne joue pas, on ne touche pas au son.
   const reprendreAmbiance = () => {
     const { type, enLecture } = audio.etat();
-    if (type === 'combat' && enLecture && !lancerEtape(combat.scene)) void audio.pause();
+    if (type === 'combat' && enLecture && !lancerEtape(etapeDe(aventure, combat.scene))) void audio.pause();
   };
   if (combat.preparation) {
     return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj(annulerPreparation); if (!combat.renforts) aller(placesDuGroupe(aventure, partie, combat.scene) ? 'plateau' : 'storyboard'); }} />;

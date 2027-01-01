@@ -1,6 +1,7 @@
 // Musiques et illustrations choisies par le MJ pour chaque étape. Elles valent pour toutes les parties d'une aventure.
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, ChoixEtape, Musique, TypeListe } from '../modele/partie';
+import { etapesDuPack } from './etapes';
 
 /** Dossier des images ajoutées par le MJ, à côté de celles du pack : une mise à jour du pack ne les efface pas. */
 export const DOSSIER_PERSO = 'perso/';
@@ -45,7 +46,7 @@ export function illustrer(av: Aventure, a: Ambiances, images: string[]): Aventur
 
 /** Étapes qui utilisent un morceau ou une image. */
 export function etapesAvec(av: Aventure, a: Ambiances, valeur: string): string[] {
-  return ['intro', ...av.scenes.map((s) => s.id)].filter((id) => a[id]?.ambiance === valeur || a[id]?.illustration === valeur);
+  return ['intro', ...etapesDuPack(av).map((s) => s.id)].filter((id) => a[id]?.ambiance === valeur || a[id]?.illustration === valeur);
 }
 
 export const NOMS_TYPES: Record<TypeListe, string> = { aventure: 'Aventure', inquietante: 'Inquiétante', combat: 'Combat' };
