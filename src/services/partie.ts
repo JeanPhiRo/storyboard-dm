@@ -143,7 +143,8 @@ export function retourVillage(av: Aventure, sceneId: string): string | undefined
 }
 
 /** Repère de la carte de la région visible par les joueurs. */
-export function repereVisible(p: Partie, r: Pick<RepereRegion, 'apres' | 'desEnCours'>): boolean {
+export function repereVisible(p: Partie, r: Pick<RepereRegion, 'apres' | 'desEnCours' | 'quete'>): boolean {
+  if (r.quete) return !['inconnue', 'connue'].includes(p.quetes[r.quete] ?? 'inconnue');
   if (!r.apres) return true;
   if (!r.desEnCours) return estTerminee(p, r.apres);
   return (p.scenes[r.apres]?.statut ?? 'non-visitee') !== 'non-visitee';

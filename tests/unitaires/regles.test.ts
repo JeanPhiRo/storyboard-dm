@@ -409,6 +409,12 @@ describe('Repères de la carte de la région', () => {
     expect(vueJoueurs(avT, avec('non-visitee')).reperes).toHaveLength(0);
     for (const s of ['en-cours', 'visitee', 'videe'] as const) expect(vueJoueurs(avT, avec(s)).reperes).toEqual([{ id: 't', numero: 2, libelle: 'Tanière', x: 0.4, y: 0.4 }]);
   });
+  it('avec une quête, apparaît à son attribution et reste une fois la quête close', () => {
+    const avQ = { ...avR, reperesRegion: [avR.reperesRegion[0], { id: 'q', libelle: 'Arbrefoudre', x: 0.4, y: 0.4, quete: 'q-minerai' }] };
+    const avec = (statut: 'inconnue' | 'connue' | 'en-cours' | 'terminee' | 'echouee'): Partie => { const p = avecGroupe(); return surRegion({ ...p, quetes: { ...p.quetes, 'q-minerai': statut } }); };
+    for (const s of ['inconnue', 'connue'] as const) expect(vueJoueurs(avQ, avec(s)).reperes).toHaveLength(0);
+    for (const s of ['en-cours', 'terminee', 'echouee'] as const) expect(vueJoueurs(avQ, avec(s)).reperes).toEqual([{ id: 'q', numero: 2, libelle: 'Arbrefoudre', x: 0.4, y: 0.4 }]);
+  });
 });
 
 describe('Titre d’une étape sur l’écran des joueurs', () => {

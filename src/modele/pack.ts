@@ -250,7 +250,7 @@ export const Objet = z.looseObject({
 });
 
 /** Lieu marqué sur la carte de la région, montré aux joueurs une fois la scène `apres` vidée (ex. combat terminé),
- * ou dès qu'elle est « En cours » avec `desEnCours` (ex. lieu atteint). */
+ * ou dès qu'elle est « En cours » avec `desEnCours` (ex. lieu atteint). Avec `quete`, c'est l'attribution de la quête qui le montre. */
 export const RepereRegion = z.looseObject({
   id: z.string(),
   libelle: z.string(),
@@ -258,6 +258,7 @@ export const RepereRegion = z.looseObject({
   y: z.number().min(0).max(1), // fraction de la hauteur
   apres: z.string().optional(), // identifiant de scène ; absent = toujours visible
   desEnCours: z.boolean().optional(), // visible dès que la scène `apres` est commencée, et le reste ensuite
+  quete: z.string().optional(), // identifiant de quête : visible dès qu'elle est attribuée, et le reste une fois finie ou échouée
 });
 export type RepereRegion = z.infer<typeof RepereRegion>;
 
