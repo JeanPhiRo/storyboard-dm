@@ -1,0 +1,67 @@
+// Fiche d'un PNJ : textes réécrits par le MJ et place des sections, propres à chaque PNJ.
+// Tout est gardé avec les textes du MJ, sous « pnj/<id>/… » : cela vaut pour toutes les parties de l'aventure.
+import { z } from 'zod';
+import type { Aventure, Pnj } from '../modele/pack';
+import { echanger, type GroupeInfos } from './revelations';
+
+export const cleFiche = (pnjId: string, quoi: 'description' | 'jouer' | 'dialogues' | 'sections') => `pnj/${pnjId}/${quoi}`;
+
+/** « Comment le jouer » en un seul texte : une puce par conseil. */
+export const jouerDuPack = (pnj: Pick<Pnj, 'personnalite'>) => pnj.personnalite.map((t) => `- ${t}`).join('\n');
+
+// ——— Dialogues : des répliques rangées par situation ———
+const Dialogues = z.array(z.object({ titre: z.string(), textes: z.array(z.string()) }));
+const avecIds = (l: z.infer<typeof Dialogues>): GroupeInfos[] => l.map((g, n) => ({ titre: g.titre, infos: g.textes.map((texte, i) => ({ id: `${n}-${i}`, texte })) }));
+/** Forme gardée : les situations sans réplique disparaissent. */
+export const ecrireDialogues = (l: GroupeInfos[]) => JSON.stringify(l.map((g) => ({ titre: g.titre.trim(), textes: g.infos.map((i) => i.texte.trim()).filter(Boolean) })).filter((g) => g.textes.length));
+
+export function dialoguesDuPack(av: Pick<Aventure, 'scenes'>, pnjId: string): GroupeInfos[] {
+  const l: z.infer<typeof Dialogues> = [];
+  for (const d of av.scenes.flatMap((s) => s.dialogues.filter((x) => x.pnj === pnjId))) {
+    const dernier = l.at(-1), titre = d.quand ?? '';
+    if (dernier?.titre === titre) dernier.textes.push(d.texte); else l.push({ titre, textes: [d.texte] });
+  }
+  return avecIds(l);
+}
+export function dialoguesDe(av: Pick<Aventure, 'scenes'>, pnjId: string, garde: string | undefined): GroupeInfos[] {
+  try { return avecIds(Dialogues.parse(JSON.parse(garde ?? ''))); } catch { return dialoguesDuPack(av, pnjId); }
+}
+/** undefined si les dialogues reviennent à ceux du pack. */
+export function garderDialogues(av: Pick<Aventure, 'scenes'>, pnjId: string, groupes: GroupeInfos[]): string | undefined {
+  const propres = ecrireDialogues(groupes);
+  return propres === ecrireDialogues(dialoguesDuPack(av, pnjId)) ? undefined : propres;
+}
+
+// ——— Place des sections, sur deux colonnes ———
+export const SECTIONS = { quetes: 'Ses quêtes', dialogues: 'Dialogues', jouer: 'Comment le jouer', faction: 'Sa faction', reveler: 'À révéler', notes: 'Notes MJ' };
+export type Section = keyof typeof SECTIONS;
+export type Places = [Section[], Section[]];
+export const PLACES_DEPART: Places = [['quetes', 'dialogues', 'jouer', 'faction'], ['reveler', 'notes']];
+
+/** Places choisies par le MJ. Une section inconnue est oubliée, une section manquante rejoint la fin de sa colonne de départ. */
+export function placesDe(garde: string | undefined): Places {
+  let lu: string[][];
+  try { lu = z.array(z.array(z.string())).length(2).parse(JSON.parse(garde ?? '')); } catch { return PLACES_DEPART; }
+  const vues = new Set<string>();
+  const propres = lu.map((c) => c.filter((s): s is Section => s in SECTIONS && !vues.has(s) && !!vues.add(s)));
+  return PLACES_DEPART.map((c, n) => [...propres[n], ...c.filter((s) => !vues.has(s))]) as Places;
+}
+export const garderPlaces = (p: Places) => (JSON.stringify(p) === JSON.stringify(PLACES_DEPART) ? undefined : JSON.stringify(p));
+
+/** Échange une section avec sa voisine visible : les sections absentes de la fiche ne comptent pas comme un rang. */
+export function monterSection(p: Places, s: Section, sens: 1 | -1, visibles: Section[]): Places {
+  return p.map((c) => {
+    const vues = c.filter((x) => visibles.includes(x)), voisine = vues[vues.indexOf(s) + sens];
+    return c.includes(s) && voisine ? echanger(c, c.indexOf(s), c.indexOf(voisine)) : c;
+  }) as Places;
+}
+/** L'autre colonne, à la même hauteur parmi les sections visibles. */
+export function changerColonne(p: Places, s: Section, visibles: Section[]): Places {
+  const vues = (c: Section[]) => c.filter((x) => visibles.includes(x));
+  const rang = Math.max(...p.map((c) => vues(c).indexOf(s)));
+  return p.map((c) => {
+    if (c.includes(s)) return c.filter((x) => x !== s);
+    const suivante = vues(c)[rang], n = suivante ? c.indexOf(suivante) : c.length;
+    return [...c.slice(0, n), s, ...c.slice(n)];
+  }) as Places;
+}

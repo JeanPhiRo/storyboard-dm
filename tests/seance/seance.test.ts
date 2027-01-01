@@ -333,6 +333,23 @@ it('mène une séance du pack à la restauration', async () => {
   await revele.getByRole('button', { name: 'Monter l’info 2' }).click();
   await revele.getByRole('button', { name: 'Enregistrer' }).click();
   await revele.getByRole('checkbox').first().check();
+  // Fiche réécrite et sections déplacées : pour ce PNJ seulement, et elles partent avec la copie
+  await page.getByRole('button', { name: 'Modifier la description' }).click();
+  await page.locator('.pnj-presentation textarea').fill('Un homme **bourru**.');
+  await page.locator('.pnj-presentation').getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('button', { name: 'Ajouter un dialogue' }).click();
+  await page.getByLabel('Situation 1').fill('À l’accueil');
+  await page.getByPlaceholder('Ce qu’il dit').fill('Encore des curieux !');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.getByRole('button', { name: 'Déplacer les sections' }).click();
+  await page.getByRole('button', { name: 'Passer Notes MJ à gauche' }).click();
+  await page.getByRole('button', { name: 'Monter Notes MJ' }).click();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  const colonne = (p: typeof page) => p.locator('.pnj-colonne').first().locator('h2').allInnerTexts();
+  await expect.poll(() => colonne(page)).toEqual(['Notes MJ', 'Dialogues', 'Comment le jouer']);
+  await page.locator('.pnj-rang', { hasText: 'La forgeronne' }).click();
+  await expect.poll(() => colonne(page)).not.toContain('Notes MJ');
+  await page.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
   // PNJ du lieu : un seul bouton les montre à côté de l'illustration et sur la carte, sans le nom de ceux qui sont « Inconnu » ; un compagnon suit le groupe, avec ses initiales
   await page.getByLabel('Situation de Le meunier').selectOption('avec-le-groupe');
   await menu(page, 'Storyboard');
@@ -382,6 +399,9 @@ it('mène une séance du pack à la restauration', async () => {
   await menu(autre, 'PNJ');
   await autre.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
   await expect.poll(() => autre.locator('.revele').innerText()).toMatch(/2 sur 2[\s\S]*sa bague[\s\S]*Elle brille la nuit\.[\s\S]*Révélé[\s\S]*Il a perdu une bague\./i);
+  await expect.poll(() => autre.locator('.pnj-colonne').first().locator('h2').allInnerTexts()).toEqual(['Notes MJ', 'Dialogues', 'Comment le jouer']);
+  await autre.getByText('« Encore des curieux ! »').waitFor();
+  await autre.getByText('Un homme bourru.').waitFor();
   await menu(autre, 'Journal');
   await autre.getByText(/Nid détruit/).first().waitFor();
   await menu(autre, 'Storyboard');

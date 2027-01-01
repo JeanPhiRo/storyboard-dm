@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { cleInfos, deplacerInfo, garderInfos, groupesDuPack, groupesInfos, retirerGroupe, type GroupeInfos } from '../../src/services/revelations';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
-const pnj = { id: 'p', nom: 'Sildar', infos: [{ id: 'a', texte: 'A', groupe: 'Mine' }, { id: 'b', texte: 'B', groupe: 'Gobelins' }, { id: 'c', texte: 'C', groupe: 'Gobelins' }] };
+const pnj = { id: 'p', nom: 'Sildar', personnalite: [], infos: [{ id: 'a', texte: 'A', groupe: 'Mine' }, { id: 'b', texte: 'B', groupe: 'Gobelins' }, { id: 'c', texte: 'C', groupe: 'Gobelins' }] };
 const ids = (l: GroupeInfos[]) => l.map((g) => `${g.titre}:${g.infos.map((i) => i.id).join('')}`);
 
 describe('Infos à révéler', () => {

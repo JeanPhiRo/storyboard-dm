@@ -1,16 +1,19 @@
 // Fiches PNJ : ce qui se joue d'abord (répliques, jeu, infos à révéler), puis les notes. La liste met en tête ceux de l'étape en cours.
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
-import { Md } from '../../../composants/Md';
+import { TexteModifiable } from '../../../composants/TexteModifiable';
 import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
 import { PORTRAITS_MAX, basculerPortrait, pnjParChapitre, portraitsVus } from '../../../services/habitants';
 import { imagePnj } from '../../../services/diffusion';
 import { attribuerQuete, basculerInfoPnj, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
+import { cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, placesDe, type Section } from '../../../services/fiche';
 import { ARevelers } from './ARevelers';
 import { CadreFaction, ListeFactions, PageFaction } from './Factions';
+import { DeplacerSections } from './DeplacerSections';
+import { Dialogues } from './Dialogues';
 import { SesQuetes } from './SesQuetes';
 import { Portrait, mod, signe } from '../bestiaire/EcranBestiaire';
 
@@ -78,6 +81,7 @@ export function EcranPnj() {
   const [filtre, setFiltre] = useState('');
   const [tri, setTri] = useState<'nom' | 'statut' | 'chapitre'>('nom');
   const [faction, setFaction] = useState<string>();
+  const [deplace, setDeplace] = useState<string>(); // PNJ dont les sections sont en cours de déplacement
   if (!aventure || !partie) return null;
   const etape = aventure.scenes.find((s) => s.id === (sceneEnCours(partie) ?? partie.sceneCourante));
   const ici = (p: Pnj) => !!etape?.pnj.includes(p.id);
@@ -97,8 +101,29 @@ export function EcranPnj() {
   const pv = pnj.pv ?? profil?.pv;
   const laFaction = aventure.factions?.find((f) => f.id === faction);
   const quetes = aventure.quetes.filter((q) => q.donneePar === pnj.nom);
-  const dialogues = aventure.scenes.flatMap((s) => s.dialogues.filter((d) => d.pnj === pnj.id));
   const heure = (t: number) => `Révélé · séance ${partie.journal.find((j) => Math.abs(j.heure - t) < 1000)?.seance ?? partie.seances.length}, ${new Date(t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
+
+  /** Texte de la fiche que le MJ peut réécrire. */
+  const texte = (quoi: 'description' | 'jouer') => ({ modifie: textes[cleFiche(pnj.id, quoi)], enregistrer: (t: string | undefined) => ecrireTexte(cleFiche(pnj.id, quoi), t) });
+  const cleDialogues = cleFiche(pnj.id, 'dialogues');
+  const places = placesDe(textes[cleFiche(pnj.id, 'sections')]);
+  const sections: Record<Section, ReactNode> = {
+    quetes: quetes.length > 0 && <SesQuetes aventure={aventure} partie={partie} quetes={quetes} attribuer={(q) => maj((av, p) => attribuerQuete(av, p, q))} ouvrir={() => aller('quetes')} />,
+    dialogues: <Dialogues liste={dialoguesDe(aventure, pnj.id, textes[cleDialogues])} duLivre={dialoguesDuPack(aventure, pnj.id)} modifie={textes[cleDialogues] !== undefined}
+      enregistrer={(g) => ecrireTexte(cleDialogues, garderDialogues(aventure, pnj.id, g))} />,
+    jouer: <section className="carte pnj-jouer"><TexteModifiable original={jouerDuPack(pnj)} {...texte('jouer')} titre={<h2 className="t">Comment le jouer</h2>} bouton="Modifier « Comment le jouer »" vide="" /></section>,
+    faction: aventure.factions?.some((f) => f.id === pnj.faction?.id) && <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />,
+    reveler: <ARevelers pnj={pnj} liste={groupesInfos(pnj, textes[cleInfos(pnj.id)])} enregistrer={(g) => ecrireTexte(cleInfos(pnj.id), garderInfos(pnj, g))}
+      revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure} />,
+    notes: (
+      <section className="carte">
+        <h2 className="t titre-mj">Notes MJ</h2>
+        <textarea className="champ" value={ep.notes} aria-label={`Notes sur ${pnj.nom}`} placeholder="Promesses faites, ce qu’il pense du groupe…"
+          onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, pnj: { ...p.pnj, [pnj.id]: { ...(p.pnj[pnj.id] ?? ep), notes: v } } })); }} />
+      </section>
+    ),
+  };
+  const visibles = (Object.keys(sections) as Section[]).filter((s) => sections[s]);
 
   return (
     <>
@@ -156,47 +181,24 @@ export function EcranPnj() {
                   onClick={() => maj((av, p) => basculerPortrait(av, p, pnj.id))}>{montre ? 'Retirer de l’écran' : 'Montrer aux joueurs'}</button>}
               </div>
             </div>
-            {pnj.description && <Md texte={pnj.description} />}
+            <TexteModifiable key={pnj.id} original={pnj.description ?? ''} {...texte('description')} bouton="Modifier la description" vide=""
+              actions={deplace !== pnj.id && <button className="btn petit" onClick={() => setDeplace(pnj.id)}>Déplacer les sections</button>} pied={
             <div className="ligne pnj-liens">
               {!pnj.fiche && (profil || pv !== undefined) && <span className="petit">{profil && <><span className="doux">CA</span> <strong>{profil.ca}</strong>&ensp;</>}<span className="doux">PV</span> <strong>{pv}</strong></span>}
               {profil && <button className="puce" onClick={() => aller('bestiaire', { monstre: profil.id })}>Profil : {profil.nom}</button>}
               {scenesDe(pnj).map((s) => (
                 <button key={s.id} className="puce" onClick={() => { maj((_, p) => ({ ...p, sceneCourante: s.id })); aller('storyboard'); }}>{s.numero !== undefined ? `Zone ${s.numero} · ` : ''}{s.titre}</button>
               ))}
-            </div>
+            </div>} />
           </div>
         </header>
         {pnj.fiche && <FicheChiffree fiche={pnj.fiche} />}
 
-        <div className="pnj-corps">
-          <div className="pnj-colonne">
-            <SesQuetes aventure={aventure} partie={partie} quetes={quetes} attribuer={(q) => maj((av, p) => attribuerQuete(av, p, q))} ouvrir={() => aller('quetes')} />
-            {dialogues.length > 0 && (
-              <section className="carte lire">
-                <h2 className="t">Dialogues</h2>
-                {dialogues.map((d, i) => (
-                  <div key={i} className="pnj-replique">
-                    {d.quand && d.quand !== dialogues[i - 1]?.quand && <div className="petit doux">{d.quand}</div>}
-                    <Md texte={`«\u00a0${d.texte}\u00a0»`} />
-                  </div>
-                ))}
-              </section>
-            )}
-            {pnj.personnalite.length > 0 && (
-              <section className="carte"><h2 className="t">Comment le jouer</h2><ul className="fiche-liste">{pnj.personnalite.map((t, i) => <li key={i}>{t}</li>)}</ul></section>
-            )}
-            <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />
-          </div>
-          <div className="pnj-colonne">
-            <ARevelers key={pnj.id} pnj={pnj} liste={groupesInfos(pnj, textes[cleInfos(pnj.id)])} enregistrer={(g) => ecrireTexte(cleInfos(pnj.id), garderInfos(pnj, g))}
-              revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure} />
-            <section className="carte">
-              <h2 className="t titre-mj">Notes MJ</h2>
-              <textarea className="champ" value={ep.notes} aria-label={`Notes sur ${pnj.nom}`} placeholder="Promesses faites, ce qu’il pense du groupe…"
-                onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, pnj: { ...p.pnj, [pnj.id]: { ...(p.pnj[pnj.id] ?? ep), notes: v } } })); }} />
-            </section>
-          </div>
-        </div>
+        {deplace === pnj.id ? <DeplacerSections nom={pnj.nom} depart={places} visibles={visibles} annuler={() => setDeplace(undefined)}
+          enregistrer={(p) => { ecrireTexte(cleFiche(pnj.id, 'sections'), garderPlaces(p)); setDeplace(undefined); }} />
+        : <div className="pnj-corps">
+          {places.map((c, n) => <div key={n} className="pnj-colonne">{c.map((s) => <Fragment key={`${pnj.id}-${s}`}>{sections[s]}</Fragment>)}</div>)}
+        </div>}
       </main>}
     </>
   );

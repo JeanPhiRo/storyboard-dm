@@ -634,7 +634,11 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-quete-texte { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pnj-quete .btn { flex-shrink: 0; }
 .pnj-quete + .pnj-quete { border-top: 1px solid var(--bordure); padding-top: 8px; }
-.pnj-colonne .fiche-liste { gap: 3px; }
+.pnj-modifie { color: var(--or); }
+.pnj-jouer .md ul { margin: 0; padding-left: 18px; }
+.pnj-jouer .md li + li { margin-top: 3px; }
+.pnj-deplacer { padding: 12px 16px; }
+.pnj-deplacer-rang { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-12); background: var(--creux); font-size: 17px; }
 @media (max-width: 1100px) { .pnj-corps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Bestiaire : même liste et mêmes colonnes que les PNJ */
