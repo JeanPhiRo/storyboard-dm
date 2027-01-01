@@ -7,7 +7,7 @@ import { vueJoueurs } from '../../src/services/diffusion';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
 import { changerSituationPnj, changerStatutPnj, choisirSituationPnj, creerPartie, ecranPour, passerEnCours, pnjConnu, realiserEvenement, reprendreStatutsPnj } from '../../src/services/partie';
 
-import { basculerPortrait, deplacerHabitant, habitantsDe, montrerPresent, montrerSurCarte, pnjParChapitre, portraitsVus, presentsDe, ramenerHabitant } from '../../src/services/habitants';
+import { basculerPortrait, deplacerHabitant, habitantsDe, montrerPresent, montrerSurCarte, nomSousPion, pnjParChapitre, portraitsVus, presentsDe, ramenerHabitant } from '../../src/services/habitants';
 import { ouvrirPreparation, preparerCombat } from '../../src/services/combat';
 import { explorationDe, ouvrirPlateau } from '../../src/services/exploration';
 import { ecranEtape, revelerScene } from '../../src/services/partie';
@@ -95,6 +95,11 @@ describe('PNJ présents dans un lieu et sur la carte du village', () => {
     const vus = vueJoueurs(av, carte(p)).habitants!;
     expect(vus).toHaveLength(1);
     expect(JSON.stringify(vus)).not.toMatch(/forgeronne"|La forgeronne/);
+    // Connu : son nom sous le pion, toujours pas à côté de l'illustration.
+    const connue = changerStatutPnj(p, forgeronne, 'rencontre');
+    expect(vueJoueurs(av, carte(connue)).habitants![0].nom).toBe('La forgeronne');
+    expect(JSON.stringify(vueJoueurs(av, illustre(connue, 'h-forge')).pnj)).not.toContain('La forgeronne');
+    expect(vueJoueurs(av, carte(changerStatutPnj(connue, forgeronne, 'inconnu'))).habitants![0].nom).toBeUndefined();
     p = montrerPresent(p, forgeronne, false);
     expect([vueJoueurs(av, carte(p)).habitants, vueJoueurs(av, illustre(p, 'h-forge')).pnj]).toEqual([[], []]);
   });
@@ -153,7 +158,7 @@ describe('compagnon sur une carte à cases', () => {
   };
   const chezJoueurs = (p: Partie) => vueJoueurs(avC, { ...revelerScene(p, 's1', true), ecran: { mode: 'carte', scene: 's1' } });
 
-  it('libéré, il est à côté du groupe, sans nom, et se cache d’un geste', () => {
+  it('libéré, il est à côté du groupe, avec son nom s’il est connu, et se cache d’un geste', () => {
     expect(habitantsDe(avC, depart(), 's1')).toEqual([]);
     const p = changerSituationPnj(depart(), meunier, 'avec-le-groupe');
     const [h] = habitantsDe(avC, p, 's1'), groupe = explorationDe(avC, p, 's1').combattants[0];
@@ -161,7 +166,10 @@ describe('compagnon sur une carte à cases', () => {
     expect(Math.hypot(h.x - groupe.x, h.y - groupe.y)).toBeGreaterThan(5);
     expect(Math.hypot(h.x - groupe.x, h.y - groupe.y)).toBeLessThan(45);
     expect(chezJoueurs(p).habitants).toEqual([expect.objectContaining({ image: 'pnj-meunier.webp' })]);
-    expect(JSON.stringify(chezJoueurs(p).habitants)).not.toMatch(/meunier"|Le meunier/);
+    expect(chezJoueurs(p).habitants![0].nom).toBe('Le meunier');
+    expect(chezJoueurs(changerStatutPnj(p, meunier, 'inconnu')).habitants![0].nom).toBeUndefined();
+    // Hostile d'office après un combat : les joueurs ne l'ont pas reconnu.
+    expect(chezJoueurs({ ...p, pnj: { ...p.pnj, [meunier]: { ...p.pnj[meunier], statut: 'hostile', connu: false } } }).habitants![0].nom).toBeUndefined();
     expect(chezJoueurs(montrerSurCarte(p, h, false)).habitants).toEqual([]);
   });
   it('au combat, son pion porte son visage et n’est pas doublé ; après, il revient au groupe', () => {
@@ -172,6 +180,7 @@ describe('compagnon sur une carte à cases', () => {
     expect(habitantsDe(avC, enCours, 's2')).toEqual([]);
     const vue = vueJoueurs(avC, { ...enCours, ecran: { mode: 'carte', scene: 's2' } });
     expect(vue.pions.find((x) => x.camp === 'pnj')?.visage?.image).toBe('pnj-meunier.webp');
+    expect(vue.pions.filter((x) => x.nom).map((x) => x.nom)).toEqual(['Le meunier']);
     const fini = { ...enCours, combat: { ...combat, preparation: undefined, termine: true } };
     expect(habitantsDe(avC, fini, 's2')).toHaveLength(1);
     expect(vueJoueurs(avC, { ...fini, ecran: { mode: 'carte', scene: 's2' } }).pions.filter((x) => x.camp === 'pnj')).toEqual([]);
@@ -196,5 +205,11 @@ describe('tri par chapitre', () => {
   it('classe chacun une seule fois, au chapitre de sa première rencontre', () => {
     expect(pnjParChapitre(avC, avC.pnj).map(([t, l]) => [t, l.map((p) => p.id)])).toEqual([
       ['Chapitre 1 · A', ['les-deux', 'intro']], ['Chapitre 2 · B', ['deux']], ['Sans étape', ['nulle-part']]]);
+  });
+});
+
+describe('nom sous le pion', () => {
+  it('garde le prénom, sans titre', () => {
+    expect(['Sœur Garaèle', 'Elmar Barthen', 'Le meunier', 'Grista'].map((nom) => nomSousPion({ ...av.pnj[0], nom }))).toEqual(['Garaèle', 'Elmar', 'Le meunier', 'Grista']);
   });
 });

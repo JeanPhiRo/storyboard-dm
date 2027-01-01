@@ -39,7 +39,7 @@ export function PnjPresents({ aventure, partie, scene, presents }: Props) {
             </span>
             <span className={`petit present-vu ${texte === 'Caché' ? 'cache' : ''}`}><Oeil cache={texte === 'Caché'} /> {texte}</span>
             <button className={`btn petit ${montre ? '' : 'contour-or'}`} aria-label={`${montre ? 'Cacher' : 'Montrer'} ${x.nom}`}
-              title={montre ? undefined : `Portrait à côté de l’illustration${village ? ' et visage sur la carte' : ''}, sans son nom`}
+              title={montre ? undefined : `Portrait à côté de l’illustration${village ? ' et visage sur la carte, avec son nom s’il n’est plus « Inconnu »' : ''}`}
               onClick={() => maj((_, p) => montrerPresent(p, x.id, !montre))}>{montre ? 'Cacher' : 'Montrer'}</button>
           </div>
         );

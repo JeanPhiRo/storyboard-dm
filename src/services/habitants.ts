@@ -7,7 +7,7 @@ import type { Aventure, Pnj, Point, Scene } from '../modele/pack';
 import type { Partie } from '../modele/partie';
 import { dansZone, placeur } from './combat';
 import { explorationDe } from './exploration';
-import { ecranPour, quartierDe, quartierDevoile, zonesVoisines } from './partie';
+import { ecranPour, pnjConnu, quartierDe, quartierDevoile, zonesVoisines } from './partie';
 
 export interface Habitant {
   pnj: Pnj; x: number; y: number;
@@ -97,9 +97,20 @@ export function visageDuPion(av: Aventure, c: { camp: string; ref?: string; pnj?
   return pnj && visageDe(av, pnj);
 }
 
-/** Ce que les joueurs voient sur la carte : des visages, jamais de nom. */
+/** Nom écrit sous un pion : le prénom, sans titre. « Le meunier » reste entier. */
+export const nomSousPion = (pnj: Pnj): string => (/^(Le|La|Les|Un|Une) |^L’/.test(pnj.nom) ? pnj.nom : pnj.nom.replace(/^Sœur /, '').split(' ')[0]);
+
+/** Nom que les joueurs lisent sous son pion, dès que son statut n'est plus « Inconnu ». « Hostile » donné d'office par un combat ne le dévoile pas. */
+export const nomVu = (p: Partie, pnj: Pnj | undefined): string | undefined =>
+  (pnj && (p.pnj[pnj.id]?.statut ?? 'inconnu') !== 'inconnu' && pnjConnu(p, pnj.id) ? nomSousPion(pnj) : undefined);
+
+/** Nom sous le pion de combat d'un PNJ allié ou neutre. Un ennemi garde son code, ou ses initiales une fois reconnu. */
+export const nomDuPion = (av: Aventure, p: Partie, c: { camp: string; pnj?: string }): string | undefined =>
+  (c.camp === 'pnj' ? nomVu(p, av.pnj.find((x) => x.id === c.pnj)) : undefined);
+
+/** Ce que les joueurs voient sur la carte : des visages, et le nom de ceux qu'ils connaissent. */
 export const habitantsVus = (av: Aventure, p: Partie, sceneId: string) => habitantsDe(av, p, sceneId).filter((h) => h.montre && !h.dansLOmbre)
-  .map(({ pnj, x, y, compagnon }) => ({ x, y, compagnon, ...visageDe(av, pnj) }));
+  .map(({ pnj, x, y, compagnon }) => ({ x, y, compagnon, nom: nomVu(p, pnj), ...visageDe(av, pnj) }));
 
 /** PNJ présents et vivants dans une étape, compagnons du groupe compris. Au village, un PNJ déplacé est là où le MJ l'a posé. */
 export function presentsDe(av: Aventure, p: Partie, sceneId: string): Pnj[] {
