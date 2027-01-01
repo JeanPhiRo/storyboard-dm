@@ -1,7 +1,7 @@
 // Menu en icônes, le même sur tous les écrans, avec une infobulle immédiate à droite de l'icône.
 import { useState, type SyntheticEvent } from 'react';
 import type { Page } from '../../etat/magasin';
-import { MusiqueCombat } from './musique/CommandesMusique';
+import { CommandesMusique } from './musique/CommandesMusique';
 
 const T: Record<Exclude<Page, 'plateau'> | 'accueil', string> = {
   storyboard: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
@@ -16,7 +16,7 @@ const T: Record<Exclude<Page, 'plateau'> | 'accueil', string> = {
   accueil: 'M4 11l8-7 8 7v9h-6v-6h-4v6H4z',
 };
 
-export function BarreIcones({ haut, bas, page, sceneCombat, combatEnCours, ouvrir, accueil }: { haut: [Exclude<Page, 'plateau'>, string][]; bas: [Exclude<Page, 'plateau'>, string][]; page: Page; sceneCombat?: string; combatEnCours: boolean; ouvrir: (p: Page) => void; accueil: () => void }) {
+export function BarreIcones({ haut, bas, page, musique, combatEnCours, ouvrir, accueil }: { haut: [Exclude<Page, 'plateau'>, string][]; bas: [Exclude<Page, 'plateau'>, string][]; page: Page; /** Étape dont on propose la musique, et si le combat passe devant. */ musique: { scene: string; combat: boolean }; combatEnCours: boolean; ouvrir: (p: Page) => void; accueil: () => void }) {
   const [bulle, setBulle] = useState<{ texte: string; y: number } | null>(null);
   // La bulle est en position fixe : la barre défile sur un écran bas et la couperait.
   const montrer = (e: SyntheticEvent) => {
@@ -39,7 +39,7 @@ export function BarreIcones({ haut, bas, page, sceneCombat, combatEnCours, ouvri
       {haut.map(([id, l]) => icone(id, id === 'combat' && combatEnCours ? `${l} (en cours)` : l, () => ouvrir(id)))}
       <span className="espace" />
       {bas.map(([id, l]) => icone(id, l, () => ouvrir(id)))}
-      {sceneCombat && <MusiqueCombat sceneId={sceneCombat} />}
+      <CommandesMusique key={`${musique.scene} ${musique.combat}`} sceneId={musique.scene} enCombat={musique.combat} />
       {icone('accueil', 'Accueil', accueil)}
       {bulle && <span className="barre-bulle" role="tooltip" style={{ top: bulle.y }}>{bulle.texte}</span>}
     </nav>

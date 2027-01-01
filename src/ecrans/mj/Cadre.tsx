@@ -105,6 +105,8 @@ export function Cadre() {
   };
   const combatEnCours = !!partie.combat && !partie.combat.termine;
   const enCombat = page === 'combat' && combatEnCours;
+  // La musique proposée : celle du combat sur son écran, de l'étape affichée dans le storyboard, et de l'étape en cours ailleurs.
+  const sceneMusique = (enCombat && partie.combat?.scene) || (page !== 'storyboard' && etape) || partie.sceneCourante;
   return (
     <div className={`app ${enCombat ? 'en-combat' : ''}`}>
       {!enCombat && <header className="entete">
@@ -129,7 +131,7 @@ export function Cadre() {
       </header>}
       <div className={`corps ${page === 'storyboard' && coteCache ? 'sans-cote' : ''}`}>
         {/* Pendant un combat, l'en-tête et son bouton sont masqués : le menu reste toujours là. */}
-        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page === 'plateau' ? 'storyboard' : page} ouvrir={ouvrir} accueil={fermerPartie} />}
+        {(enCombat || !menuFerme) && <BarreIcones musique={{ scene: sceneMusique, combat: enCombat }} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page === 'plateau' ? 'storyboard' : page} ouvrir={ouvrir} accueil={fermerPartie} />}
         {page === 'storyboard' && <>{!menuFerme && <ColonneEtapes />}<Storyboard /></>}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}

@@ -108,7 +108,9 @@ it('mène une séance du pack à la restauration', async () => {
   // Une liste passe d'un morceau à l'autre, puis recommence
   await page.getByRole('button', { name: 'Écouter : Départ' }).click();
   for (const titre of ['Voyage', 'Départ', 'Voyage']) await enLecture.getByText(titre, { exact: true }).waitFor();
-  await enLecture.getByRole('button', { name: /^Pause/ }).click();
+  // La seule commande de lecture est dans le menu de gauche, sur tous les écrans
+  const commandes = page.getByRole('group', { name: 'Musique', exact: true });
+  await commandes.getByRole('button', { name: /^Pause/ }).click();
   await expect.poll(() => enLecture.innerText()).toMatch(/en pause/i);
   // Modifier puis enregistrer referme le formulaire ; une sélection se supprime d'un coup
   const aventures = page.getByRole('region', { name: 'Musiques : Aventure' });
@@ -145,12 +147,11 @@ it('mène une séance du pack à la restauration', async () => {
   const [joueurs] = await Promise.all([contexte.waitForEvent('page'), page.getByRole('button', { name: 'Ouvrir l’écran joueurs' }).click()]);
   await page.getByRole('button', { name: 'Suivante' }).click();
   await page.getByRole('button', { name: 'Afficher l’illustration' }).waitFor();
-  const musiqueEtape = page.getByRole('group', { name: 'Musique', exact: true });
-  await musiqueEtape.getByRole('button', { name: 'Lecture' }).click();
-  await musiqueEtape.getByTitle('Pause : Cave humide').waitFor();
-  await musiqueEtape.getByLabel('Choisir la musique').selectOption('aventure');
-  await musiqueEtape.getByTitle(/^Pause : (Départ|Voyage)$/).waitFor();
-  await musiqueEtape.getByRole('button', { name: 'Pause' }).click();
+  await commandes.getByRole('button', { name: 'Lecture : Cave humide' }).click();
+  await commandes.getByRole('button', { name: 'Pause : Cave humide' }).waitFor();
+  await commandes.getByLabel('Choisir la musique').selectOption('aventure');
+  await commandes.getByRole('button', { name: /^Pause : (Départ|Voyage)$/ }).waitFor();
+  await commandes.getByRole('button', { name: /^Pause/ }).click();
   expect(await joueurs.getByText('L’escalier').count()).toBe(0);
   await montrer(page);
   await joueurs.getByText('L’escalier').first().waitFor();
@@ -355,8 +356,9 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => autre.locator('.groupe .avatar-image').count()).toBe(1);
   await menu(autre, 'Musiques et illustrations');
   await expect.poll(() => autre.getByLabel(/^Musique par défaut.*L’escalier/).locator('option:checked').innerText()).toBe('Cave humide');
-  await autre.getByRole('button', { name: 'Écouter : Cave humide' }).first().waitFor();
   await expect.poll(() => autre.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).locator('img').count()).toBe(1);
+  await autre.getByRole('tab', { name: 'Musiques' }).click();
+  await autre.getByRole('button', { name: 'Écouter : Cave humide' }).first().waitFor();
   await menu(autre, 'PNJ');
   await autre.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
   await expect.poll(() => autre.locator('.revele').innerText()).toMatch(/2 sur 2[\s\S]*sa bague[\s\S]*Elle brille la nuit\.[\s\S]*Révélé[\s\S]*Il a perdu une bague\./i);

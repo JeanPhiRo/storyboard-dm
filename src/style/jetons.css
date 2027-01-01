@@ -115,10 +115,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .onglets { display: flex; gap: 8px; flex-wrap: wrap; }
 .vide { padding: 24px; text-align: center; color: var(--encre-douce); }
 
-/* Mini-lecteur de musique (en-tête) */
-.lecteur { display: flex; align-items: center; gap: 6px; padding: 8px 4px 0; }
-.lecteur select { width: 168px; min-height: 38px; padding: 0 8px; border: 1px solid var(--bordure-ctrl); border-radius: var(--r-12); background: var(--creux); color: var(--encre); font: inherit; font-size: 13px; font-weight: 600; text-overflow: ellipsis; }
-.lecteur input[type='range'] { width: 70px; accent-color: var(--or); }
 
 /* Pointeur du MJ sur l'écran des joueurs : anneau clair cerclé de noir, lisible sur fond clair comme sombre */
 .pointeur-mj { position: fixed; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; pointer-events: none; z-index: 10;
@@ -331,25 +327,26 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .combat-prepa .champ.a-saisir { border-color: var(--or); }
 .combat-pv-depart { display: flex; align-items: center; gap: 8px; }
 /* Choix du combat à préparer */
-.combat-choix { flex-direction: row; align-items: center; justify-content: space-between; }
-.combat-choix > div { min-width: 0; }
-.combat-choix .btn { white-space: nowrap; }
-.combat-choix.courante { border-color: var(--or); }
-.combat-choix.courante .lab { color: var(--or); }
+.choix-musique { flex-direction: row; align-items: center; justify-content: space-between; }
+.choix-musique > div { min-width: 0; }
+.choix-musique .btn { white-space: nowrap; }
+.choix-musique.courante { border-color: var(--or); }
+.choix-musique.courante .lab { color: var(--or); }
 /* Menu en icônes et, pendant le combat, colonne de gauche étroite pour laisser la place à la carte. */
 .barre-icones { flex: 0 0 56px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; background: var(--surface); border-right: 1px solid var(--bordure); position: sticky; top: 0; height: 100vh; overflow-y: auto; }
 .barre-icone { width: 42px; height: 42px; display: grid; place-items: center; border: 0; border-radius: var(--r-12); background: none; color: var(--encre-douce); }
 .barre-icone:hover { background: var(--creux); color: var(--encre); }
 /* Volume vertical, le plus fort en haut : la barre est trop étroite pour un curseur couché. */
 .volume-debout { flex: none; writing-mode: vertical-lr; direction: rtl; width: 20px; height: 84px; margin: 2px 0 6px; accent-color: var(--or); cursor: pointer; }
-.barre-icone.combat-musique { color: var(--encre); }
-.barre-icone.combat-musique:disabled { opacity: 0.35; }
-.combat-choix { position: relative; flex: none; width: 54px; padding: 3px 0 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 8px; font-size: 10px; line-height: 14px; font-weight: 600; letter-spacing: -0.2px; color: var(--encre-douce); }
-.combat-choix:hover, .combat-choix:focus-within { background: var(--creux); color: var(--encre); }
-.combat-choix:focus-within { outline: 2px solid var(--or); }
-.combat-choix select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
-.combat-choix option { color: var(--encre); background: var(--creux); }
-.barre-icone.combat-musique.joue, .barre-icone[aria-current='page'] { background: var(--creux); color: var(--or); }
+.barre-musique { flex: none; display: flex; flex-direction: column; align-items: center; margin: 4px 0; padding-top: 6px; border-top: 1px solid var(--bordure); }
+.barre-icone.bouton-musique { color: var(--encre); }
+.barre-icone.bouton-musique:disabled { opacity: 0.35; }
+.choix-musique { position: relative; flex: none; width: 54px; padding: 3px 0 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 8px; font-size: 10px; line-height: 14px; font-weight: 600; letter-spacing: -0.2px; color: var(--encre-douce); }
+.choix-musique:hover, .choix-musique:focus-within { background: var(--creux); color: var(--encre); }
+.choix-musique:focus-within { outline: 2px solid var(--or); }
+.choix-musique select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.choix-musique option { color: var(--encre); background: var(--creux); }
+.barre-icone.bouton-musique.joue, .barre-icone[aria-current='page'] { background: var(--creux); color: var(--or); }
 .en-combat .principal.combat { top: 0; height: 100vh; padding: 8px 12px 10px; max-width: none; }
 .combat-colonne { flex: 0 0 452px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
 .combat-colonne .combat-liste { flex: 0 1 auto; min-height: 112px; width: 100%; --cols: 28px minmax(0, 2.1fr) 62px 24px minmax(62px, 1fr) 62px 24px; overflow-y: auto; }
@@ -400,6 +397,8 @@ button.entete-etape:hover { background: var(--creux); }
 .app:not(.en-combat) .barre-icones { top: 55px; height: calc(100vh - 55px); }
 .barre-icones { z-index: 6; } /* sinon la colonne des étapes recouvre l’infobulle */
 .barre-icone { position: relative; flex-shrink: 0; }
+/* Écran bas : tout le menu, musique comprise, tient sans défiler. */
+@media (max-height: 760px) { .barre-icones { gap: 1px; padding: 4px 0; } .barre-icone { height: 38px; } .barre-musique { margin: 2px 0; padding-top: 3px; } .volume-debout { height: 60px; margin-bottom: 2px; } }
 .barre-temoin { position: absolute; top: 6px; right: 5px; width: 9px; height: 9px; border-radius: 50%; background: var(--danger); border: 1px solid var(--surface); }
 .barre-bulle { position: fixed; left: 64px; transform: translateY(-50%); z-index: 30; max-width: 300px; padding: 6px 12px; background: var(--creux); border: 1px solid var(--bordure-ctrl); border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); font-size: 14px; line-height: 20px; color: var(--encre); pointer-events: none; }
 
@@ -410,13 +409,11 @@ button.entete-etape:hover { background: var(--creux); }
 .colonne-legende:first-child { border-top: 0; border-bottom: 1px solid var(--bordure); }
 .colonne-legende > span { display: flex; align-items: center; gap: 8px; }
 
-/* En-tête d'une étape : la musique et les statuts passent sous le titre quand la place manque */
+/* En-tête d'une étape : les statuts et le bouton passent sous le titre quand la place manque */
 .haut-etape { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .haut-etape-titre { flex: 1 1 380px; min-width: 0; display: flex; align-items: center; gap: 12px; }
 .haut-etape-titre > div:last-child { min-width: 0; }
-.haut-etape-commandes { flex: none; margin-left: auto; display: grid; grid-template-columns: auto auto; align-items: center; gap: 8px 12px; }
-.haut-etape-commandes .lecteur { padding: 0; }
-.haut-etape-commandes > .btn { grid-column: 2; }
+.haut-etape-commandes { flex: none; margin-left: auto; display: flex; align-items: center; gap: 12px; }
 .haut-etape-commandes > .btn.montree { opacity: 1; color: var(--soin); border-color: var(--soin); }
 .cote .btn.compact { padding: 0 6px; }
 @media (max-width: 1440px) {
@@ -683,9 +680,8 @@ button.entete-etape:hover { background: var(--creux); }
 .etape-image:hover { border-color: var(--or); }
 .etape-image img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .etape-changee { position: absolute; right: 5px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: var(--or); border: 2px solid var(--fond); }
-.etape-son { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.etape-son .champ, .etape-groupe .champ { min-height: 34px; height: 34px; padding: 0 8px; font-size: 13px; text-overflow: ellipsis; }
-.etape-son .champ { flex: 1; min-width: 0; border-color: var(--bordure); }
+.etape-rang .champ, .etape-groupe .champ { min-height: 34px; height: 34px; padding: 0 8px; font-size: 13px; text-overflow: ellipsis; }
+.etape-rang .champ { min-width: 0; border-color: var(--bordure); }
 .etape-groupe { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 6px 0 2px; padding: 8px 16px 4px 19px; border-top: 1px solid var(--bordure); }
 .etape-groupe .champ { width: 270px; background: none; color: var(--or); }
 .etape-groupe .champ option { color: var(--encre); background: var(--creux); }

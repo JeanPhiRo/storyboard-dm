@@ -1,12 +1,12 @@
 // Musiques et images : ce que chaque étape montre et fait entendre, et la bibliothèque des morceaux du MJ.
 import { useEffect, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { lancer, useMusiques, useLecteur } from '../../../etat/musiques';
+import { useMusiques, useLecteur } from '../../../etat/musiques';
 import { useImage } from '../../../etat/images';
 import { audio } from '../../../services/audio';
 import { sceneEnCours } from '../../../services/partie';
 import { blocsDuChapitre, nomEtape } from '../../../services/etapes';
-import { DOSSIER_PERSO, DOSSIER_PORTRAITS, NOMS_TYPES, choisir, estListe, etapesAvec, illustrationPack, musiqueEtape } from '../../../services/ambiances';
+import { DOSSIER_PERSO, DOSSIER_PORTRAITS, choisir, estListe, etapesAvec, illustrationPack, musiqueEtape } from '../../../services/ambiances';
 import { Fenetre } from '../../../composants/Fenetre';
 import type { Aventure } from '../../../modele/pack';
 import type { Musique, TypeMusique } from '../../../modele/partie';
@@ -30,16 +30,6 @@ function BoutonEcoute({ m }: { m?: Musique }) {
       onClick={() => { if (joue) void audio.pause(); else if (m) void audio.jouer(m); }}>
       <Icone joue={joue} />
     </button>
-  );
-}
-
-/** Écoute la musique par défaut d'une étape : sa liste, ou son morceau spécifique. */
-function EcouteChoix({ choix, nom, vide }: { choix: string; nom: string; vide: boolean }) {
-  const lecteur = useLecteur();
-  const joue = lecteur.enLecture && (estListe(choix) ? lecteur.type === choix : lecteur.id === choix);
-  return (
-    <button className={`ecoute ${joue ? 'joue' : ''}`} disabled={vide} aria-label={vide ? `Aucun morceau : ${nom}` : `${joue ? 'Pause' : 'Écouter'} : ${nom}`}
-      onClick={() => { if (joue) void audio.pause(); else lancer(choix); }}><Icone joue={joue} /></button>
   );
 }
 
@@ -160,7 +150,6 @@ function EnLecture() {
   const m = useMusiques((s) => s.musiques.find((x) => x.id === lecteur.id));
   return (
     <section className="carte en-lecture" aria-label="Lecture en cours">
-      <BoutonEcoute m={m} />
       <div>
         <span className="lab">{m && !lecteur.enLecture ? 'En pause' : 'En cours de lecture'}</span>
         {m ? <><strong>{m.titre}</strong><span className="petit doux">{details(m)}</span></> : <span className="petit doux">Aucune musique</span>}
@@ -186,14 +175,11 @@ export function EcranMusique() {
   const musique = (id: string) => {
     const v = musiqueEtape(choix, id, musiques);
     return (
-      <div className="etape-son">
-        <EcouteChoix choix={v} nom={estListe(v) ? NOMS_TYPES[v] : musiques.find((m) => m.id === v)?.titre ?? ''} vide={estListe(v) && !musiques.some((m) => m.type === v)} />
-        <select className="champ" value={v} aria-label={`Musique par défaut : ${nomEtape(aventure, id)}`} onChange={(e) => associer([id], e.target.value)}>
-          <option value="aventure">Aventure</option>
-          <option value="inquietante">Inquiétante</option>
-          {specifiques.length > 0 && <optgroup label="Spécifique">{specifiques.map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}</optgroup>}
-        </select>
-      </div>
+      <select className="champ" value={v} aria-label={`Musique par défaut : ${nomEtape(aventure, id)}`} onChange={(e) => associer([id], e.target.value)}>
+        <option value="aventure">Aventure</option>
+        <option value="inquietante">Inquiétante</option>
+        {specifiques.length > 0 && <optgroup label="Spécifique">{specifiques.map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}</optgroup>}
+      </select>
     );
   };
   const etape = (id: string) => {
