@@ -308,6 +308,15 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByLabel('Situation de Le meunier').selectOption('captif');
   expect(await page.locator('.pnj-rang', { hasText: 'Le meunier' }).innerText()).toContain('Rencontré · Captif');
   await page.getByText('Fléau, +1, 1d6 contondants').waitFor();
+  // À révéler : la liste rangée par le MJ part avec la copie
+  const revele = page.locator('.revele');
+  await revele.getByRole('button', { name: 'Organiser' }).click();
+  await revele.getByLabel('Nom du groupe 1').fill('Sa bague');
+  await revele.getByRole('button', { name: '+ Ajouter une info' }).click();
+  await revele.getByLabel('Info 2 du groupe Sa bague').fill('Elle brille la nuit.');
+  await revele.getByRole('button', { name: 'Monter l’info 2' }).click();
+  await revele.getByRole('button', { name: 'Enregistrer' }).click();
+  await revele.getByRole('checkbox').first().check();
   // PNJ du lieu : un seul bouton les montre à côté de l'illustration et sur la carte, sans leur nom ; un compagnon suit le groupe
   await page.getByLabel('Situation de Le meunier').selectOption('avec-le-groupe');
   await menu(page, 'Storyboard');
@@ -346,6 +355,9 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => autre.getByLabel(/^Musique par défaut.*L’escalier/).locator('option:checked').innerText()).toBe('Cave humide');
   await autre.getByRole('button', { name: 'Écouter : Cave humide' }).first().waitFor();
   await expect.poll(() => autre.getByRole('button', { name: /^Changer l’illustration.*L’escalier/ }).locator('img').count()).toBe(1);
+  await menu(autre, 'PNJ');
+  await autre.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
+  await expect.poll(() => autre.locator('.revele').innerText()).toMatch(/2 sur 2[\s\S]*sa bague[\s\S]*Elle brille la nuit\.[\s\S]*Révélé[\s\S]*Il a perdu une bague\./i);
   await menu(autre, 'Journal');
   await autre.getByText(/Nid détruit/).first().waitFor();
   await menu(autre, 'Storyboard');

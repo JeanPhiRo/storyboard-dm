@@ -8,6 +8,8 @@ import type { Partie } from '../../../modele/partie';
 import { PORTRAITS_MAX, basculerPortrait, portraitsVus } from '../../../services/habitants';
 import { imagePnj } from '../../../services/diffusion';
 import { basculerInfoPnj, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
+import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
+import { ARevelers } from './ARevelers';
 import { CadreFaction, ListeFactions, PageFaction } from './Factions';
 import { Portrait, mod, signe } from '../bestiaire/EcranBestiaire';
 
@@ -72,7 +74,7 @@ function FicheChiffree({ fiche }: { fiche: FichePnj }) {
 }
 
 export function EcranPnj() {
-  const { aventure, partie, maj, pnjSel, aller } = useMagasin();
+  const { aventure, partie, maj, pnjSel, aller, textes, ecrireTexte } = useMagasin();
   const [filtre, setFiltre] = useState('');
   const [tri, setTri] = useState<'nom' | 'statut'>('nom');
   const [faction, setFaction] = useState<string>();
@@ -94,7 +96,6 @@ export function EcranPnj() {
   const laFaction = aventure.factions?.find((f) => f.id === faction);
   const quetes = aventure.quetes.filter((q) => q.donneePar === pnj.nom);
   const dialogues = aventure.scenes.flatMap((s) => s.dialogues.filter((d) => d.pnj === pnj.id).map((d) => ({ ...d, scene: s })));
-  const revelees = pnj.infos.filter((i) => ep.infos[i.id]).length;
   const heure = (t: number) => `Révélé · séance ${partie.journal.find((j) => Math.abs(j.heure - t) < 1000)?.seance ?? partie.seances.length}, ${new Date(t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
 
   return (
@@ -164,7 +165,7 @@ export function EcranPnj() {
         </header>
         {pnj.fiche && <FicheChiffree fiche={pnj.fiche} />}
 
-        <div className={`pnj-corps ${pnj.infos.length ? '' : 'sans-infos'}`}>
+        <div className="pnj-corps">
           <div className="pnj-colonne">
             {dialogues.length > 0 && (
               <section className="carte lire">
@@ -189,17 +190,8 @@ export function EcranPnj() {
             <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />
           </div>
           <div className="pnj-colonne">
-            {pnj.infos.length > 0 && (
-              <section className="carte">
-                <div className="ligne"><h2 className="t">À révéler</h2><span className="espace" /><span className="petit doux">{revelees} sur {pnj.infos.length}</span></div>
-                {pnj.infos.map((inf) => (
-                  <label key={inf.id} className={`coche ${ep.infos[inf.id] ? 'pnj-revele' : ''}`}>
-                    <input type="checkbox" checked={!!ep.infos[inf.id]} onChange={() => maj((_, p) => basculerInfoPnj(p, pnj.id, inf.id))} />
-                    <span className="petit">{inf.texte}{ep.infos[inf.id] && <span className="pnj-heure">{heure(ep.infos[inf.id])}</span>}</span>
-                  </label>
-                ))}
-              </section>
-            )}
+            <ARevelers key={pnj.id} pnj={pnj} liste={groupesInfos(pnj, textes[cleInfos(pnj.id)])} enregistrer={(g) => ecrireTexte(cleInfos(pnj.id), garderInfos(pnj, g))}
+              revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure} />
             <section className="carte">
               <h2 className="t titre-mj">Notes MJ</h2>
               <textarea className="champ" value={ep.notes} aria-label={`Notes sur ${pnj.nom}`} placeholder="Promesses faites, ce qu’il pense du groupe…"

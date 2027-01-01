@@ -584,7 +584,7 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-rang-texte { min-width: 0; display: flex; flex-direction: column; }
 .pnj-rang-texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pnj-rang-texte strong { font-size: 14px; line-height: 20px; }
-.principal.pnj-fiche { padding: 14px 24px 10px; gap: 12px; }
+.principal.pnj-fiche { padding: 14px 24px 10px; gap: 12px; overflow: visible; } /* « Enregistrer » suit le défilement de la page */
 .pnj-tete { display: flex; gap: 20px; }
 .pnj-portrait.sans-image { flex: 0 0 96px; height: 96px; border-radius: var(--r-14); display: grid; place-items: center; background: var(--creux); border: 3px solid var(--cadre); font-family: var(--titre); font-size: 34px; color: var(--encre-douce); }
 .pnj-presentation { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
@@ -613,17 +613,27 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-chiffres .fort .pnj-armure { padding: 0 4px; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--encre-douce); }
 .pnj-etoile { color: var(--arcane); }
 .pnj-corps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
-.pnj-corps.sans-infos { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .pnj-colonne { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .pnj-colonne .carte { padding: 12px 16px; gap: 8px; }
 .pnj-colonne .carte.lire p { font-size: 17px; line-height: 24px; }
 .pnj-colonne textarea.champ { min-height: 76px; field-sizing: content; }
+.revele-tete { position: sticky; top: 55px; z-index: 1; margin: -12px -16px 0; padding: 12px 16px 8px; border-radius: var(--r-14) var(--r-14) 0 0; background: var(--surface); }
+.revele-groupe { display: flex; flex-direction: column; gap: 6px; }
+.revele-groupe + .revele-groupe { padding-top: 8px; border-top: 1px solid var(--bordure); }
+.revele-rang { flex: 0 0 14px; font-weight: 700; color: var(--or); text-align: center; font-size: 14px; line-height: 22px; }
+.revele-ligne { display: flex; gap: 8px; align-items: flex-start; }
+.revele-ligne .champ { flex: 1; min-width: 0; min-height: 36px; padding: 6px 10px; }
+.revele-ligne input.champ { font-weight: 700; }
+.pnj-colonne .revele-ligne textarea.champ { min-height: 36px; font-size: 14px; line-height: 20px; resize: none; }
+.revele-ligne .revele-rang { padding-top: 7px; }
+.revele-outils { display: flex; gap: 4px; flex-shrink: 0; }
+.revele-ajout { align-self: flex-start; margin-left: 22px; }
 .pnj-revele { background: transparent; color: var(--encre-douce); }
 .pnj-heure { display: block; color: var(--soin); }
 .pnj-quete { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .pnj-quete .puce { flex-shrink: 0; min-height: 26px; padding: 0 10px; }
 .pnj-colonne .fiche-liste { gap: 3px; }
-@media (max-width: 1100px) { .pnj-corps, .pnj-corps.sans-infos { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1100px) { .pnj-corps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Bestiaire : même liste et mêmes colonnes que les PNJ */
 .principal.bete-fiche { padding: 14px 24px 16px; gap: 12px; }

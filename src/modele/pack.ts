@@ -128,7 +128,8 @@ export const Pnj = z.looseObject({
   cadrage: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   statutInitial: StatutPnj.default('inconnu'),
   situationInitiale: SituationPnj.optional(),
-  infos: z.array(z.looseObject({ id: z.string(), texte: z.string() })).default([]),
+  /** À révéler, dans l'ordre. « groupe » : le titre sous lequel l'info est rangée. */
+  infos: z.array(z.looseObject({ id: z.string(), texte: z.string(), groupe: z.string().optional() })).default([]),
   profil: z.string().optional(),
   /** Présent : le PNJ est un pion dans les combats de ses étapes. Ses PV de référence sont dans la fiche. */
   pv: z.number().optional(),

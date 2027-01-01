@@ -1,6 +1,7 @@
 // Texte à lire aux joueurs : un seul par étape. Les encadrés du pack y sont réunis, séparés par un trait en pointillé.
 // Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
 import type { Aventure, Scene } from '../modele/pack';
+import { cleInfos, groupesDuPack, groupesInfos } from './revelations';
 
 type Textes = Record<string, string>;
 const TRAIT = '\n----\n';
@@ -34,7 +35,7 @@ export function poserTextes(poste: Textes, sauvegarde: Textes): Textes {
 export interface TexteModifie { cle: string; etape: string; rubrique: string; texte: string; /** Absent : le pack n'a plus cet endroit. */ original?: string }
 
 /** Textes du MJ qui diffèrent du pack, dans l'ordre de l'aventure. Un texte déjà repris dans le pack n'y est plus. */
-export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'>, textes: Textes): TexteModifie[] {
+export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & Partial<Pick<Aventure, 'pnj'>>, textes: Textes): TexteModifie[] {
   const liste: TexteModifie[] = [];
   const vues = new Set<string>();
   const noter = (cle: string, etape: string, rubrique: string, original: string, texte: string | undefined = textes[cle]) => {
@@ -53,6 +54,11 @@ export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'>, te
     noter(`${s.id}/lire`, etape, 'À lire aux joueurs', lire.original, lire.modifie);
     s.encadres.forEach((_, i) => vues.add(`${s.id}/lire/${i}`)); // déjà réunis dans le texte ci-dessus
     noter(`${s.id}/notes`, etape, 'Notes MJ', s.notes);
+  }
+  for (const p of av.pnj ?? []) {
+    const cle = cleInfos(p.id), original = JSON.stringify(groupesDuPack(p));
+    vues.add(cle);
+    if (textes[cle] !== undefined && JSON.stringify(groupesInfos(p, textes[cle])) !== original) liste.push({ cle, etape: p.nom, rubrique: 'À révéler', texte: textes[cle], original });
   }
   for (const [cle, texte] of Object.entries(textes)) if (!vues.has(cle)) liste.push({ cle, etape: 'Absente du pack', rubrique: '', texte });
   return liste;
