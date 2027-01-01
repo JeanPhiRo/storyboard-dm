@@ -49,7 +49,7 @@ describe('musiques et illustrations par étape', () => {
 });
 
 describe('quatre types de musique', () => {
-  const m = (id: string, type: TypeMusique): Musique => ({ id, titre: id, type, credit: '', fichier: new Blob() });
+  const m = (id: string, type: TypeMusique): Musique => ({ id, titre: id, type, fichier: new Blob() });
   const biblio = [m('a1', 'aventure'), m('a2', 'aventure'), m('i1', 'inquietante'), m('c1', 'combat'), m('feu', 'specifique')];
 
   it('donne la musique par défaut d’une étape, aventure sans choix ou si le morceau n’existe plus', () => {

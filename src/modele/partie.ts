@@ -258,7 +258,6 @@ export interface Musique {
   /** Nom donné par le MJ ; celui du fichier au départ. */
   titre: string;
   type: TypeMusique;
-  credit: string;
   description?: string;
   /** Nom du fichier ajouté. Absent si le morceau vient d'une sauvegarde qui ne le gardait pas. */
   nomFichier?: string;

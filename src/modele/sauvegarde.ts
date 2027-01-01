@@ -93,6 +93,6 @@ export const ContenuSauvegarde = z.looseObject({
  * Le type `ambiance` vient des versions précédentes : il est converti au chargement de la bibliothèque (`convertirMusiques`). */
 export const Joints = z.object({
   images: z.array(z.object({ chemin: texte, type: texte })),
-  musiques: z.array(z.object({ id: texte, titre: texte, type: z.enum(['aventure', 'inquietante', 'combat', 'specifique', 'ambiance']), credit: texte, format: texte, description: texte.optional(), nomFichier: texte.optional(), duree: nombre.optional() })),
+  musiques: z.array(z.object({ id: texte, titre: texte, type: z.enum(['aventure', 'inquietante', 'combat', 'specifique', 'ambiance']), format: texte, description: texte.optional(), nomFichier: texte.optional(), duree: nombre.optional() })),
 });
 export type Joints = { images: { chemin: string; type: string }[]; musiques: (Omit<Musique, 'fichier' | 'type'> & { type: TypeMusique | 'ambiance'; format: string })[] };

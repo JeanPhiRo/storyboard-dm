@@ -692,6 +692,7 @@ button.entete-etape:hover { background: var(--creux); }
 .morceau-crayon.retirer:hover { color: var(--danger); }
 .morceau-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 10px; padding: 12px; background: var(--creux); border-radius: var(--r-12); }
 .morceau-infos { display: flex; flex-direction: column; margin: -4px 0 0 42px; overflow-wrap: anywhere; }
+.morceau-detail label:last-child { grid-column: 1 / -1; }
 .morceau-detail .champ { min-height: 36px; padding: 6px 10px; background: var(--fond); }
 .fenetre:has(.galerie) { width: 860px; }
 .galerie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }

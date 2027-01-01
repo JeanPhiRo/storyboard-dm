@@ -27,7 +27,7 @@ export const useMusiques = create<EtatBiblio>((set, get) => ({
   async ajouter(fichiers, type) {
     for (const f of Array.from(fichiers)) {
       if (!f.type.startsWith('audio/') && !/\.(mp3|ogg|m4a|wav|flac|opus)$/i.test(f.name)) continue;
-      await depotMusiques.ecrire({ id: crypto.randomUUID(), titre: f.name.replace(/\.[^.]+$/, ''), nomFichier: f.name, type, credit: '', fichier: f });
+      await depotMusiques.ecrire({ id: crypto.randomUUID(), titre: f.name.replace(/\.[^.]+$/, ''), nomFichier: f.name, type, fichier: f });
     }
     await get().charger();
   },

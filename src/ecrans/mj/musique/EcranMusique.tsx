@@ -140,10 +140,9 @@ function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
       {ouvert && (
         <div className="morceau-detail">
           <Saisie libelle="Nom" valeur={m.titre} enregistrer={(v) => { if (v.trim()) void modifier({ ...m, titre: v.trim() }); }} />
-          <Saisie libelle="Description" valeur={m.description ?? ''} vide="Ambiance, moment où la jouer…" enregistrer={(v) => void modifier({ ...m, description: v.trim() || undefined })} />
-          <Saisie libelle="Auteur et licence" valeur={m.credit} vide="À citer si la licence le demande" enregistrer={(v) => void modifier({ ...m, credit: v })} />
           <label><span className="lab">Type</span>
             <select className="champ" value={m.type} onChange={(e) => void modifier({ ...m, type: e.target.value as TypeMusique })}>{TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select></label>
+          <Saisie libelle="Description" valeur={m.description ?? ''} vide="Ambiance, moment où la jouer…" enregistrer={(v) => void modifier({ ...m, description: v.trim() || undefined })} />
         </div>
       )}
       {retrait && <Fenetre titre="Retirer ce morceau ?" action="Retirer" danger fermer={() => setRetrait(false)} valider={() => void supprimer(m.id)}>

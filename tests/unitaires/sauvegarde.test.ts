@@ -12,7 +12,7 @@ import { creerPartie } from '../../src/services/partie';
 const av = Aventure.parse(brut);
 const JOUR = 86_400_000;
 const image = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
-const musique = { id: 'm1', titre: 'Grotte', type: 'specifique' as const, credit: '', fichier: new Blob([new Uint8Array([4, 5])], { type: 'audio/mpeg' }) };
+const musique = { id: 'm1', titre: 'Grotte', type: 'specifique' as const, fichier: new Blob([new Uint8Array([4, 5])], { type: 'audio/mpeg' }) };
 const octets = async (b: Blob) => [...new Uint8Array(await b.arrayBuffer())];
 
 describe('sauvegarde complète', () => {
