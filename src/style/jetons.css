@@ -839,6 +839,14 @@ details.suivi-groupe > summary { cursor: pointer; }
 .sans-marge { margin: 0; }
 .pnj-faction-tete > div { flex: 1; min-width: 0; }
 
+/* Un paragraphe qui suit une liste ne s'y colle pas. */
+.faction-section ul + p { margin-top: 10px; }
+.faction-section li + li { margin-top: 4px; }
+.faction-secret { border-color: var(--arcane); }
+.faction-secret h2 { color: var(--arcane); }
+.faction-rangs { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.faction-rangs p { margin: 0; }
+
 /* Boutique */
 .boutique { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 14px; align-items: start; }
 .boutique .boutique-articles { padding: 6px 0; gap: 0; }

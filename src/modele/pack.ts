@@ -152,6 +152,10 @@ export const Faction = z.looseObject({
   ecusson: z.string().optional(),
   /** Ce que le MJ peut dire aux joueurs, à voix haute. */
   dire: z.string().default(''),
+  /** Description détaillée, en Markdown. « secret » : à ne pas révéler aux joueurs. « aCote » : dans la colonne de droite. */
+  sections: z.array(z.looseObject({ titre: z.string(), texte: z.string(), secret: z.boolean().optional(), aCote: z.boolean().optional() })).optional(),
+  /** Rangs de l'organisation, du premier au dernier. « niveau » : niveau minimum du personnage. */
+  rangs: z.array(z.looseObject({ nom: z.string(), texte: z.string().default(''), niveau: z.number().optional() })).optional(),
 });
 
 export const Attaque = z.looseObject({

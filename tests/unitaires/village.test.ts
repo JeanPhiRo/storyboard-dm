@@ -122,7 +122,7 @@ describe('village', () => {
     const p = corrigerBourse(arrivee(), forge, 98765);
     const vue = vueJoueurs(av, { ...p, ecran: { ...p.ecran, boutique: forge.id } });
     expect(vue.boutique?.articles[1]).toEqual({ id: 'epee', nom: 'Épée courte', description: '', poids: '1 kg', prix: '10 po', stock: 2 });
-    for (const secret of ['98765', '987', 'Fermée la nuit', 'Guilde', 'guilde']) expect(JSON.stringify(vue)).not.toContain(secret);
+    for (const secret of ['98765', '987', 'Fermée la nuit', 'Guilde', 'guilde', 'cache un trésor']) expect(JSON.stringify(vue)).not.toContain(secret);
     expect(vueJoueurs(av, { ...p, ecran: ecranPour(av, p, 'illustration') }).boutique).toBeUndefined();
   });
 });

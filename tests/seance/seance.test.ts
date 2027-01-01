@@ -325,6 +325,8 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Statut', exact: true }).click();
   await page.getByRole('button', { name: 'Factions', exact: true }).click();
   await page.getByText('Des artisans qui s’entraident.').waitFor();
+  await page.getByText('Elle cache un trésor.').waitFor();
+  await page.getByText('niveau 5 minimum').waitFor();
   await page.waitForTimeout(600); // enregistrement regroupé de la partie
 
   // La copie complète, restaurée sur un autre poste

@@ -1,6 +1,7 @@
 // Factions : la liste, la page d'une organisation et le cadre de rappel sur la fiche d'un membre. Réservé au MJ.
 import type { ReactNode } from 'react';
 import { useImage } from '../../../etat/images';
+import { Md } from '../../../composants/Md';
 import type { Aventure, Faction, Pnj } from '../../../modele/pack';
 
 export const membresDe = (av: Aventure, f: Faction) => av.pnj.filter((p) => p.faction?.id === f.id);
@@ -39,7 +40,11 @@ export function CadreFaction({ aventure, pnj, ouvrir }: { aventure: Aventure; pn
   );
 }
 
-const Recrutement = ({ pnj }: { pnj: Pnj }) => <dl><dt>Quand recruter</dt><dd>{pnj.faction?.recrute}</dd><dt>Titre offert</dt><dd>{pnj.faction?.titre}</dd></dl>;
+const Recrutement = ({ pnj }: { pnj: Pnj }) => <dl><dt>Quand recruter</dt><dd>{pnj.faction?.recrute}</dd><dt>Rang offert</dt><dd>« {pnj.faction?.titre} », le premier rang de la faction</dd></dl>;
+
+const Sections = ({ liste }: { liste: Faction['sections'] }) => liste?.map((s) => (
+  <section key={s.titre} className={`carte faction-section ${s.secret ? 'faction-secret' : ''}`}><h2 className="t">{s.titre}</h2><Md texte={s.texte} /></section>
+));
 
 export function PageFaction({ aventure, faction, vignette, classe, ouvrirPnj }: { aventure: Aventure; faction: Faction; vignette: (p: Pnj) => ReactNode; classe: (p: Pnj) => string; ouvrirPnj: (id: string) => void }) {
   return (
@@ -53,6 +58,7 @@ export function PageFaction({ aventure, faction, vignette, classe, ouvrirPnj }: 
           <section className="carte lire"><h2 className="t">À dire</h2><p>« {faction.dire} »</p></section>
           <section className="carte"><h2 className="t">Ce qu’elle veut</h2><p className="sans-marge">{faction.but}</p></section>
           <section className="carte"><h2 className="t">Comment elle agit</h2><p className="sans-marge">{faction.methodes}</p></section>
+          <Sections liste={faction.sections?.filter((s) => !s.aCote)} />
         </div>
         <div className="pnj-colonne">
           {membresDe(aventure, faction).map((p) => (
@@ -62,6 +68,8 @@ export function PageFaction({ aventure, faction, vignette, classe, ouvrirPnj }: 
               <Recrutement pnj={p} />
             </section>
           ))}
+          <Sections liste={faction.sections?.filter((s) => s.aCote)} />
+          {!!faction.rangs?.length && <section className="carte"><h2 className="t">Ses rangs</h2><ol className="faction-rangs">{faction.rangs.map((r) => <li key={r.nom}><strong>{r.nom}</strong>{r.niveau && <span className="petit doux"> · niveau {r.niveau} minimum</span>}<p>{r.texte}</p></li>)}</ol></section>}
         </div>
       </div>
     </main>
