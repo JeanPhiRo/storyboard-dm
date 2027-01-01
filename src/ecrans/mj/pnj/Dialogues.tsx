@@ -4,7 +4,7 @@ import { Md } from '../../../composants/Md';
 import type { GroupeInfos } from '../../../services/revelations';
 import { GroupesModifiables, nouvelle } from './GroupesModifiables';
 
-export function Dialogues({ liste, duLivre, modifie, enregistrer, dits, basculer, heure }: { liste: GroupeInfos[]; duLivre: GroupeInfos[]; modifie: boolean; enregistrer(groupes: GroupeInfos[]): void; dits: Record<string, number>; basculer(replique: string): void; heure(t: number): string }) {
+export function Dialogues({ liste, duLivre, modifie, enregistrer, dits, basculer }: { liste: GroupeInfos[]; duLivre: GroupeInfos[]; modifie: boolean; enregistrer(groupes: GroupeInfos[]): void; dits: Record<string, number>; basculer(replique: string): void }) {
   const [ouvert, setOuvert] = useState(false);
   const toutes = liste.flatMap((g) => g.infos);
   // Les répliques du livre ont leurs propres identifiants : elles ne reprennent pas la coche de celle qui avait leur place.
@@ -19,9 +19,9 @@ export function Dialogues({ liste, duLivre, modifie, enregistrer, dits, basculer
       {liste.map((g, n) => <div key={n} className="pnj-replique">
         {g.titre && <div className="petit doux">{g.titre}</div>}
         {g.infos.map((i) => (
-          <label key={i.id} className={`coche ${dits[i.texte] ? 'pnj-revele' : ''}`}>
+          <label key={i.id} className="coche">
             <input type="checkbox" checked={!!dits[i.texte]} onChange={() => basculer(i.texte)} />
-            <div><Md texte={`«\u00a0${i.texte}\u00a0»`} />{dits[i.texte] && <span className="petit pnj-heure">{heure(dits[i.texte])}</span>}</div>
+            <Md texte={`«\u00a0${i.texte}\u00a0»`} />
           </label>
         ))}
       </div>)}

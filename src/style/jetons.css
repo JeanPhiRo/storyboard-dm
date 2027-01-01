@@ -616,6 +616,7 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-replique .petit { margin-top: 6px; }
 .pnj-replique { display: flex; flex-direction: column; gap: 6px; }
 .pnj-replique .coche > div { min-width: 0; }
+.pnj-replique .coche input { accent-color: var(--soin); }
 .pnj-replique em { font-family: var(--texte); font-size: 14px; color: var(--encre-douce); }
 .pnj-colonne textarea.champ { min-height: 76px; field-sizing: content; }
 .revele-tete { position: sticky; top: 55px; z-index: 1; margin: -12px -16px 0; padding: 12px 16px 8px; border-radius: var(--r-14) var(--r-14) 0 0; background: var(--surface); }

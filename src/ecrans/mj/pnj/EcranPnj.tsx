@@ -101,7 +101,7 @@ export function EcranPnj() {
   const pv = pnj.pv ?? profil?.pv;
   const laFaction = aventure.factions?.find((f) => f.id === faction);
   const quetes = aventure.quetes.filter((q) => q.donneePar === pnj.nom);
-  const heure = (t: number) => `séance ${partie.journal.find((j) => Math.abs(j.heure - t) < 1000)?.seance ?? partie.seances.length}, ${new Date(t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
+  const heure = (t: number) => `Révélé · séance ${partie.journal.find((j) => Math.abs(j.heure - t) < 1000)?.seance ?? partie.seances.length}, ${new Date(t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
 
   /** Texte de la fiche que le MJ peut réécrire. */
   const texte = (quoi: 'description' | 'jouer') => ({ modifie: textes[cleFiche(pnj.id, quoi)], enregistrer: (t: string | undefined) => ecrireTexte(cleFiche(pnj.id, quoi), t) });
@@ -115,11 +115,11 @@ export function EcranPnj() {
         ecrireTexte(cleDialogues, garderDialogues(aventure, pnj.id, g));
         if (ep.dits) maj((_, p) => ({ ...p, pnj: { ...p.pnj, [pnj.id]: { ...(p.pnj[pnj.id] ?? ep), dits: suivreDits(ep.dits!, repliques, g) } } }));
       }}
-      dits={ep.dits ?? {}} basculer={(r) => maj((_, p) => basculerReplique(p, pnj.id, r))} heure={(t) => `Dit · ${heure(t)}`} />,
+      dits={ep.dits ?? {}} basculer={(r) => maj((_, p) => basculerReplique(p, pnj.id, r))} />,
     jouer: <section className="carte pnj-jouer"><TexteModifiable original={jouerDuPack(pnj)} {...texte('jouer')} titre={<h2 className="t">Comment le jouer</h2>} bouton="Modifier « Comment le jouer »" vide="" /></section>,
     faction: aventure.factions?.some((f) => f.id === pnj.faction?.id) && <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />,
     reveler: <ARevelers pnj={pnj} liste={groupesInfos(pnj, textes[cleInfos(pnj.id)])} enregistrer={(g) => ecrireTexte(cleInfos(pnj.id), garderInfos(pnj, g))}
-      revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={(t) => `Révélé · ${heure(t)}`} />,
+      revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure} />,
     notes: (
       <section className="carte">
         <h2 className="t titre-mj">Notes MJ</h2>
