@@ -4,6 +4,7 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
+import { cleFiche, dialoguesDe, suivreDitsDuPack } from '../services/fiche';
 import { avecTexte, poserTextes, reprendreTextesRattaches, textesModifies, textesPropres } from '../services/lecture';
 import { creerPartie, reprendreCombatsRattaches, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, revenirEtape, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
@@ -246,8 +247,14 @@ export const useMagasin = create<Etat>((set, get) => ({
       if (ancien) {
         // Un texte identique à celui de l'ancien pack ou du nouveau n'est plus une modification : il suit le pack.
         const cle = `textes:${aventure.id}`;
-        const textes = textesPropres(aventure, textesPropres(ancien, (await depotReglages.lire<Record<string, string>>(cle)) ?? {}));
+        const avant = (await depotReglages.lire<Record<string, string>>(cle)) ?? {};
+        const textes = textesPropres(aventure, textesPropres(ancien, avant));
         await depotReglages.ecrire(cle, textes);
+        const suivre = (p: Partie) => (p.packId !== aventure.id ? p
+          : suivreDitsDuPack(p, (id) => dialoguesDe(ancien, id, avant[cleFiche(id, 'dialogues')]), (id) => dialoguesDe(aventure, id, textes[cleFiche(id, 'dialogues')])));
+        const parties = get().parties.map(suivre);
+        for (const [i, p] of parties.entries()) if (p !== get().parties[i]) await depotParties.ecrire(p);
+        set({ parties, partie: get().partie && suivre(get().partie as Partie) });
         if (get().aventure?.id === aventure.id) set({ textes });
       }
       if (get().aventure?.id === aventure.id) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES_DEPART, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, type Section } from '../../src/services/fiche';
+import { PLACES_DEPART, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
 const pnj = { id: 'p', nom: 'Daran', description: 'Un elfe.', personnalite: ['Calme', 'Grave'], infos: [] };
@@ -69,4 +69,13 @@ it('Une réplique dite reste cochée si elle est corrigée ou déplacée, pas si
   const dits = { A: 1, C: 3 };
   expect(suivreDits(dits, avant, [{ titre: 'x', infos: [b, { ...a, texte: ' A corrigée ' }, { id: 'neuf', texte: 'D' }] }])).toEqual({ 'A corrigée': 1 });
   expect(suivreDits(dits, avant, [{ titre: 'x', infos: [c, b, { id: 'livre-0-0', texte: 'A' }] }])).toEqual({ A: 1, C: 3 });
+});
+
+it('Une réplique corrigée par un nouveau pack reste cochée ; des dialogues remaniés gardent leurs coches par le texte', () => {
+  const partie = { pnj: { p: { dits: { A: 1, C: 3 } }, autre: { infos: {} } } } as unknown as Parameters<typeof suivreDitsDuPack>[0];
+  const avant = () => dialoguesDuPack(av, 'p');
+  const corrige = avant().map((g) => ({ ...g, infos: g.infos.map((i) => ({ ...i, texte: i.texte === 'A' ? 'A corrigée' : i.texte })) }));
+  expect(suivreDitsDuPack(partie, avant, () => corrige).pnj.p.dits).toEqual({ 'A corrigée': 1, C: 3 });
+  expect(suivreDitsDuPack(partie, avant, () => corrige.slice(1))).toBe(partie);
+  expect(suivreDitsDuPack(partie, avant, avant)).toBe(partie);
 });

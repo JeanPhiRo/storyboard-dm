@@ -2,6 +2,7 @@
 // Tout est gardé avec les textes du MJ, sous « pnj/<id>/… » : cela vaut pour toutes les parties de l'aventure.
 import { z } from 'zod';
 import type { Aventure, Pnj } from '../modele/pack';
+import type { Partie } from '../modele/partie';
 import { echanger, type GroupeInfos } from './revelations';
 
 export const cleFiche = (pnjId: string, quoi: 'description' | 'jouer' | 'dialogues' | 'sections') => `pnj/${pnjId}/${quoi}`;
@@ -43,6 +44,20 @@ export function suivreDits(dits: Record<string, number>, avant: GroupeInfos[], a
     const texte = i.texte.trim(), heure = dits[texte] ?? dits[anciens.get(i.id) ?? ''];
     return texte && heure ? [[texte, heure]] : [];
   }));
+}
+
+/** Un nouveau pack corrige des répliques : les coches d'une partie suivent, PNJ par PNJ, si les dialogues gardent la même forme. */
+export function suivreDitsDuPack(p: Partie, avant: (pnjId: string) => GroupeInfos[], apres: (pnjId: string) => GroupeInfos[]): Partie {
+  const forme = (l: GroupeInfos[]) => l.map((g) => g.infos.length).join();
+  let change = false;
+  const pnj = Object.fromEntries(Object.entries(p.pnj).map(([id, e]) => {
+    if (!e.dits || Object.keys(e.dits).length === 0) return [id, e];
+    const a = avant(id), b = apres(id);
+    if (forme(a) !== forme(b) || ecrireDialogues(a) === ecrireDialogues(b)) return [id, e];
+    change = true;
+    return [id, { ...e, dits: suivreDits(e.dits, a, b) }];
+  }));
+  return change ? { ...p, pnj } : p;
 }
 
 // ——— Place des sections, sur deux colonnes ———
