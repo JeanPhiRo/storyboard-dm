@@ -7,7 +7,7 @@ import { vueJoueurs } from '../../src/services/diffusion';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
 import { changerSituationPnj, changerStatutPnj, choisirSituationPnj, creerPartie, ecranPour, passerEnCours, pnjConnu, realiserEvenement, reprendreStatutsPnj } from '../../src/services/partie';
 
-import { basculerPortrait, deplacerHabitant, habitantsDe, montrerPresent, montrerSurCarte, portraitsVus, presentsDe, ramenerHabitant } from '../../src/services/habitants';
+import { basculerPortrait, deplacerHabitant, habitantsDe, montrerPresent, montrerSurCarte, pnjParChapitre, portraitsVus, presentsDe, ramenerHabitant } from '../../src/services/habitants';
 import { ouvrirPreparation, preparerCombat } from '../../src/services/combat';
 import { explorationDe, ouvrirPlateau } from '../../src/services/exploration';
 import { ecranEtape, revelerScene } from '../../src/services/partie';
@@ -184,5 +184,17 @@ describe('compagnon sur une carte à cases', () => {
   it('prisonnier, son pion reste caché aux joueurs', () => {
     const p = changerSituationPnj(depart(), meunier, 'captif');
     expect(preparerCombat(avC, p, 's2').combattants.find((c) => c.pnj === meunier)?.cache).toBe(true);
+  });
+});
+
+describe('tri par chapitre', () => {
+  const [un] = av.scenes, modele = av.pnj[0];
+  const pnj = (id: string, statutInitial: 'inconnu' | 'rencontre' = 'inconnu') => ({ ...modele, id, statutInitial });
+  const avC = { ...av, chapitres: [{ ...av.chapitres[0], id: 'c2', numero: 2, titre: 'B' }, { ...av.chapitres[0], id: 'c1', numero: 1, titre: 'A' }],
+    scenes: [{ ...un, id: 's2', chapitre: 'c2', pnj: ['deux', 'les-deux'] }, { ...un, id: 's1', chapitre: 'c1', pnj: ['les-deux'] }],
+    pnj: [pnj('deux'), pnj('les-deux'), pnj('intro', 'rencontre'), pnj('nulle-part')] };
+  it('classe chacun une seule fois, au chapitre de sa première rencontre', () => {
+    expect(pnjParChapitre(avC, avC.pnj).map(([t, l]) => [t, l.map((p) => p.id)])).toEqual([
+      ['Chapitre 1 · A', ['les-deux', 'intro']], ['Chapitre 2 · B', ['deux']], ['Sans étape', ['nulle-part']]]);
   });
 });

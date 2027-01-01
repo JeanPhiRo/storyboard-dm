@@ -142,3 +142,13 @@ export function basculerPortrait(av: Aventure, p: Partie, id: string): Partie {
   if (present && !r.pnj[id]?.visible) return montrerPresent(r, id, true);
   return { ...r, ecran: { ...r.ecran, pnj: [...(r.ecran.pnj ?? []).filter((x) => x !== id), id].slice(-PORTRAITS_MAX) } };
 }
+
+/** PNJ rangés par chapitre de première rencontre : celui de la première étape où ils sont. Connu dès le départ sans être dans une étape
+ *  (vu dans l'introduction) : premier chapitre. Les autres sans étape : à part, en fin de liste. */
+export function pnjParChapitre(av: Aventure, liste: Pnj[]): [string, Pnj[]][] {
+  const chapitres = [...av.chapitres].sort((a, b) => a.numero - b.numero);
+  const rencontre = (p: Pnj) => chapitres.find((c) => av.scenes.some((s) => s.chapitre === c.id && s.pnj.includes(p.id)))
+    ?? (p.statutInitial !== 'inconnu' ? chapitres[0] : undefined);
+  return [...chapitres.map((c): [string, Pnj[]] => [`Chapitre ${c.numero} · ${c.titre}`, liste.filter((p) => rencontre(p) === c)]),
+    ['Sans étape', liste.filter((p) => !rencontre(p))]];
+}

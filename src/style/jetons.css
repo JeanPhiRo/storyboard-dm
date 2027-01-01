@@ -580,7 +580,7 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-rang.mort .fiche-portrait img, .pnj-portrait.mort img { filter: grayscale(1) contrast(0.95) brightness(0.8); }
 .pnj-rang-texte .pnj-a-l-ecran { color: var(--encre); font-size: 13px; line-height: inherit; }
 .pnj-tri { display: flex; align-items: center; justify-content: space-between; margin-top: -6px; }
-.pnj-tri .segment button { min-height: 32px; padding: 4px 14px; font-size: 14px; }
+.pnj-tri .segment button { min-height: 32px; padding: 4px 10px; font-size: 14px; }
 .pnj-rang-texte { min-width: 0; display: flex; flex-direction: column; }
 .pnj-rang-texte > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pnj-rang-texte strong { font-size: 14px; line-height: 20px; }

@@ -5,7 +5,7 @@ import { useImage } from '../../../etat/images';
 import { Md } from '../../../composants/Md';
 import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj, StatutQuete } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
-import { PORTRAITS_MAX, basculerPortrait, portraitsVus } from '../../../services/habitants';
+import { PORTRAITS_MAX, basculerPortrait, pnjParChapitre, portraitsVus } from '../../../services/habitants';
 import { imagePnj } from '../../../services/diffusion';
 import { basculerInfoPnj, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
@@ -76,7 +76,7 @@ function FicheChiffree({ fiche }: { fiche: FichePnj }) {
 export function EcranPnj() {
   const { aventure, partie, maj, pnjSel, aller, textes, ecrireTexte } = useMagasin();
   const [filtre, setFiltre] = useState('');
-  const [tri, setTri] = useState<'nom' | 'statut'>('nom');
+  const [tri, setTri] = useState<'nom' | 'statut' | 'chapitre'>('nom');
   const [faction, setFaction] = useState<string>();
   if (!aventure || !partie) return null;
   const etape = aventure.scenes.find((s) => s.id === (sceneEnCours(partie) ?? partie.sceneCourante));
@@ -86,7 +86,9 @@ export function EcranPnj() {
 
   const liste = aventure.pnj.filter((p) => `${p.nom} ${p.titre}`.toLowerCase().includes(filtre.toLowerCase())).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const etat = (p: Pnj): Etat => partie.pnj[p.id] ?? { statut: p.statutInitial, infos: {}, notes: '' };
-  const groupes: [string, Pnj[]][] = tri === 'statut' ? RELATIONS.map((s) => [`${LIBELLE_PNJ[s]}s`, liste.filter((p) => etat(p).statut === s)]) : [['Dans cette étape', liste.filter(ici)], [aventure.pnj.some(ici) ? 'Les autres' : 'Tous les PNJ', liste.filter((p) => !ici(p))]];
+  const groupes: [string, Pnj[]][] = tri === 'chapitre' ? pnjParChapitre(aventure, liste)
+    : tri === 'statut' ? RELATIONS.map((s) => [`${LIBELLE_PNJ[s]}s`, liste.filter((p) => etat(p).statut === s)])
+    : [['Dans cette étape', liste.filter(ici)], [aventure.pnj.some(ici) ? 'Les autres' : 'Tous les PNJ', liste.filter((p) => !ici(p))]];
   const scenesDe = (p: Pnj) => aventure.scenes.filter((s) => s.pnj.includes(p.id));
   const ep = etat(pnj);
   const portraits = portraitsVus(aventure, partie);
@@ -107,9 +109,10 @@ export function EcranPnj() {
         </div></div>}
         {laFaction ? <ListeFactions aventure={aventure} choisie={laFaction.id} choisir={setFaction} /> : <>
         <input className="champ" placeholder="Rechercher un PNJ" value={filtre} onChange={(e) => setFiltre(e.target.value)} aria-label="Rechercher un PNJ" />
-        <div className="pnj-tri"><span className="petit doux">Trier par</span><div className="segment" role="group" aria-label="Trier par">
+        <div className="pnj-tri"><span className="petit doux">Tri</span><div className="segment" role="group" aria-label="Trier par">
           <button aria-pressed={tri === 'nom'} onClick={() => setTri('nom')}>Nom</button>
           <button aria-pressed={tri === 'statut'} onClick={() => setTri('statut')}>Statut</button>
+          <button aria-pressed={tri === 'chapitre'} onClick={() => setTri('chapitre')}>Chapitre</button>
         </div></div>
         {groupes.map(([titre, gens]) => gens.length > 0 && (
           <div key={titre} className="pnj-groupe">
