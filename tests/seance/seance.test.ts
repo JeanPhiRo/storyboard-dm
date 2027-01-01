@@ -110,6 +110,20 @@ it('mène une séance du pack à la restauration', async () => {
   for (const titre of ['Voyage', 'Départ', 'Voyage']) await enLecture.getByText(titre, { exact: true }).waitFor();
   await enLecture.getByRole('button', { name: /^Pause/ }).click();
   await expect.poll(() => enLecture.innerText()).toMatch(/en pause/i);
+  // Modifier puis enregistrer referme le formulaire ; une sélection se supprime d'un coup
+  const aventures = page.getByRole('region', { name: 'Musiques : Aventure' });
+  await aventures.locator('input[type=file]').setInputFiles([musique('Essai 1'), musique('Essai 2')]);
+  await page.getByRole('button', { name: 'Modifier : Essai 1' }).click();
+  const formulaire = page.getByRole('form', { name: 'Modifier : Essai 1' });
+  await formulaire.getByLabel('Nom').fill('Essai renommé');
+  await formulaire.getByLabel('Type').selectOption('combat');
+  await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
+  await page.getByRole('region', { name: 'Musiques : Combat' }).getByText('Essai renommé', { exact: true }).waitFor();
+  expect(await page.locator('.morceau-detail').count()).toBe(0);
+  for (const titre of ['Essai renommé', 'Essai 2']) await page.getByLabel(`Sélectionner : ${titre}`).check();
+  await page.getByRole('group', { name: 'Titres sélectionnés' }).getByRole('button', { name: 'Supprimer' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
+  await expect.poll(() => page.locator('.morceau').count()).toBe(3);
   // Le premier lieu a sa musique à lui
   await page.getByRole('tab', { name: 'Étapes' }).click();
   await page.getByLabel(/^Musique par défaut.*L’escalier/).selectOption('Cave humide');

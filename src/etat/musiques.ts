@@ -12,7 +12,7 @@ interface EtatBiblio {
   charger(): Promise<void>;
   ajouter(fichiers: FileList, type: TypeMusique): Promise<void>;
   modifier(m: Musique): Promise<void>;
-  supprimer(id: string): Promise<void>;
+  supprimer(ids: string[]): Promise<void>;
 }
 
 export const useMusiques = create<EtatBiblio>((set, get) => ({
@@ -32,9 +32,10 @@ export const useMusiques = create<EtatBiblio>((set, get) => ({
     await get().charger();
   },
   async modifier(m) { audio.actualiser(m); await depotMusiques.ecrire(m); await get().charger(); },
-  async supprimer(id) {
-    if (audio.etat().id === id) await audio.arreter();
-    await depotMusiques.supprimer(id);
+  async supprimer(ids) {
+    const enCours = audio.etat().id;
+    if (enCours && ids.includes(enCours)) void audio.arreter();
+    await Promise.all(ids.map((id) => depotMusiques.supprimer(id)));
     await get().charger();
   },
 }));

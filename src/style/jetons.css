@@ -658,7 +658,7 @@ button.entete-etape:hover { background: var(--creux); }
 @media (max-width: 1100px) { .bete-corps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Musiques et illustrations : deux onglets, un rang par étape ou les morceaux rangés par type. */
-.principal.ambiances { padding: 14px 20px 16px 24px; gap: 12px; }
+.principal.ambiances { padding: 14px 20px 16px 24px; gap: 12px; overflow: visible; } /* la barre de sélection suit le défilement de la page */
 .ambiances-tete { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .ambiances-tete .onglets { margin-top: 10px; }
 .biblio { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
@@ -684,6 +684,7 @@ button.entete-etape:hover { background: var(--creux); }
 .ecoute:disabled { opacity: 0.35; cursor: default; }
 .en-lecture { flex: 0 1 420px; flex-direction: row; align-items: center; gap: 12px; padding: 10px 16px; }
 .en-lecture > div { flex: 1; min-width: 0; }
+.en-lecture .lab { display: block; }
 .en-lecture strong { display: block; overflow-wrap: anywhere; }
 .morceau-tete { display: flex; align-items: center; gap: 10px; }
 .morceau-titre { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -691,8 +692,11 @@ button.entete-etape:hover { background: var(--creux); }
 .morceau-crayon.retirer { margin-left: -6px; }
 .morceau-crayon.retirer:hover { color: var(--danger); }
 .morceau-detail { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 14px; margin-top: 10px; padding: 12px; background: var(--creux); border-radius: var(--r-12); }
-.morceau-infos { display: flex; flex-direction: column; margin: -4px 0 0 42px; overflow-wrap: anywhere; }
-.morceau-detail label:last-child { grid-column: 1 / -1; }
+.morceau-infos { display: flex; flex-direction: column; margin: -4px 0 0 69px; overflow-wrap: anywhere; }
+.morceau-detail .large { grid-column: 1 / -1; }
+.morceau-tete input[type='checkbox'] { flex: none; width: 17px; height: 17px; margin: 0; accent-color: var(--or); cursor: pointer; }
+.selection { position: sticky; top: 63px; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; background: var(--creux); border: 1px solid var(--or); border-radius: var(--r-12); }
+.retrait-liste { max-height: 30vh; overflow-y: auto; margin: 0; padding-left: 20px; }
 .morceau-detail .champ { min-height: 36px; padding: 6px 10px; background: var(--fond); }
 .fenetre:has(.galerie) { width: 860px; }
 .galerie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
