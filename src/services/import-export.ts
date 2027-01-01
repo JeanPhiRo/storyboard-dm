@@ -1,10 +1,11 @@
 // Import d'un pack d'aventure (.zip) et sauvegarde d'une partie (.sbdm).
 import JSZip from 'jszip';
 import { Aventure } from '../modele/pack';
-import type { Ambiances, Joueur, Musique, Partie } from '../modele/partie';
+import type { Ambiances, Joueur, Musique, Partie, TypeMusique } from '../modele/partie';
 import { FORMAT_PARTIE } from '../modele/partie';
 import { ContenuSauvegarde, Joints } from '../modele/sauvegarde';
 import { DOSSIER_PERSO } from './ambiances';
+import type { TexteModifie } from './lecture';
 
 export interface PackLu {
   aventure: Aventure;
@@ -45,6 +46,13 @@ export interface Sauvegarde {
   ambiances?: Ambiances;
 }
 
+/** Fichier léger, lisible, pour reprendre dans le pack les textes réécrits par le MJ. Ce n'est pas une sauvegarde : il ne se restaure pas. */
+export function exporterTextes(av: Aventure, partie: string, textes: TexteModifie[], maintenant = Date.now()): Blob {
+  const contenu = { type: TYPE_TEXTES, pack: av.id, version: av.version, partie, exporteLe: maintenant, textes };
+  return new Blob([JSON.stringify(contenu, null, 1)], { type: 'application/json' });
+}
+const TYPE_TEXTES = 'storyboard-dm-textes';
+
 /** Fichiers ajoutés par le MJ : ses images pour cette aventure (par chemin) et toute sa bibliothèque musicale. */
 export interface FichiersMJ {
   images: [string, Blob][];
@@ -82,6 +90,7 @@ export async function lireSauvegarde(fichier: Blob): Promise<SauvegardeLue> {
   try {
     brut = JSON.parse(zip ? await zip.file('sauvegarde.json')!.async('string') : new TextDecoder().decode(octets));
   } catch { throw refus; }
+  if ((brut?.type as string) === TYPE_TEXTES) throw new Error('Ce fichier ne contient que tes textes modifiés. Pour restaurer une partie, choisis un fichier .sbdm.');
   if (brut?.type !== 'storyboard-dm-sauvegarde') throw refus;
   // Avant la structure : une version plus récente a le droit d'en avoir une autre.
   if (Number(brut.format) > FORMAT_PARTIE) throw new Error('Cette sauvegarde vient d’une version plus récente de l’application.');
@@ -115,7 +124,7 @@ async function lireJoints(zip: JSZip): Promise<Pick<SauvegardeLue, 'fichiers' | 
   }
   for (const { format, ...m } of joints.musiques) {
     const fichier = await lire(`musiques/${m.id}`, format);
-    if (fichier) fichiers.musiques.push({ ...m, fichier });
+    if (fichier) fichiers.musiques.push({ ...m, type: m.type as TypeMusique, fichier });
   }
   return { fichiers, manquants };
 }

@@ -1,6 +1,6 @@
 // Document d'une partie : il ne recopie jamais le contenu du pack,
 // il ne garde que des identifiants et des statuts.
-import type { StatutPnj, StatutQuete } from './pack';
+import type { CategorieObjet, SituationPnj, StatutPnj, StatutQuete } from './pack';
 
 export const FORMAT_PARTIE = 1;
 
@@ -23,6 +23,10 @@ export interface Personnage {
   /** Absente des anciennes fiches, où `classe` contenait « Guerrier nain ». */
   race?: string;
   classe: string;
+  /** Absentes : celles de la race et de la classe. */
+  langues?: string[];
+  /** Image carrée ajoutée par le MJ (chemin dans DOSSIER_PORTRAITS). */
+  portrait?: string;
   pvMax: number;
   ca: number;
   perception: number;
@@ -53,6 +57,12 @@ export interface Entree {
 export interface JetsMort { reussites: number; echecs: number }
 
 export interface Combattant {
+  /** Ennemi à 0 PV que l'on a choisi d'assommer : inconscient, stable. */
+  assomme?: boolean;
+  /** Debout, mais plus hostile : calmé ou rendu. */
+  calme?: boolean;
+  /** Revenu dans la partie (enfui, ou calmé redevenu hostile) alors que ses PX sont déjà donnés : une menace, mais sans nouveaux PX. */
+  repris?: boolean;
   id: string;
   /** Ce que montrent la liste et la carte : le nom d'un personnage ou d'un PNJ déjà rencontré, sinon un code (G1). */
   nom: string;
@@ -104,13 +114,22 @@ export interface Combat {
 }
 
 /** Ce qu'il reste d'un combat terminé. `tues` et `monstres` manquent pour les combats d'avant cette version. */
-export interface BilanCombat { tues?: number; monstres?: number; px: number; parPj: number;
+/** Ce que deviennent les ennemis encore debout. Absent : il n'en reste aucun. */
+export type Issue = 'fuite' | 'enfuis' | 'calmes';
+
+export interface BilanCombat {
+  /** Le groupe a fui : ennemis laissés debout. */
+  debout?: number;
+  /** Enfuis pendant ce combat (identifiants). */
+  enfuis?: string[];
+  calmes?: number;
+  tues?: number; assommes?: number; monstres?: number; px: number; parPj: number;
   /** Les pions tels que laissés, pour faire arriver des renforts plus tard. */
   plateau?: Combat;
 }
 
 /** Ce qu'un ennemi garde hors d'un combat : ce qui a changé depuis le pack, là où il est maintenant. */
-export interface EtatEnnemi extends Partial<Pick<Combattant, 'x' | 'y' | 'pv' | 'pvMax' | 'ca' | 'caCorrigee' | 'arme' | 'etats' | 'compte'>> {
+export interface EtatEnnemi extends Partial<Pick<Combattant, 'x' | 'y' | 'pv' | 'pvMax' | 'ca' | 'caCorrigee' | 'arme' | 'etats' | 'compte' | 'assomme' | 'calme' | 'repris'>> {
   /** Code que les joueurs lui connaissent (G1). */
   code?: string;
   /** Scène de son dernier combat, qui n'est pas toujours celle où le pack le place. */
@@ -126,6 +145,38 @@ export interface ElementInventaire {
   nom: string;
   valeurPo?: number;
   note: string;
+  /** Potions : nombre en tout, et combien par personnage. */
+  quantite?: number;
+  repartition?: Record<string, number>;
+  /** Trousses : utilisations déjà prises, par personnage. « » : sur celles que personne ne porte. */
+  utilisees?: Record<string, number>;
+  /** Personnage qui porte l'objet. */
+  porteur?: string;
+  /** Fiche du pack à relire, quand ce n'est pas celle de l'identifiant. */
+  objet?: string;
+  /** Fiche écrite par le MJ. Absents : ceux du pack. */
+  categorie?: CategorieObjet;
+  description?: string;
+  effet?: string;
+  couleur?: string;
+  classes?: string[];
+  image?: string;
+  /** Acheté dans une boutique du pack : de quoi annuler. `prixPc` : total payé pour `quantite`. */
+  achat?: { boutique: string; article: string; quantite: number; prixPc: number };
+}
+
+export interface MonstreGagne { nom: string; nombre: number; /** PX d'un seul, pour tout le groupe. */ px: number }
+
+/** PX gagnés en une fois. `montant` : par personnage. `ref` : événement du pack ou scène du combat. */
+export interface Gain { id: string; type: 'evenement' | 'combat' | 'mj'; heure: number; montant: number; ref?: string; motif?: string; monstres?: MonstreGagne[] }
+
+/** Ce que la partie a changé dans une boutique du pack. */
+export interface EtatBoutique {
+  /** Argent du marchand, en pièces de cuivre. */
+  boursePc?: number;
+  articles?: Record<string, { stock?: number; prixPc?: number }>;
+  /** Objets rachetés au groupe, de quoi annuler. `objet` : ligne d'inventaire retirée, absente pour un objet qui n'y était pas. */
+  rachats?: { id: string; nom: string; prixPc: number; objet?: ElementInventaire }[];
 }
 
 export interface Partie {
@@ -145,11 +196,15 @@ export interface Partie {
   /** Où les combats terminés ont laissé les objets de la carte, par scène. */
   decors?: Record<string, Record<string, PoseDecor>>;
   // connu : les joueurs savent qui il est, son nom remplace son code en combat.
+  //   false : devenu hostile au combat sans qu'ils l'aient reconnu.
   // initial : statut de départ du pack déjà appliqué (voir reprendreStatutsPnj).
-  pnj: Record<string, { statut: StatutPnj; infos: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj }>;
+  // situation absente : ni le MJ ni le pack ne l'ont fixée, le PNJ est libre.
+  pnj: Record<string, { statut: StatutPnj; situation?: SituationPnj; /** Carte d'un village : montré aux joueurs. Absent : seulement s'il a rejoint le groupe. */ visible?: boolean; /** Place donnée par le MJ sur la carte d'un village. */ place?: { carte: string; x: number; y: number }; infos: Record<string, number>; /** Répliques déjà dites, par leur texte : heure. */ dits?: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj;
+    /** Mort au combat : ce qu'il était avant, à lui rendre s'il est soigné ou seulement assommé. Absent si le MJ a choisi « Mort » lui-même. */
+    avantMort?: { situation?: SituationPnj; visible?: boolean; place?: { carte: string; x: number; y: number } } }>;
   /** Ennemis déplacés, blessés, tués ou retirés, par identifiant de pion. Absent des parties d'avant (voir reprendreEnnemis). */
   ennemis?: Record<string, EtatEnnemi>;
-  /** Dernier numéro donné par carte et par lettre : les codes suivent l'ordre où les joueurs découvrent les ennemis. */
+  /** Dernier numéro donné par zone (scène du combat) et par lettre : les codes suivent l'ordre où les joueurs découvrent les ennemis. */
   numeros?: Record<string, Record<string, number>>;
   quetes: Record<string, StatutQuete>;
   evenements: Record<string, number>;
@@ -164,6 +219,13 @@ export interface Partie {
   pxGroupeDonnes?: Record<string, number>;
   bourse: { po: number; pa: number; pc: number };
   inventaire: ElementInventaire[];
+  /** Trésors du pack déjà récupérés, même vendus ou bus depuis. */
+  recuperes?: string[];
+  /** Récompenses versées, par événement : de quoi les reprendre, objet livré compris, s'il est décoché. */
+  paiements?: Record<string, { po: number; objet?: ElementInventaire }>;
+  /** D'où viennent les PX. Absent des anciennes parties (voir reprendreGains). */
+  gains?: Gain[];
+  boutiques?: Record<string, EtatBoutique>;
   notes: Record<string, string>;
   // Ancien emplacement des textes réécrits (première version) : repris dans les textes de l'aventure à l'ouverture.
   textes?: Record<string, string>;
@@ -175,22 +237,35 @@ export interface Partie {
   /** Combats terminés, par scène : ils ne se rejouent pas, mais des renforts peuvent arriver. */
   bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
-  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string };
+  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string; /** Liste d'une boutique, à la place de l'illustration. Tout autre choix d'écran l'efface. */ boutique?: string; /** PNJ montrés à droite de l'illustration, trois au plus. Tout autre choix d'écran les retire. */ pnj?: string[]; /** Autre image du lieu (`autresImages`), à la place de la principale. Tout autre choix d'écran l'efface. */ autre?: string; /** Zone agrandie sur la carte des joueurs. Absente : tout ce qui est dévoilé. */ centre?: string };
   sceneCourante: string;
   /** Les zones se dévoilent par bouton. Absent des anciennes parties, où toute étape commencée était dévoilée. */
   zonesParBouton?: boolean;
+  /** Les PNJ tués en combat ont la situation « Mort ». Absent des anciennes parties (voir reprendreMorts). */
+  mortsSuivies?: boolean;
+  /** Les PNJ combattus ont le statut « Hostile ». Absent des anciennes parties (voir reprendreHostiles). */
+  hostilesSuivis?: boolean;
 }
 
-export type TypeMusique = 'ambiance' | 'combat';
+/** Types dont les morceaux s'enchaînent, en boucle sur toute la liste. */
+export type TypeListe = 'aventure' | 'inquietante' | 'combat';
+/** Un morceau spécifique, propre à un lieu, se joue seul et se répète. */
+export type TypeMusique = TypeListe | 'specifique';
 
-/** Choix du MJ pour une étape : morceaux de sa bibliothèque et chemin d'une image du pack ou ajoutée. */
-export interface ChoixEtape { ambiance?: string; combat?: string; illustration?: string }
+/** Choix du MJ pour une étape. `ambiance` : sa musique par défaut, soit un type (`aventure`, `inquietante`), soit l'identifiant
+ * d'un morceau (voir `musiqueEtape`). `illustration` : chemin d'une image du pack ou ajoutée. */
+export interface ChoixEtape { ambiance?: string; illustration?: string }
 export type Ambiances = Record<string, ChoixEtape>;
 
 export interface Musique {
   id: string;
+  /** Nom donné par le MJ ; celui du fichier au départ. */
   titre: string;
   type: TypeMusique;
-  credit: string;
+  description?: string;
+  /** Nom du fichier ajouté. Absent si le morceau vient d'une sauvegarde qui ne le gardait pas. */
+  nomFichier?: string;
+  /** En secondes, lue dans le fichier. */
+  duree?: number;
   fichier: Blob;
 }

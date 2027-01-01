@@ -10,7 +10,11 @@ export function Fenetre({ titre, action, danger, bloquee, valider, fermer, child
   useEffect(() => { if (!ref.current?.open) ref.current?.showModal(); }, []);
   // Hors de l'écran appelant : la fenêtre peut s'ouvrir depuis un formulaire sans le valider.
   return createPortal(
-    <dialog ref={ref} className="fenetre" aria-label={titre} onCancel={(e) => { e.preventDefault(); fermer(); }}>
+    <dialog ref={ref} className="fenetre" aria-label={titre} onCancel={(e) => {
+      // Un choix de fichier abandonné envoie aussi « cancel », depuis son champ : il ne ferme pas la fenêtre.
+      if (e.target !== e.currentTarget) return;
+      e.preventDefault(); fermer();
+    }}>
       <form onSubmit={(e) => { e.preventDefault(); e.stopPropagation(); if (!bloquee) valider(); }}>
         <h2 className="t">{titre}</h2>
         {children}

@@ -2,11 +2,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { versEcran, type Pointeur } from '../../services/pointeur';
 import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
+import { SceneIllustree } from '../../composants/SceneIllustree';
 import { oublierImages, urlImage, useImages } from '../../etat/images';
-import { CarteZones, cadreJoueurs } from '../../composants/CarteZones';
+import { CarteZones, visagesJoueurs, imagesVisages, pionsJoueurs, cadreJoueurs } from '../../composants/CarteZones';
 import { etendueDes } from '../../services/cases';
 import { PanneauEnnemis } from '../../composants/PanneauEnnemis';
 import { useTaille } from '../../composants/useTaille';
+import { ListeBoutique } from '../../composants/ListeBoutique';
 import { ImageReperes } from '../../composants/ImageReperes';
 
 export function EcranJoueurs() {
@@ -19,7 +21,11 @@ export function EcranJoueurs() {
   const racine = useRef<HTMLDivElement>(null);
   // Change après chaque import de pack : l'image affichée est alors relue.
   const [lecture, setLecture] = useState(0);
-  useEffect(() => canalJoueurs(setVue, setPointeur, (id) => { oublierImages(id); setLecture((n) => n + 1); }), []);
+  const canal = useRef<ReturnType<typeof canalJoueurs> | null>(null);
+  useEffect(() => {
+    canal.current = canalJoueurs(setVue, setPointeur, (id) => { oublierImages(id); setLecture((n) => n + 1); });
+    return () => canal.current?.fermer();
+  }, []);
   // Nouvelle version de l'app installée : cette fenêtre se recharge seule, puis redemande la vue au MJ.
   useEffect(() => {
     const sw = navigator.serviceWorker;
@@ -46,12 +52,17 @@ export function EcranJoueurs() {
   // Repères collés aux salles révélées, sinon ils flottent loin d'elles dans le noir.
   const etendue = vue?.carte?.zones.length ? etendueDes([...vue.carte.zones.flatMap((z) => z.points), ...vue.pions.map((p): [number, number] => [p.x, p.y])], vue.carte) : undefined;
   const decors = vue?.decors ?? [];
-  const imagesDecors = useImages(packId, decors.map((d) => d.image), lecture);
+  const imagesDecors = useImages(packId, [...decors, ...(vue?.carte?.secrets ?? [])].map((d) => d.image), lecture);
 
+  const imagesHabitants = useImages(packId, imagesVisages(vue ?? null), lecture);
   const ennemis = vue?.ennemis ?? [];
   const imagesEnnemis = useImages(packId, ennemis.flatMap((e) => e.image ?? []), lecture);
   // Place du panneau des ennemis, à droite du plateau (même largeur que dans la feuille de style).
   const droite = ennemis.length ? 32 + Math.min(460, Math.max(320, innerWidth * 0.24)) + 40 : 32;
+
+  const forme = (innerWidth - 32 - droite) / (innerHeight - hautCarte - basCarte);
+  // À chaque vue reçue, car la fenêtre du MJ a pu être rechargée.
+  useEffect(() => { if (vue?.mode === 'carte') canal.current?.forme(forme); }, [vue, forme]);
 
   const pleinEcran = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.(); };
 
@@ -60,28 +71,22 @@ export function EcranJoueurs() {
       {!vue && <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center', color: '#A8A49A' }}>En attente de l’écran du MJ… (double-clic pour le plein écran)</div>}
       {vue?.mode === 'illustration' && (
         <>
-          {url ? (
-            // L'illustration entière est toujours visible (contain), quel que soit le format de l'écran ;
-            // le fond reprend la même image floutée pour éviter les bandes noires.
-            <>
-              <img src={url} alt="" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(28px) brightness(0.45)', transform: 'scale(1.1)' }} />
-              <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />
-            </>
-          ) : <div style={{ position: 'absolute', inset: 0, background: '#1E2029' }} />}
-          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '120px 56px 48px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))' }}>
+          <SceneIllustree packId={packId} url={url} pnj={vue.pnj} lecture={lecture} />
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, ...(vue.pnj?.length && url ? { padding: '0 2vw 4vh' } : { padding: '120px 56px 48px', background: 'linear-gradient(transparent, rgba(0,0,0,0.85))' }) }}>
             <div className="lab" style={{ color: '#D4B26A', fontSize: 14 }}>{vue.surtitre}</div>
             <div className="t" style={{ fontSize: 56, lineHeight: '64px' }}>{vue.titre}</div>
             <div style={{ width: 80, height: 2, background: '#D4B26A', marginTop: 12 }} />
           </div>
         </>
       )}
+      {vue?.boutique && <ListeBoutique boutique={vue.boutique} titre={vue.titre} />}
       {vue?.mode === 'region' && (url
         ? <ImageReperes url={url} reperes={vue.reperes ?? []} alt="Carte de la région" />
         : <div style={{ display: 'flex', height: '100%', alignItems: 'center', justifyContent: 'center' }} className="t">{vue.titre}</div>)}
       {vue?.mode === 'carte' && vue.carte && (
         <>
           <div ref={carte} style={{ position: 'absolute', inset: `${hautCarte}px ${droite}px ${basCarte}px 32px` }}>
-            <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, (innerWidth - 32 - droite) / (innerHeight - hautCarte - basCarte))} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} reperes={vue.pions.length > 0 ? { taille: tailleCarte, grand: true, etendue } : undefined} label="Carte explorée" />
+            <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, forme)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} secrets={vue.carte.secrets?.map((s) => ({ ...s, url: imagesDecors[s.image] }))} pions={pionsJoueurs(vue, imagesHabitants)} visages={visagesJoueurs(vue, imagesHabitants)} reperes={vue.pions.length > 0 && !vue.carte.village ? { taille: tailleCarte, grand: true, etendue } : undefined} label="Carte explorée" />
           </div>
           <div style={{ position: 'absolute', left: 32, top: 24 }}>
             <div className="lab" style={{ color: '#D4B26A' }}>{vue.surtitre}</div>

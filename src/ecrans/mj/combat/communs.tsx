@@ -1,12 +1,13 @@
 // Petits éléments partagés par la liste, les fiches et la préparation du combat.
+import { deplacerHabitant, estCompagnon, etiquetteDuPion, habitantsDe, nomDuPion, nomSousPion, nomVu, visageDe, visageDuPion, type Habitant } from '../../../services/habitants';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { carteDejaAffichee, ecranPour, estRevelee, memeCarte, revelerScene, zoneDevoilee, zonesVoisines } from '../../../services/partie';
+import { carteDejaAffichee, centrerZone, ecranPour, estRevelee, memeCarte, quartierDevoile, revelerScene, secretsConnus, zoneDevoilee, zonesVoisines } from '../../../services/partie';
 import { useTaille } from '../../../composants/useTaille';
 import { Fenetre } from '../../../composants/Fenetre';
 import { CarteZones, cadrer } from '../../../composants/CarteZones';
 import { useImage, useImages } from '../../../etat/images';
-import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, enAttente, lettreDe, libelle, majCombattant, profilDe } from '../../../services/combat';
+import { adversaires, ajouterCreature, ajouterPersonnage, dansZone, decorsDe, deplacerDecor, devoilerCarte, etatsDuPion, lettreDe, libelle, majCombattant, profilDe, rendreHostile, surLaCarte } from '../../../services/combat';
 import { ciblesNettes, geneur, rayon as rayonMetres, tirDe } from '../../../services/tir';
 import { faireVenir, poserEnnemi, retirerDeLaCarte } from '../../../services/ennemis';
 import { deplacerPion, entrerEtape, ouvrirPlateau } from '../../../services/exploration';
@@ -24,9 +25,13 @@ export function majCombat(f: (c: Combat) => Combat) {
 }
 
 /** « 3 monstres tués · 150 PX remportés » */
-export function resumeBilan({ tues, px }: BilanCombat): string {
-  return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, `${px} PX remportés`].filter(Boolean).join(' · ');
+export function resumeBilan({ tues, assommes, enfuis, calmes, px }: BilanCombat): string {
+  return [tues === undefined ? '' : tues === 0 ? 'aucun monstre tué' : `${tues} monstre${tues > 1 ? 's' : ''} tué${tues > 1 ? 's' : ''}`, assommes ? `${assommes} assommé${assommes > 1 ? 's' : ''}` : '', enfuis?.length ? `${enfuis.length} enfui${enfuis.length > 1 ? 's' : ''}` : '', calmes ? `${calmes} calmé${calmes > 1 ? 's' : ''}` : '', `${px} PX remportés`].filter(Boolean).join(' · ');
 }
+
+export const RENFORTS = 'De nouveaux ennemis arrivent : le combat reprend là où il s’est arrêté, les morts restent morts';
+export const REPRENDRE = 'Les ennemis sont là où ils étaient, avec leurs PV ; les morts restent morts';
+export const HOSTILE = 'Il redevient une menace. Ses PX, s’ils sont déjà donnés, ne le seront pas une deuxième fois';
 
 export const chiffres = (s: string) => s.replace(/\D/g, '').slice(0, 3);
 
@@ -39,6 +44,14 @@ export function Oeil({ cache }: { cache: boolean }) {
   return (
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
       <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" />{cache && <path d="M3 3l18 18" />}
+    </svg>
+  );
+}
+
+export function Viseur() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5" /><circle cx="12" cy="12" r="3" />
     </svg>
   );
 }
@@ -66,7 +79,7 @@ export function FenetreAjout({ fermer }: { fermer: () => void }) {
       if (pj) maj((av, p) => ajouterPersonnage(av, p, pj, 0));
       else if (m) maj((av, p) => {
         const pas = av.cartes.find((k) => k.id === av.scenes.find((s) => s.id === p.combat?.scene)?.carte)?.taillecase;
-        return p.combat ? { ...p, combat: ajouterCreature(p.combat, m, `c-${m.id}-${Date.now()}`, undefined, pas, lettreDe(av, m), enAttente(av, p, p.combat.scene).map((e) => e.pion.court)) } : p;
+        return p.combat ? { ...p, combat: ajouterCreature(p.combat, m, `c-${m.id}-${Date.now()}`, undefined, pas, lettreDe(av, m), surLaCarte(av, p, p.combat.scene).map((e) => e.pion.court)) } : p;
       });
       fermer();
     }}>
@@ -95,28 +108,39 @@ export function ChoixCible({ c, combat }: { c: Combattant; combat: Combat }) {
   );
 }
 
-/** Mène à l'écran du plateau : dévoiler ou recacher des zones, sans rien changer au combat ni à l'écran des joueurs. */
-/** `etape` : depuis le storyboard, où des ennemis présents mènent droit à la préparation du combat. */
-export function OuvrirPlateau({ scene, or, etape }: { scene: string; or?: boolean; etape?: boolean }) {
+/** Ramène à l'étape du combat. Rien n'est perdu : le combat ou sa préparation reste comme il est. */
+export function RetourStoryboard({ scene, titre }: { scene: string; titre: string }) {
+  const { maj, aller } = useMagasin();
+  return <button type="button" className="btn" title={titre} onClick={() => { maj((_, p) => ({ ...p, sceneCourante: scene })); aller('storyboard'); }}>Retour au storyboard</button>;
+}
+
+/** Mène à l'écran du plateau : dévoiler ou recacher des zones, sans rien changer au combat ni à l'écran des joueurs.
+ * `etape` : depuis le storyboard, un combat en cours s'ouvre directement, et des ennemis présents mènent droit à la préparation. */
+export function OuvrirPlateau({ scene, or, etape, libelle = 'Ouvrir le plateau', titre = 'Voir toute la carte, dévoiler ou recacher ses zones. Rien ne s’affiche chez les joueurs.' }: { scene: string; or?: boolean; etape?: boolean; libelle?: string; titre?: string }) {
   const { aventure, maj, aller } = useMagasin();
   if (!aventure || !memeCarte(aventure, scene, scene)) return null;
-  return <button type="button" className={`btn ${or ? 'or' : ''}`} title="Voir toute la carte, dévoiler ou recacher ses zones. Rien ne s’affiche chez les joueurs."
+  return <button type="button" className={`btn ${or ? 'or' : ''}`} title={titre}
     onClick={() => {
       maj((av, p) => (etape ? entrerEtape : ouvrirPlateau)(av, p, scene));
       const c = useMagasin.getState().partie?.combat;
-      aller(etape && c?.preparation && c.scene === scene ? 'combat' : 'plateau');
-    }}>Ouvrir le plateau</button>;
+      aller(etape && c && (c.preparation ? c.scene === scene : !c.termine) ? 'combat' : 'plateau');
+    }}>{libelle}</button>;
 }
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
  * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. Barre d'espace : pointeur chez les joueurs. */
-export function Plateau({ combat, actif, selection, choisir, exploration }: {
+export function Plateau({ combat, actif, selection, choisir, exploration, ouvrirZone, habitants: donnes, habitantChoisi, choisirHabitant }: {
+  /** PNJ à leur place : ceux du village, sinon les compagnons du groupe. */
+  habitants?: Habitant[]; habitantChoisi?: string; choisirHabitant?: (id: string) => void;
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
   /** Écran du plateau : toute la carte, zones numérotées, et où ranger un pion déplacé. */
   exploration?: (id: string, x: number, y: number) => void;
+  /** Village : un clic sur un quartier ouvre son étape. */
+  ouvrirZone?: (id: string) => void;
 }) {
-  const { aventure, partie, maj } = useMagasin();
+  const { aventure, partie, maj, formeJoueurs } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
+  const habitants = donnes ?? (aventure && partie ? habitantsDe(aventure, partie, combat.scene) : []);
   const zones = aventure ? zonesVoisines(aventure, combat.scene) : [];
   const affichee = !!aventure && !!partie && carteDejaAffichee(aventure, partie, combat.scene) && (zones.length > 0 || estRevelee(partie, combat.scene));
   const carte = aventure?.cartes.find((c) => c.id === scene?.carte);
@@ -125,21 +149,26 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
   const [large, haut] = useTaille(racine, !!carte);
   const [choisi, setChoisi] = useState<string>();
   // Les autres ennemis de la carte : à placer avant le combat, à faire venir pendant.
-  const attente = aventure && partie ? enAttente(aventure, partie, combat.scene) : [];
+  const attente = aventure && partie ? surLaCarte(aventure, partie, combat.scene).filter((e) => !estCompagnon(partie, e.pion)) : [];
   const [autre, setAutre] = useState<string>();
   const ailleurs = attente.find((e) => e.pion.id === autre);
   const enJeu = !combat.termine;
   // Zone que quitte l'ennemi en cours de glissement.
   const venuDe = useRef<string | null>(null);
   const decors = aventure && partie ? decorsDe(aventure, partie, scene?.id) : [];
-  const urls = useImages(aventure?.id, decors.map((d) => d.image));
+  const secrets = carte && partie ? secretsConnus(partie, carte) : [];
+  const urls = useImages(aventure?.id, [...decors, ...secrets].map((d) => d.image));
+  // Un compagnon hors combat n'a que son visage, à côté du groupe : le pion d'un combat terminé ne le double pas.
+  const enScene = combat.combattants.filter((c) => !(combat.termine && partie && estCompagnon(partie, c)));
+  const visages = useImages(aventure?.id, [...habitants.map((h) => visageDe(aventure!, h.pnj)), ...[...attente.map((e) => e.pion), ...enScene].map((c) => visageDuPion(aventure!, c, partie ?? undefined))].flatMap((v) => v?.image ?? []));
+  const visage = (c: Combattant) => { const v = aventure && visageDuPion(aventure, c, partie ?? undefined); return v ? { url: visages[v.image ?? ''], cadrage: v.cadrage } : {}; };
   // Vue choisie par le MJ ; sans elle, le cadrage automatique suit les pions.
   const [vue, setVue] = useState<VueCarte>();
   const prise = useRef<{ x: number; y: number; vue: VueCarte } | null>(null);
   const [enMain, setEnMain] = useState(false);
   const points = [...combat.combattants.map((c) => [c.x, c.y] as Point), ...decors.map((d) => [d.x, d.y] as Point)];
   // Une carte illustrée se voit en entier ; si elle a plusieurs salles, on montre celle du combat.
-  const auto = !carte || exploration ? undefined : !image ? cadrer([points], carte.taillecase * 4, large / haut)
+  const auto = carte?.village ? cadrer(zones.map((s) => s.zone!), carte.taillecase / 2, large / haut) : !carte || exploration ? undefined : !image ? cadrer([points], carte.taillecase * 4, large / haut)
     : scene?.zone ? cadrer([scene.zone, points], carte.taillecase, large / haut) : undefined;
   const depart = carte && vueDuCadre(auto, carte, [large, haut]);
   // La molette doit être écoutée directement pour empêcher le défilement de la page.
@@ -176,6 +205,10 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
   const decor = decors.find((d) => d.id === choisi);
   // En combat : la zone du combat, à dévoiler ou recacher, et les autres zones encore cachées où il y a des pions.
   const aDevoiler = exploration ? [] : zones.filter((s) => s.id === combat.scene || (!!partie && !zoneDevoilee(partie, s.id) && combat.combattants.some((c) => dansZone([c.x, c.y], s.zone!))));
+  // Zone agrandie chez les joueurs, et personnages qu'ils n'y voient plus.
+  const centree = affichee ? zones.find((z) => z.id === partie?.ecran.centre && quartierDevoile(aventure, partie!, z.id)) : undefined;
+  const cadreCentre = centree && cadrer([centree.zone!], carte.taillecase, formeJoueurs);
+  const horsCadre = cadreCentre ? combat.combattants.filter((k) => k.camp === 'pj' && (k.x < cadreCentre[0] || k.y < cadreCentre[1] || k.x > cadreCentre[0] + cadreCentre[2] || k.y > cadreCentre[1] + cadreCentre[3])) : [];
   const { bord } = graduations(carte, cadre, [large, haut], 1);
   const coins = { '--carte-gauche': `${bord.gauche}px`, '--carte-droite': `${large - bord.droite}px`, '--carte-haut': `${bord.haut}px`, '--carte-bas': `${haut - bord.bas}px` } as CSSProperties;
   const tourner = (de: number) => { if (decor) maj((_, p) => deplacerDecor(p, combat.scene, decor.id, { x: decor.x, y: decor.y, angle: (decor.angle + de + 360) % 360 })); };
@@ -195,14 +228,17 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
         if (e.clientX !== p.x || e.clientY !== p.y) setVue(glisser(p.vue, e.clientX - p.x, e.clientY - p.y, carte));
       }}
       onPointerUp={reposer} onPointerCancel={reposer}
-      title={`1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte. Barre d’espace : montrer ton pointeur aux joueurs.`}>
+      title={`${carte.village ? '' : `1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. `}Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte. Barre d’espace : montrer ton pointeur aux joueurs.`}>
       <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
-      <CarteZones carte={carte} label="Plateau de combat" grille reperes={{ taille: [large, haut] }} imageCarte={image} rayonPion={rayon} cadre={cadre}
-        zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: 'revelee' as const, numero: s.numero, voilee: !!partie && !zoneDevoilee(partie, s.id) }))} numeros={!!exploration}
-        pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, cache: true, attente: enJeu, choisi: c.id === autre })), ...combat.combattants.map((c) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id) }))]}
+      <CarteZones carte={carte} label="Plateau de combat" grille={!carte.village} reperes={carte.village ? undefined : { taille: [large, haut] }} surZone={ouvrirZone} imageCarte={image} rayonPion={rayon} cadre={cadre}
+        zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: carte.village && s.id === combat.scene ? 'courante' as const : 'revelee' as const, ...(carte.village && { nom: s.titre, etiquette: s.etiquette }), numero: s.numero, voilee: !!aventure && !!partie && !quartierDevoile(aventure, partie, s.id) }))} numeros={!!exploration && !carte.village}
+        pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, etats: etatsDuPion(c), cache: true, attente: enJeu, choisi: c.id === autre, ...visage(c) })), ...enScene.map((c) => ({ id: c.id, court: c.court, nom: partie ? nomDuPion(aventure, partie, c) : undefined, etiquette: partie ? etiquetteDuPion(aventure, partie, c, true) : undefined, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id), ...visage(c) }))]}
+        visages={habitants.map((h) => ({ id: h.pnj.id, x: h.x, y: h.y, url: visages[visageDe(aventure, h.pnj).image ?? ''], initiales: h.pnj.nom[0], cadrage: visageDe(aventure, h.pnj).cadrage, compagnon: h.compagnon, etiquette: partie ? etiquetteDuPion(aventure, partie, { camp: 'pnj', pnj: h.pnj.id }, true) : undefined, nom: h.compagnon ? undefined : carte.village ? nomSousPion(h.pnj) : partie ? nomVu(partie, h.pnj) : undefined, cache: !h.montre || h.dansLOmbre, choisi: h.pnj.id === habitantChoisi,
+          couleur: { allie: '#6FCF97', hostile: '#F2867E', rencontre: '#D4B26A' }[partie?.pnj[h.pnj.id]?.statut as 'allie'] ?? '#A7A2B5' }))}
         portee={tireur && tir ? { x: tireur.x, y: tireur.y, r: rayonMetres(tir.normale, carte), genee: !!proche } : undefined}
         liens={combat.combattants.filter((c) => c.cible && (c.pv > 0 || c.camp === 'pj')).map((c) => [c.id, c.cible!] as [string, string])}
         deplacer={(id, x, y) => {
+          if (habitants.some((h) => h.pnj.id === id)) { maj((_, p) => deplacerHabitant(p, id, carte.id, x, y)); return; }
           const dehors = attente.find((e) => e.pion.id === id);
           if (dehors) { venuDe.current ??= dehors.ici; maj((av, p) => deplacerPion(av, p, combat.scene, id, x, y)); }
           else if (exploration) exploration(id, x, y);
@@ -213,8 +249,8 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
           venuDe.current = null;
           if (zone && enJeu) maj((av, p) => poserEnnemi(av, p, id, zone));
         }}
-        choisirPion={(id) => { setChoisi(undefined); const dehors = attente.some((e) => e.pion.id === id); setAutre(dehors && id !== autre ? id : undefined); if (!dehors) choisir?.(id); }}
-        decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} decorChoisi={choisi}
+        choisirPion={(id) => { if (habitants.some((h) => h.pnj.id === id)) { choisirHabitant?.(id); return; } setChoisi(undefined); const dehors = attente.some((e) => e.pion.id === id); setAutre(dehors && id !== autre ? id : undefined); if (!dehors) choisir?.(id); }}
+        decors={decors.map((d) => ({ ...d, url: urls[d.image] }))} secrets={secrets.map((s) => ({ ...s, url: urls[s.image] }))} decorChoisi={choisi}
         deplacerDecor={(id, x, y) => { setAutre(undefined); setChoisi(id); maj((_, p) => deplacerDecor(p, combat.scene, id, { x, y, angle: decors.find((d) => d.id === id)?.angle ?? 0 })); }}
         choisirDecor={(id) => { setAutre(undefined); setChoisi(id === choisi ? undefined : id); }} />
       </div>
@@ -227,6 +263,14 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
           return <button key={s.id} type="button" className={`btn plateau-devoiler ${vueJoueurs ? '' : 'cachee'}`} title={vueJoueurs ? 'Les joueurs voient cette zone sur leur carte' : 'Zone noire sur la carte des joueurs'}
             onClick={() => maj((_, p) => revelerScene(p, s.id, !vueJoueurs))}>{vueJoueurs ? 'Recacher' : 'Dévoiler'} la zone {s.numero}</button>;
         })}
+        {!exploration && [...new Set([scene?.zone && scene.id, centree?.id])].map((id) => zones.find((z) => z.id === id)).map((z) => {
+          if (!z) return null;
+          const oui = z.id === centree?.id, pret = affichee && !!partie && quartierDevoile(aventure, partie, z.id);
+          return <button key={`centre-${z.id}`} type="button" className="btn plateau-centrer" aria-pressed={oui} disabled={!pret}
+            title={!affichee ? 'Affiche d’abord la carte aux joueurs' : !pret ? 'Dévoile d’abord cette zone' : oui ? 'Cliquer pour que les joueurs revoient toute la carte' : 'Agrandir cette zone sur l’écran des joueurs. Ta carte ne bouge pas.'}
+            onClick={() => maj((_, p) => centrerZone(p, oui ? undefined : z.id))}><Viseur />{z.numero === undefined ? `${oui ? 'Centré' : 'Centrer'} : ${z.titre}` : oui ? `Zone ${z.numero} centrée` : `Centrer la zone ${z.numero}`}</button>;
+        })}
+        {horsCadre.length > 0 && <span className="plateau-hors" role="status" title="Les joueurs ne voient pas ces pions tant que la zone est centrée">Hors du cadre : {horsCadre.map((x) => x.nom).join(', ')}</span>}
         {pointeur.actif && <span className="plateau-pointeur" role="status">{pointeur.montre ? 'Les joueurs voient ton pointeur' : 'Pointeur prêt : affiche d’abord la carte aux joueurs'}</span>}
         {tireur && tir && (
           <span className={`plateau-tir ${proche ? 'genee' : ''}`} title={`Selon la distance et le contact seulement : les murs et les abris ne sont pas pris en compte. Au-delà de ${tir.normale} m, désavantage${tir.longue ? ` ; au-delà de ${tir.longue} m, tir impossible` : ''}.`}>
@@ -239,7 +283,8 @@ export function Plateau({ combat, actif, selection, choisir, exploration }: {
         <div className="plateau-decor" role="group" aria-label={`Ennemi ${ailleurs.pion.court}`}>
           <strong>{ailleurs.pion.court}</strong>
           <span>{[ailleurs.pion.nomPropre, profilDe(aventure, ailleurs.pion)?.nom].filter(Boolean).join(' · ')}{ailleurs.pion.pv < ailleurs.pion.pvMax && <span className="doux"> · {ailleurs.pion.pv} / {ailleurs.pion.pvMax} PV</span>}</span>
-          {enJeu && <button type="button" className="btn contour-or" title="Il entre dans l’initiative là où il est, caché aux joueurs" onClick={() => { maj((av, p) => faireVenir(av, p, [ailleurs.pion.id])); setAutre(undefined); }}>Faire venir au combat</button>}
+          {ailleurs.pion.calme && <button type="button" className="btn contour-or" title={HOSTILE} onClick={() => { maj((_, p) => rendreHostile(p, ailleurs.pion.id)); setAutre(undefined); }}>Redevient hostile</button>}
+          {enJeu && !ailleurs.pion.calme && <button type="button" className="btn contour-or" title="Il entre dans l’initiative là où il est, caché aux joueurs" onClick={() => { maj((av, p) => faireVenir(av, p, [ailleurs.pion.id])); setAutre(undefined); }}>Faire venir au combat</button>}
           <button type="button" className="btn" title="Enfui, prisonnier… Il peut être remis depuis « Ouvrir le plateau »" onClick={() => { maj((_, p) => retirerDeLaCarte(p, ailleurs.pion.id)); setAutre(undefined); }}>Retirer de la carte</button>
           <button type="button" className="btn" onClick={() => setAutre(undefined)}>Fermer</button>
         </div>

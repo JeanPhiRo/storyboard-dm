@@ -2,14 +2,15 @@
 import { useMagasin, type Page } from '../../etat/magasin';
 import type { ModeEcran } from '../../modele/partie';
 import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours, totalPx } from '../../services/partie';
-import { ESSAI, nomPropre } from '../../services/essai';
+import { nomPropre } from '../../services/essai';
 import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
 import { NavEtapes } from './storyboard/NavEtapes';
 import { ColonneEtapes } from './storyboard/ColonneEtapes';
-import { nomEtape } from '../../services/etapes';
+import { etapeDe, nomEtape } from '../../services/etapes';
 import { EcranPnj } from './pnj/EcranPnj';
 import { EcranQuetes } from './quetes/EcranQuetes';
+import { EcranInventaire } from './inventaire/EcranInventaire';
 import { EcranBestiaire } from './bestiaire/EcranBestiaire';
 import { EcranCombat } from './combat/EcranCombat';
 import { EcranPlateau } from './plateau/EcranPlateau';
@@ -24,7 +25,7 @@ import { GrandApercu, VueApercu } from './storyboard/ApercuJoueurs';
 // Menu : en haut ce qui sert pendant la séance, en bas la préparation (au-dessus d'« Accueil »).
 const PAGES_HAUT: [Exclude<Page, 'plateau'>, string][] = [
   ['storyboard', 'Storyboard'], ['combat', 'Combat'], ['pnj', 'PNJ'], ['bestiaire', 'Bestiaire'],
-  ['quetes', 'Quêtes et groupe'], ['journal', 'Journal'],
+  ['quetes', 'Quêtes'], ['inventaire', 'Inventaire'], ['journal', 'Journal'],
 ];
 const PAGES_BAS: [Exclude<Page, 'plateau'>, string][] = [['joueurs', 'Joueurs'], ['musique', 'Musiques et illustrations']];
 
@@ -45,12 +46,12 @@ export function ModesEcran() {
     <div style={{ position: 'relative' }} onPointerLeave={() => setSurvol(null)}>
     <div className="segment" role="group" aria-label="Écran des joueurs">
       {MODES.map(([m, l]) => (
-        <button key={m} aria-pressed={partie.ecran.mode === m} disabled={m === 'region' && !aventure.carteRegion}
+        <button key={m} aria-pressed={partie.ecran.mode === m && !partie.ecran.boutique} disabled={m === 'region' && !aventure.carteRegion}
           onPointerEnter={() => setSurvol(m === 'noir' ? null : m)}
           onClick={() => { setSurvol(null); maj((av, p) => ({ ...p, ecran: ecranPour(av, p, m) })); }}>{l}</button>
       ))}
     </div>
-      {survol && survol !== partie.ecran.mode && (
+      {survol && (survol !== partie.ecran.mode || partie.ecran.boutique) && (
         <div className="survol-mode" aria-hidden>
           <VueApercu ecran={ecranPour(aventure, partie, survol)} />
         </div>
@@ -88,8 +89,11 @@ export function Cadre() {
   // La bibliothèque musicale est chargée dès l'ouverture (la musique de combat démarre depuis n'importe quelle page).
   const chargerMusiques = useMusiques((s) => s.charger);
   useEffect(() => { void chargerMusiques(); }, [chargerMusiques]);
-  // Menu d'icônes et colonne des étapes : ouverts ou fermés ensemble, toujours fermés à l'ouverture d'une partie.
-  const [menuFerme, setMenuFerme] = useState(true);
+  // Menu d'icônes et colonne des étapes : ouverts ou fermés ensemble, toujours ouverts à l'ouverture d'une partie.
+  const [menuFerme, setMenuFerme] = useState(false);
+  // Colonne de droite du storyboard : montrée à l'ouverture d'une partie. Cachée par le style, pour ne rien interrompre (musique, saisie).
+  const [coteCache, setCoteCache] = useState(false);
+  const titreCote = coteCache ? 'Afficher la colonne de droite' : 'Cacher la colonne de droite';
   if (!aventure || !partie) return null;
   const nbJoueurs = nombreJoueurs(partie);
   const etape = sceneEnCours(partie);
@@ -101,13 +105,14 @@ export function Cadre() {
   };
   const combatEnCours = !!partie.combat && !partie.combat.termine;
   const enCombat = page === 'combat' && combatEnCours;
+  // La musique proposée : celle du combat sur son écran, de l'étape affichée dans le storyboard, et de l'étape en cours ailleurs.
+  const sceneMusique = (enCombat && partie.combat && etapeDe(aventure, partie.combat.scene)) || (page !== 'storyboard' && etape) || partie.sceneCourante;
   return (
     <div className={`app ${enCombat ? 'en-combat' : ''}`}>
       {!enCombat && <header className="entete">
         <button className="barre-icone" aria-expanded={!menuFerme} aria-label={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} title={menuFerme ? 'Ouvrir le menu' : 'Fermer le menu'} onClick={() => setMenuFerme(!menuFerme)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
-        {ESSAI && <span className="pastille essai">Test</span>}
         <div className="entete-partie" title={`${aventure.titre} - ${partie.nom}`}>
           <span className="entete-pack">{aventure.titre}</span>
           <span className="entete-nom">{'- '}{partie.nom}</span>
@@ -120,13 +125,17 @@ export function Cadre() {
         <NavEtapes />
         </div>
         <span className="pill-px" title={`Total gagné par le groupe. ${partie.px} PX par personnage${seuil ? `, niveau ${niveauPourPx(partie.px) + 1} à ${seuil}` : ''}.`}><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{totalPx(partie)}</span><span className="petit doux">· niv. {niveauPourPx(partie.px)}</span></span>
+        {page === 'storyboard' && <button className="barre-icone" aria-expanded={!coteCache} aria-label={titreCote} title={titreCote} onClick={() => setCoteCache(!coteCache)}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" />{!coteCache && <path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4z" fill="currentColor" stroke="none" />}</svg>
+        </button>}
       </header>}
-      <div className="corps">
+      <div className={`corps ${page === 'storyboard' && coteCache ? 'sans-cote' : ''}`}>
         {/* Pendant un combat, l'en-tête et son bouton sont masqués : le menu reste toujours là. */}
-        {(enCombat || !menuFerme) && <BarreIcones sceneCombat={enCombat ? partie.combat?.scene : undefined} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page === 'plateau' ? 'storyboard' : page} ouvrir={ouvrir} accueil={fermerPartie} />}
+        {(enCombat || !menuFerme) && <BarreIcones musique={{ scene: sceneMusique, combat: enCombat }} combatEnCours={combatEnCours} haut={PAGES_HAUT} bas={PAGES_BAS} page={page === 'plateau' ? 'storyboard' : page} ouvrir={ouvrir} accueil={fermerPartie} />}
         {page === 'storyboard' && <>{!menuFerme && <ColonneEtapes />}<Storyboard /></>}
         {page === 'pnj' && <EcranPnj />}
         {page === 'quetes' && <EcranQuetes />}
+        {page === 'inventaire' && <EcranInventaire />}
         {page === 'bestiaire' && <EcranBestiaire />}
         {page === 'combat' && <EcranCombat />}
         {page === 'plateau' && <EcranPlateau />}

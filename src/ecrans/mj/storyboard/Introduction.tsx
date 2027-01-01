@@ -3,10 +3,9 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
-import { ajouterObjet } from '../../../services/partie';
+import { annulerPrise, dejaPris, prendreObjet } from '../../../services/inventaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
-import { Miniature } from './Miniature';
-import { StatutsEtape } from './StatutsEtape';
+import { EnteteEtape } from './EnteteEtape';
 
 export function Introduction() {
   const { aventure, partie, maj, textes, ecrireTexte } = useMagasin();
@@ -18,11 +17,7 @@ export function Introduction() {
   return (
     <>
       <main className="principal">
-        <div className="ligne fin" style={{ flexWrap: 'nowrap', alignItems: 'center' }}>
-          <Miniature sceneId="intro" />
-          <div style={{ flex: '1 1 240px', minWidth: 0 }}><div className="lab">Avant la première scène</div><h1 className="t">Introduction de l’aventure</h1></div>
-          <StatutsEtape sceneId="intro" />
-        </div>
+        <EnteteEtape sceneId="intro" surtitre="Avant la première scène" titre="Introduction de l’aventure" />
         <div className="onglets" role="tablist">
           {sections.map((x, i) => (
             <button key={x.id} role="tab" className="puce" aria-selected={i === onglet} aria-pressed={i === onglet} onClick={() => setOnglet(i)}>{x.titre}</button>
@@ -32,7 +27,7 @@ export function Introduction() {
         {s && s.texte.trim() !== '' && (
           <section key={`${s.id}-texte`} className="carte style-lire" role="tabpanel">
             <TexteModifiable original={s.texte} modifie={textes[`intro/${s.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${s.id}/texte`, v)} vide="Pas de texte."
-              titre={<>{s.reserveMJ && <div className="lab">Réservé au MJ</div>}<h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2></>} />
+              titre={<>{s.reserveMJ && <div className="t titre-mj">Réservé au MJ</div>}<h2 className="t" style={{ fontSize: 22 }}>{s.titre}</h2></>} />
           </section>
         )}
         {s?.lire.map((t, i) => (
@@ -44,18 +39,18 @@ export function Introduction() {
         {s?.cadresMJ.map((c) => (
           <section key={`${s.id}-${c.id}`} className="carte style-lire">
             <TexteModifiable original={c.texte} modifie={textes[`intro/${c.id}/texte`]} enregistrer={(v) => ecrireTexte(`intro/${c.id}/texte`, v)}
-              titre={<><div className="lab">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{c.titre}</h2></>} />
+              titre={<><div className="t titre-mj">Réservé au MJ</div><h2 className="t" style={{ fontSize: 22 }}>{c.titre}</h2></>} />
           </section>
         ))}
         {s?.objets.map((id) => {
           const o = aventure.objets.find((x) => x.id === id);
           if (!o) return null;
-          const deja = partie.inventaire.some((i) => i.id === o.id);
+          const deja = dejaPris(partie, o.id);
           return (
             <section key={id} className="carte">
               <div className="ligne"><h3 className="t">{o.nom}</h3><span className="espace" />{o.valeurPo !== undefined && <span><span className="n" style={{ fontSize: 20 }}>{o.valeurPo}</span> po</span>}</div>
               {o.description && <Md texte={o.description} />}
-              <div><button className="btn" disabled={deja} onClick={() => maj((_, p) => ajouterObjet(p, o.id, o.nom, o.valeurPo, o.monnaie))}>{deja ? 'Dans l’inventaire du groupe' : 'Ajouter à l’inventaire du groupe'}</button></div>
+              <div className="ligne"><button className="btn" disabled={deja} onClick={() => maj((av, p) => prendreObjet(av, p, o.id))}>{deja ? 'Récupéré par le groupe' : 'Ajouter à l’inventaire du groupe'}</button>{deja && <button className="btn" onClick={() => maj((av, p) => annulerPrise(av, p, o.id))}>Annuler</button>}</div>
             </section>
           );
         })}

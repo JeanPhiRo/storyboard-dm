@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { joueurPour, libelleIdentite, separerClasseRace } from '../../src/services/personnages';
+import { joueurPour, languesDe, languesDOffice, languesDuGroupe, libelleIdentite, suivreIdentite, separerClasseRace } from '../../src/services/personnages';
 import type { Personnage } from '../../src/modele/partie';
 
 const pj = (x: Partial<Personnage>): Personnage => ({ id: 'a', joueurId: 'j', nom: 'A', classe: '', pvMax: 8, ca: 12, perception: 10, niveau: 1, objectif: '', notes: '', ...x });
@@ -28,5 +28,24 @@ describe('personnages', () => {
     expect(joueurPour(j, '1', ' Jul ')).toEqual({ id: '1', nom: 'Jul', notes: '' });
     expect(joueurPour(j, '1', '')?.nom).toBe('Julien');
     expect(joueurPour(j, '', 'Emma')).toBeUndefined();
+  });
+});
+
+describe('langues', () => {
+  it('viennent de la race et de la classe tant que la fiche n’en dit rien, anciennes fiches comprises', () => {
+    expect(languesDe(pj({ classe: 'Guerrier nain' }))).toEqual(['Commun', 'Nain']);
+    expect(languesDOffice('Humain', 'Roublard')).toEqual(['Commun', 'Argot des voleurs']);
+    expect(languesDOffice('Nain des collines', 'Clerc')).toEqual(['Commun', 'Nain']);
+    expect(languesDOffice('', '')).toEqual([]);
+    expect(languesDe(pj({ race: 'Nain', langues: [] }))).toEqual([]);
+  });
+
+  it('suivent un changement de race sans perdre celles ajoutées à la main', () => {
+    expect(suivreIdentite(['Commun', 'Elfique', 'Gobelin'], ['Commun', 'Elfique'], ['Commun', 'Nain'])).toEqual(['Commun', 'Nain', 'Gobelin']);
+  });
+
+  it('se lisent par langue, la plus partagée d’abord', () => {
+    const a = pj({ id: 'a', race: 'Elfe' }), b = pj({ id: 'b', race: 'Nain' });
+    expect(languesDuGroupe([a, b]).map((x) => [x.langue, x.qui.map((q) => q.id)])).toEqual([['Commun', ['a', 'b']], ['Elfique', ['a']], ['Nain', ['b']]]);
   });
 });

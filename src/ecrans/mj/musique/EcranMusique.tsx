@@ -6,12 +6,21 @@ import { useImage } from '../../../etat/images';
 import { audio } from '../../../services/audio';
 import { sceneEnCours } from '../../../services/partie';
 import { blocsDuChapitre, nomEtape } from '../../../services/etapes';
-import { DOSSIER_PERSO, choisir, etapesAvec, illustrationPack } from '../../../services/ambiances';
+import { DOSSIER_PERSO, DOSSIER_PORTRAITS, choisir, estListe, etapesAvec, illustrationPack, musiqueEtape } from '../../../services/ambiances';
 import { Fenetre } from '../../../composants/Fenetre';
 import type { Aventure } from '../../../modele/pack';
 import type { Musique, TypeMusique } from '../../../modele/partie';
 
-const TYPES: [TypeMusique, string][] = [['ambiance', 'Ambiance'], ['combat', 'Combat']];
+const TYPES: [TypeMusique, string, string][] = [
+  ['aventure', 'Aventure', 'La musique principale.'],
+  ['inquietante', 'Inquiétante', 'Pour les donjons.'],
+  ['combat', 'Combat', 'Pour tous les combats.'],
+  ['specifique', 'Spécifique', 'Propre à un lieu. Se répète seule.'],
+];
+
+const Icone = ({ joue }: { joue: boolean }) => <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d={joue ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 1l8 5-8 5z'} /></svg>;
+
+const ONGLETS = [['etapes', 'Étapes'], ['musiques', 'Musiques']] as const;
 
 function BoutonEcoute({ m }: { m?: Musique }) {
   const lecteur = useLecteur();
@@ -19,7 +28,7 @@ function BoutonEcoute({ m }: { m?: Musique }) {
   return (
     <button className={`ecoute ${joue ? 'joue' : ''}`} disabled={!m} aria-label={!m ? 'Aucun morceau choisi' : joue ? `Pause : ${m.titre}` : `Écouter : ${m.titre}`}
       onClick={() => { if (joue) void audio.pause(); else if (m) void audio.jouer(m); }}>
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d={joue ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 1l8 5-8 5z'} /></svg>
+      <Icone joue={joue} />
     </button>
   );
 }
@@ -52,7 +61,7 @@ function Galerie({ pack, etape, fermer }: { pack: Aventure; etape: string; ferme
   const choisie = ambiances[etape]?.illustration;
   const [sel, setSel] = useState(choisie && images.includes(choisie) ? choisie : dePack);
   const [retrait, setRetrait] = useState(false);
-  const miennes = images.filter((x) => x.startsWith(DOSSIER_PERSO));
+  const miennes = images.filter((x) => x.startsWith(DOSSIER_PERSO) && !x.startsWith(DOSSIER_PORTRAITS));
   const duPack = [...new Set(['intro', ...pack.scenes.map((s) => s.id)].map((id) => illustrationPack(pack, id)))].filter((x): x is string => !!x && images.includes(x));
   const ajouter = async (fichiers: File[]) => { effacerErreur(); for (const f of fichiers) { const c = await ajouterImage(f); if (c) setSel(c); } };
   const usages = sel ? etapesAvec(pack, ambiances, sel) : [];
@@ -84,131 +93,197 @@ function Galerie({ pack, etape, fermer }: { pack: Aventure; etape: string; ferme
   );
 }
 
-/** Champ enregistré en le quittant : la liste, triée par titre, ne bouge pas pendant la frappe. */
-function Saisie({ libelle, valeur, vide, enregistrer }: { libelle: string; valeur: string; vide?: string; enregistrer: (v: string) => void }) {
+const duree = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+/** Nom du fichier et durée. */
+const details = (m: Musique) => [m.nomFichier, m.duree && duree(m.duree)].filter(Boolean).join(' · ');
+
+/** Rien ne change avant « Enregistrer », qui referme le formulaire. */
+function FormulaireMorceau({ m, fermer }: { m: Musique; fermer: () => void }) {
+  const modifier = useMusiques((s) => s.modifier);
+  const [titre, setTitre] = useState(m.titre);
+  const [type, setType] = useState(m.type);
+  const [description, setDescription] = useState(m.description ?? '');
   return (
-    <label><span className="lab">{libelle}</span>
-      <input className="champ" defaultValue={valeur} placeholder={vide} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-        onBlur={(e) => { if (e.target.value !== valeur) enregistrer(e.target.value); }} />
-    </label>
+    <form className="morceau-detail" aria-label={`Modifier : ${m.titre}`} onKeyDown={(e) => { if (e.key === 'Escape') fermer(); }}
+      onSubmit={(e) => { e.preventDefault(); if (!titre.trim()) return; fermer(); void modifier({ ...m, titre: titre.trim(), type, description: description.trim() || undefined }); }}>
+      <label><span className="lab">Nom</span><input className="champ" autoFocus value={titre} onChange={(e) => setTitre(e.target.value)} /></label>
+      <label><span className="lab">Type</span>
+        <select className="champ" value={type} onChange={(e) => setType(e.target.value as TypeMusique)}>{TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select></label>
+      <label className="large"><span className="lab">Description</span><input className="champ" value={description} placeholder="Ambiance, moment où la jouer…" onChange={(e) => setDescription(e.target.value)} /></label>
+      <div className="ligne large">
+        <span className="espace" />
+        <button type="button" className="btn petit" onClick={fermer}>Annuler</button>
+        <button type="submit" className="btn petit or" disabled={!titre.trim()}>Enregistrer</button>
+      </div>
+    </form>
   );
 }
 
-function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
-  const { modifier, supprimer } = useMusiques();
+const nombreEtapes = (n: number) => `${n} étape${n > 1 ? 's' : ''}`;
+
+function Morceau({ m, usages, coche, cocher, retirer }: { m: Musique; usages: string[]; coche: boolean; cocher: () => void; retirer: () => void }) {
   const [ouvert, setOuvert] = useState(false);
-  const [retrait, setRetrait] = useState(false);
-  const etapes = `${usages.length} étape${usages.length > 1 ? 's' : ''}`;
   return (
     <div className="morceau">
       <div className="morceau-tete">
+        <input type="checkbox" checked={coche} onChange={cocher} aria-label={`Sélectionner : ${m.titre}`} title="Sélectionner" />
         <BoutonEcoute m={m} />
         <span className="morceau-titre">{m.titre}</span>
-        <span className="petit doux" title={usages.join('\n')}>{usages.length ? etapes : 'Non utilisé'}</span>
+        {m.type === 'specifique' && <span className="petit doux" title={usages.join('\n')}>{usages.length ? nombreEtapes(usages.length) : 'Non utilisé'}</span>}
         <button className="morceau-crayon" aria-expanded={ouvert} aria-label={`Modifier : ${m.titre}`} title="Modifier" onClick={() => setOuvert(!ouvert)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" /></svg></button>
+        <button className="morceau-crayon retirer" aria-label={`Supprimer : ${m.titre}`} title="Supprimer" onClick={retirer}>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg></button>
       </div>
-      {ouvert && (
-        <div className="morceau-detail">
-          <Saisie libelle="Titre" valeur={m.titre} enregistrer={(v) => { if (v.trim()) void modifier({ ...m, titre: v.trim() }); }} />
-          <Saisie libelle="Auteur et licence" valeur={m.credit} vide="À citer si la licence le demande" enregistrer={(v) => void modifier({ ...m, credit: v })} />
-          <div className="ligne">
-            <div className="segment" role="group" aria-label="Type">{TYPES.map(([t, l]) => <button key={t} aria-pressed={m.type === t} onClick={() => modifier({ ...m, type: t })}>{l}</button>)}</div>
-            <span className="espace" /><button className="btn petit danger" onClick={() => (usages.length ? setRetrait(true) : void supprimer(m.id))}>Retirer</button>
-          </div>
-        </div>
-      )}
-      {retrait && <Fenetre titre="Retirer ce morceau ?" action="Retirer" danger fermer={() => setRetrait(false)} valider={() => void supprimer(m.id)}>
-        <p>« {m.titre} » est utilisé par {etapes}, qui n’{usages.length > 1 ? 'auront' : 'aura'} plus de musique.</p></Fenetre>}
+      <div className="morceau-infos">
+        <span className="petit doux">{details(m)}</span>
+        {m.description && <span className="petit">{m.description}</span>}
+      </div>
+      {ouvert && <FormulaireMorceau m={m} fermer={() => setOuvert(false)} />}
     </div>
+  );
+}
+
+/** Ce qui sort des haut-parleurs, quel que soit l'écran d'où la musique a été lancée. */
+function EnLecture() {
+  const lecteur = useLecteur();
+  const m = useMusiques((s) => s.musiques.find((x) => x.id === lecteur.id));
+  return (
+    <section className="carte en-lecture" aria-label="Lecture en cours">
+      <div>
+        <span className="lab">{m && !lecteur.enLecture ? 'En pause' : 'En cours de lecture'}</span>
+        {m ? <><strong>{m.titre}</strong><span className="petit doux">{details(m)}</span></> : <span className="petit doux">Aucune musique</span>}
+      </div>
+    </section>
   );
 }
 
 export function EcranMusique() {
   const { aventure, aventures, partie, ambiances: choix, changerAmbiances } = useMagasin();
-  const { musiques, ajouter } = useMusiques();
+  const { musiques, ajouter, deplacer, supprimer } = useMusiques();
   const [galerie, setGalerie] = useState<string>();
+  const [onglet, setOnglet] = useState<'etapes' | 'musiques'>('etapes');
+  const [coches, setCoches] = useState<string[]>([]);
+  const [retrait, setRetrait] = useState<Musique[]>([]);
   // Le pack tel quel, pour retrouver les images d'origine ; `aventure` porte celles choisies.
   const pack = aventures.find((a) => a.id === aventure?.id);
   if (!aventure || !partie || !pack) return null;
   const enCours = sceneEnCours(partie);
-  const associer = (ids: string[], t: TypeMusique, m: string) => changerAmbiances((a) => choisir(a, ids, t, m));
+  const associer = (ids: string[], m: string) => changerAmbiances((a) => choisir(a, ids, 'ambiance', m));
+  const specifiques = musiques.filter((m) => m.type === 'specifique');
 
-  const liste = (id: string, t: TypeMusique) => {
-    const m = musiques.find((x) => x.id === choix[id]?.[t]);
+  const musique = (id: string) => {
+    const v = musiqueEtape(choix, id, musiques);
     return (
-      <div className="etape-son">
-        <BoutonEcoute m={m} />
-        <select className={`champ ${m ? '' : 'aucune'}`} value={m?.id ?? ''} aria-label={`${t === 'ambiance' ? 'Musique d’ambiance' : 'Musique de combat'} : ${nomEtape(aventure, id)}`} onChange={(e) => associer([id], t, e.target.value)}>
-          <option value="">Aucune</option>
-          {musiques.filter((x) => x.type === t || x.id === m?.id).map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}
-        </select>
-      </div>
+      <select className="champ" value={v} aria-label={`Musique par défaut : ${nomEtape(aventure, id)}`} onChange={(e) => associer([id], e.target.value)}>
+        <option value="aventure">Aventure</option>
+        <option value="inquietante">Inquiétante</option>
+        {specifiques.length > 0 && <optgroup label="Spécifique">{specifiques.map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}</optgroup>}
+      </select>
     );
   };
   const etape = (id: string) => {
-    const combat = !!aventure.scenes.find((s) => s.id === id)?.creatures.length;
     return (
       <div key={id} className={`etape-rang ${enCours === id ? 'en-cours' : ''}`}>
         <ImageEtape packId={aventure.id} chemin={illustrationPack(aventure, id)} nom={nomEtape(aventure, id)} changee={illustrationPack(aventure, id) !== illustrationPack(pack, id)} ouvrir={() => setGalerie(id)} />
         <span className="etape-nom"><strong>{nomEtape(aventure, id)}</strong>{enCours === id && <span className="petit">En cours</span>}</span>
-        {liste(id, 'ambiance')}
-        {combat || choix[id]?.combat ? liste(id, 'combat') : <span className="petit doux etape-sans">Pas de combat</span>}
+        {musique(id)}
       </div>
     );
   };
-  const usages = (m: Musique) => etapesAvec(aventure, choix, m.id).map((id) => nomEtape(aventure, id));
+  const usages = (m: Musique) => m.type !== 'specifique' ? [] : etapesAvec(aventure, choix, m.id).map((id) => nomEtape(aventure, id));
   const groupe = (nom: string, ids: string[]) => {
-    const vides = ids.filter((id) => !musiques.some((m) => m.id === choix[id]?.ambiance));
+    const libres = ids.filter((id) => estListe(musiqueEtape(choix, id, musiques)));
     return (
       <div className="etape-groupe">
         <h2 className="t">{nom}</h2>
-        {ids.length > 1 && vides.length > 1 && musiques.length > 0 && (
-          <select className="champ" value="" aria-label={`Musique d’ambiance des étapes sans musique : ${nom}`} onChange={(e) => associer(vides, 'ambiance', e.target.value)}>
-            <option value="">Remplir les {vides.length} étapes sans musique…</option>
-            {musiques.filter((x) => x.type === 'ambiance').map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}
+        {libres.length > 1 && (
+          <select className="champ" value="" aria-label={`Musique des étapes sans morceau spécifique : ${nom}`} onChange={(e) => associer(libres, e.target.value)}>
+            <option value="">Étapes hors spécifique ({libres.length})…</option>
+            <option value="aventure">Aventure</option>
+            <option value="inquietante">Inquiétante</option>
           </select>
         )}
       </div>
     );
   };
 
+  const etapesTouchees = retrait.reduce((n, m) => n + usages(m).length, 0);
+  const carteType = (t: TypeMusique) => {
+    const [, nom, role] = TYPES.find(([x]) => x === t)!;
+    const liste = musiques.filter((m) => m.type === t);
+    const ids = liste.map((m) => m.id);
+    const tous = ids.every((id) => coches.includes(id));
+    return (
+      <section className="carte" aria-label={`Musiques : ${nom}`}>
+        <div className="ligne morceaux-tete">
+          {liste.length > 0 && <input type="checkbox" aria-label={`Tout sélectionner : ${nom}`} title={tous ? 'Tout désélectionner' : 'Tout sélectionner'} checked={tous}
+            ref={(el) => { if (el) el.indeterminate = !tous && ids.some((id) => coches.includes(id)); }}
+            onChange={() => setCoches((l) => [...l.filter((x) => !ids.includes(x)), ...(tous ? [] : ids)])} />}
+          <h2 className="t">{nom}</h2><span className="doux petit" style={{ flex: 1 }}>{role}</span>
+          <label className="btn petit contour-or">Ajouter
+            <input type="file" accept="audio/*" multiple hidden onChange={(e) => { if (e.target.files) void ajouter(e.target.files, t); e.target.value = ''; }} />
+          </label>
+        </div>
+        {liste.map((m) => <Morceau key={m.id} m={m} usages={usages(m)} coche={coches.includes(m.id)} retirer={() => setRetrait([m])}
+          cocher={() => setCoches((l) => (l.includes(m.id) ? l.filter((x) => x !== m.id) : [...l, m.id]))} />)}
+        {!liste.length && <span className="doux petit">Aucun morceau pour l’instant (fichier MP3 ou OGG).</span>}
+      </section>
+    );
+  };
+
   return (
     <>
       <main className="principal ambiances">
-        <div>
-          <h1 className="t">Musiques et illustrations</h1>
-          <span className="petit doux">Tes choix valent pour toutes tes parties de cette aventure.</span>
-        </div>
-        <section className="etapes-tableau">
-          <div className="etape-rang entete-liste"><span className="lab">Image</span><span className="lab">Étape</span><span className="lab">Musique d’ambiance</span><span className="lab">Musique de combat</span></div>
-          {aventure.chapitres.map((ch, i) => (
-            <div key={ch.id}>
-              {i === 0 && aventure.introduction.length > 0 && etape('intro')}
-              {blocsDuChapitre(aventure, ch.id).map((b) => (
-                <div key={b.scenes[0].id}>{groupe(b.nom ?? ch.titre, b.scenes.map((s) => s.id))}{b.scenes.map((s) => etape(s.id))}</div>
-              ))}
+        <div className="ambiances-tete">
+          <div>
+            <h1 className="t">Musiques et illustrations</h1>
+            <div className="onglets" role="tablist">
+              {ONGLETS.map(([id, l]) => <button key={id} role="tab" className="puce" aria-selected={onglet === id} aria-pressed={onglet === id} onClick={() => { setOnglet(id); setCoches([]); }}>{l}</button>)}
             </div>
-          ))}
-        </section>
-      </main>
-      <aside className="cote biblio">
-        <h2 className="t">Mes morceaux</h2>
-        {TYPES.map(([t, l]) => {
-          const l2 = musiques.filter((m) => m.type === t);
-          return (
-            <section key={t} className="carte">
-              <div className="ligne"><h3 className="t" style={{ flex: 1 }}>{l}</h3>
-                <label className="btn petit contour-or">Ajouter
-                  <input type="file" accept="audio/*" multiple hidden onChange={(e) => { if (e.target.files) void ajouter(e.target.files, t); e.target.value = ''; }} />
-                </label>
+          </div>
+          <EnLecture />
+        </div>
+        {onglet === 'musiques' && coches.length > 0 ? (
+          <div className="selection" role="group" aria-label="Titres sélectionnés">
+            <strong className="petit" style={{ flex: 1 }}>{coches.length} titre{coches.length > 1 ? 's' : ''} sélectionné{coches.length > 1 ? 's' : ''}</strong>
+            <button className="btn petit" onClick={() => setCoches([])}>Tout désélectionner</button>
+            <select className="champ" value="" aria-label="Changer le type des titres sélectionnés" onChange={(e) => { void deplacer(coches, e.target.value as TypeMusique); setCoches([]); }}>
+              <option value="" disabled>Changer le type…</option>
+              {TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}
+            </select>
+            <button className="btn petit danger" onClick={() => setRetrait(musiques.filter((m) => coches.includes(m.id)))}>Supprimer</button>
+          </div>
+        ) : <span className="petit doux">{onglet === 'etapes' ? 'Tes choix valent pour toutes tes parties de cette aventure.' : 'Aventure, Inquiétante et Combat enchaînent leurs morceaux dans l’ordre affiché, puis recommencent. Un morceau spécifique se répète.'}</span>}
+        {onglet === 'etapes' ? (
+          <section className="etapes-tableau">
+            <div className="etape-rang entete-liste"><span className="lab">Image</span><span className="lab">Étape</span><span className="lab">Musique par défaut</span></div>
+            {aventure.chapitres.map((ch, i) => (
+              <div key={ch.id}>
+                {i === 0 && aventure.introduction.length > 0 && etape('intro')}
+                {blocsDuChapitre(aventure, ch.id).map((b) => (
+                  <div key={b.scenes[0].id}>{groupe(b.nom ?? ch.titre, b.scenes.map((s) => s.id))}{b.scenes.map((s) => etape(s.id))}</div>
+                ))}
               </div>
-              {l2.map((m) => <Morceau key={m.id} m={m} usages={usages(m)} />)}
-              {!l2.length && <span className="doux petit">Aucun morceau. Ajoute un fichier MP3 ou OGG de ton ordinateur.</span>}
-            </section>
-          );
-        })}
-      </aside>
+            ))}
+          </section>
+        ) : (
+          <div className="biblio">
+            <div>{carteType('aventure')}{carteType('inquietante')}</div>
+            <div>{carteType('combat')}{carteType('specifique')}</div>
+          </div>
+        )}
+      </main>
+      {retrait.length > 0 && (
+        <Fenetre titre={retrait.length > 1 ? `Supprimer ces ${retrait.length} morceaux ?` : 'Supprimer ce morceau ?'} action="Supprimer" danger fermer={() => setRetrait([])} valider={() => {
+          const ids = retrait.map((m) => m.id);
+          setRetrait([]); setCoches((l) => l.filter((x) => !ids.includes(x)));
+          void supprimer(ids);
+        }}>
+          <ul className="retrait-liste">{retrait.map((m) => <li key={m.id}>{m.titre}</li>)}</ul>
+          <p>Suppression dans l’application seulement : {retrait.length > 1 ? 'les fichiers de ton ordinateur ne sont pas touchés' : 'le fichier de ton ordinateur n’est pas touché'}.{etapesTouchees > 0 && ` ${nombreEtapes(etapesTouchees)} passer${etapesTouchees > 1 ? 'ont' : 'a'} à la musique d’aventure.`}</p>
+        </Fenetre>
+      )}
       {galerie && <Galerie pack={pack} etape={galerie} fermer={() => setGalerie(undefined)} />}
     </>
   );

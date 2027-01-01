@@ -12,7 +12,7 @@ import { creerPartie } from '../../src/services/partie';
 const av = Aventure.parse(brut);
 const JOUR = 86_400_000;
 const image = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
-const musique = { id: 'm1', titre: 'Grotte', type: 'ambiance' as const, credit: '', fichier: new Blob([new Uint8Array([4, 5])], { type: 'audio/mpeg' }) };
+const musique = { id: 'm1', titre: 'Grotte', type: 'specifique' as const, fichier: new Blob([new Uint8Array([4, 5])], { type: 'audio/mpeg' }) };
 const octets = async (b: Blob) => [...new Uint8Array(await b.arrayBuffer())];
 
 describe('sauvegarde complète', () => {
@@ -24,7 +24,7 @@ describe('sauvegarde complète', () => {
     expect(s.fichiers.images[0][0]).toBe('perso/x');
     expect(s.fichiers.images[0][1].type).toBe('image/png');
     expect(await octets(s.fichiers.images[0][1])).toEqual([1, 2, 3]);
-    expect(s.fichiers.musiques[0]).toMatchObject({ id: 'm1', titre: 'Grotte', type: 'ambiance' });
+    expect(s.fichiers.musiques[0]).toMatchObject({ id: 'm1', titre: 'Grotte', type: 'specifique' });
     expect(s.fichiers.musiques[0].fichier.type).toBe('audio/mpeg');
     expect(await octets(s.fichiers.musiques[0].fichier)).toEqual([4, 5]);
   });
@@ -86,5 +86,24 @@ describe('rappel d’export', () => {
     expect(copieAncienne(p, JOUR, 7 * JOUR)).toBe(false);
     expect(copieAncienne(p, JOUR, 9 * JOUR)).toBe(true);
     expect(copieAncienne(p, 3 * JOUR, 30 * JOUR)).toBe(false);
+  });
+});
+
+describe('portraits des personnages', () => {
+  const avec = (nom: string, portrait: string) => ({ ...creerPartie(av, nom, 1), personnages: [{ id: 'a', joueurId: 'j', nom: 'A', classe: '', langues: ['Commun'], portrait, pvMax: 8, ca: 12, perception: 10, niveau: 1, objectif: '', notes: '' }] });
+
+  it('gardent les langues et le portrait dans la sauvegarde', async () => {
+    const p = avec('Portrait', 'perso/portraits/1');
+    const s = await lireSauvegarde(await exporterPartie(p, [], 5, {}, {}, { images: [['perso/portraits/1', image]], musiques: [] }));
+    expect(s.partie.personnages[0]).toMatchObject({ langues: ['Commun'], portrait: 'perso/portraits/1' });
+    expect(s.fichiers.images.map(([x]) => x)).toEqual(['perso/portraits/1']);
+  });
+
+  it('ne sont effacés que si aucune partie ne les utilise, et jamais les autres images du MJ', async () => {
+    const chemins = ['perso/portraits/1', 'perso/portraits/2', 'perso/illustration'];
+    await depotImages.ecrireTout(chemins.map((x) => [`rangement/${x}`, image]));
+    useMagasin.setState({ parties: [{ ...avec('Copie', 'perso/portraits/1'), packId: 'rangement' }] });
+    await useMagasin.getState().rangerPortraits('rangement');
+    expect((await depotImages.chemins('rangement')).sort()).toEqual(['perso/illustration', 'perso/portraits/1']);
   });
 });

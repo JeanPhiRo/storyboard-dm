@@ -6,7 +6,9 @@ import { useImage, useImages } from '../../../etat/images';
 import { vueJoueurs } from '../../../services/diffusion';
 import { versContenu } from '../../../services/pointeur';
 import { BoutonsEcran, ModesEcran } from '../Cadre';
-import { CarteZones, cadreJoueurs } from '../../../composants/CarteZones';
+import { CarteZones, cadreJoueurs, imagesVisages, pionsJoueurs, visagesJoueurs } from '../../../composants/CarteZones';
+import { ListeBoutique } from '../../../composants/ListeBoutique';
+import { SceneIllustree } from '../../../composants/SceneIllustree';
 import { ImageReperes } from '../../../composants/ImageReperes';
 import type { Partie } from '../../../modele/partie';
 
@@ -17,7 +19,8 @@ export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: P
   const vue = aventure && partie ? vueJoueurs(aventure, ecran ? { ...partie, ecran } : partie) : null;
   const url = useImage(aventure?.id, vue?.image);
   const decors = vue?.decors ?? [];
-  const imagesDecors = useImages(aventure?.id, decors.map((d) => d.image));
+  const imagesDecors = useImages(aventure?.id, [...decors, ...(vue?.carte?.secrets ?? [])].map((d) => d.image));
+  const imagesHabitants = useImages(aventure?.id, imagesVisages(vue));
   const racine = useRef<HTMLDivElement>(null);
   const [survol, setSurvol] = useState(false);
   if (!vue) return null;
@@ -29,19 +32,18 @@ export function VueApercu({ grand = false, ecran }: { grand?: boolean; ecran?: P
     <div ref={racine} onPointerEnter={() => setSurvol(true)} onPointerMove={bouger} onPointerLeave={sortir}
       style={{ aspectRatio: '16 / 10', background: '#000', borderRadius: grand ? 16 : 14, overflow: 'hidden', position: 'relative', cursor: actif ? 'crosshair' : 'default',
         border: `${grand ? 2 : 1}px solid ${survol && actif ? 'var(--or)' : 'var(--bordure)'}` }}>
+      {vue.boutique && <ListeBoutique boutique={vue.boutique} titre={vue.titre} reduite={!grand} />}
       {vue.mode === 'noir' && <div className="vide petit">Écran noir</div>}
-      {(vue.mode === 'illustration' || vue.mode === 'region') && (url
-        ? <>
-            {vue.mode === 'illustration' && <img src={url} alt="" aria-hidden style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', filter: 'blur(14px) brightness(0.45)', transform: 'scale(1.1)' }} />}
-            {vue.mode === 'region'
-              ? <ImageReperes url={url} reperes={vue.reperes} grand={grand} />
-              : <img data-pointeur src={url} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'contain' }} />}
-          </>
+      {vue.mode === 'illustration' && (url || vue.pnj?.length
+        ? <SceneIllustree packId={aventure?.id} url={url} pnj={vue.pnj} />
+        : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
+      {vue.mode === 'region' && (url
+        ? <ImageReperes url={url} reperes={vue.reperes} grand={grand} />
         : <div className="vide petit">Pas d’image pour cette scène : les joueurs voient le titre.</div>)}
       {vue.mode === 'carte' && vue.carte && (vue.carte.zones.length || vue.image
-        ? <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} pions={vue.pions} label="Aperçu de la carte des joueurs" />
+        ? <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, 16 / 10)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' as const }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} secrets={vue.carte.secrets?.map((s) => ({ ...s, url: imagesDecors[s.image] }))} pions={pionsJoueurs(vue, imagesHabitants)} visages={visagesJoueurs(vue, imagesHabitants)} label="Aperçu de la carte des joueurs" />
         : <div className="vide petit">Rien de révélé sur cette carte.</div>)}
-      <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{vue.titre}</div>
+      <div style={{ position: 'absolute', left: 10, bottom: 8, fontSize: grand ? 15 : 12, color: '#EEEAE0', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>{!vue.boutique && vue.titre}</div>
       {survol && actif && <div style={{ position: 'absolute', right: 10, top: 8, fontSize: 12, color: 'var(--or)', textShadow: '0 1px 3px #000', pointerEvents: 'none' }}>Les joueurs voient ton pointeur</div>}
     </div>
   );

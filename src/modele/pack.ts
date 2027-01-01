@@ -6,11 +6,14 @@ import { z } from './zod';
 
 const point = z.tuple([z.number(), z.number()]);
 
+// Relation avec le groupe. « captif », « en-fuite » et « mort » viennent des packs et parties d'avant la situation séparée :
+// changerStatutPnj et reprendreStatutsPnj les rangent dans la situation.
 export const StatutPnj = z.enum(['inconnu', 'rencontre', 'allie', 'captif', 'hostile', 'en-fuite', 'mort']);
+export const SituationPnj = z.enum(['libre', 'avec-le-groupe', 'captif', 'en-fuite', 'mort']);
 export const StatutQuete = z.enum(['inconnue', 'connue', 'en-cours', 'terminee', 'echouee']);
 
 export const Effet = z.discriminatedUnion('type', [
-  z.looseObject({ type: z.literal('statutPnj'), pnj: z.string(), statut: StatutPnj }),
+  z.looseObject({ type: z.literal('statutPnj'), pnj: z.string(), statut: StatutPnj, situation: SituationPnj.optional() }),
   z.looseObject({ type: z.literal('statutQuete'), quete: z.string(), statut: StatutQuete }),
   z.looseObject({ type: z.literal('infoPnj'), pnj: z.string(), info: z.string() }),
   z.looseObject({ type: z.literal('px'), montant: z.number() }),
@@ -47,9 +50,15 @@ export const Scene = z.looseObject({
   section: z.string().optional(),
   numero: z.number().optional(),
   titre: z.string(),
+  /** Combat d'une autre étape, joué sur sa propre carte (la rue devant une taverne). Ce n'est pas une étape : il s'ouvre depuis la page de celle-ci. */
+  combatDe: z.string().optional(),
   /** Titre montré aux joueurs quand celui du MJ en dit trop (nom d'un ennemi). */
   titreJoueurs: z.string().optional(),
+  // Onglets « Réservé au MJ » placés avant la page de l'étape (contexte, chapitre), qui devient l'onglet « L'histoire ». Texte modifié : <étape>/presentation/<id>.
+  presentation: z.array(z.looseObject({ id: z.string(), titre: z.string(), texte: z.string() })).optional(),
   encadres: z.array(z.string()).default([]),
+  /** Titre de chaque encadré à lire, dans le même ordre. L'application les réunit en un seul texte (services/lecture.ts). */
+  titresEncadres: z.array(z.string()).optional(),
   notes: z.string().default(''),
   creatures: z.array(z.looseObject({
     monstre: z.string(), nombre: z.number(), note: z.string().optional(),
@@ -71,9 +80,15 @@ export const Scene = z.looseObject({
   tresors: z.array(z.string()).default([]),
   evenements: z.array(z.string()).default([]),
   illustration: z.string().optional(),
+  /** Autres images du lieu, chacune avec son bouton « Afficher <nom> » (ex. « l’intérieur »). Montrées telles quelles aux joueurs. */
+  autresImages: z.array(z.looseObject({ nom: z.string(), image: z.string() })).optional(),
   carte: z.string().optional(),
   zone: z.array(point).optional(),
   etiquette: point.optional(),
+  /** Étape qui se joue dans n'importe quel ordre (un lieu du village) : ni « Précédente » ni « Suivante ». */
+  libre: z.boolean().optional(),
+  /** Boutique ouverte à cette étape. */
+  boutique: z.string().optional(),
 });
 
 export const Carte = z.looseObject({
@@ -87,7 +102,21 @@ export const Carte = z.looseObject({
   imageMJ: z.string().optional(),
   caseMetres: z.number().default(1.5),
   taillecase: z.number().default(20),
+  /** Village : le nom des zones s'affiche sur la carte, et les distances ne se mesurent pas (ni cases, ni repères). */
+  village: z.boolean().optional(),
   decor: z.array(z.looseObject({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
+  /** Lieux secrets, dessinés sur la carte dès que l'info d'un PNJ est révélée (ex. un tunnel). x, y : centre de l'image. */
+  secrets: z.array(z.looseObject({ id: z.string(), nom: z.string(), image: z.string(), x: z.number(), y: z.number(), largeur: z.number().positive(), hauteur: z.number().positive(),
+    pnj: z.string(), info: z.string() })).optional(),
+});
+
+/** Chiffres et identité d'un PNJ, réservés au MJ. « propose » : champs absents des livres. */
+export const FichePnj = z.looseObject({
+  race: z.string(), metier: z.string(), alignement: z.string(), arme: z.string(), ca: z.number(), pv: z.number(),
+  carac: z.tuple([z.number(), z.number(), z.number(), z.number(), z.number(), z.number()]),
+  /** Ce qu'il porte, dit comme `caNote` au bestiaire. */
+  armure: z.string().optional(),
+  source: z.string(), note: z.string().optional(), propose: z.array(z.enum(['alignement', 'arme', 'ca', 'pv', 'carac'])).optional(),
 });
 
 export const Pnj = z.looseObject({
@@ -105,9 +134,41 @@ export const Pnj = z.looseObject({
   imageJoueurs: z.string().optional(),
   cadrage: z.looseObject({ x: z.number(), y: z.number(), taille: z.number().positive() }).optional(),
   statutInitial: StatutPnj.default('inconnu'),
-  infos: z.array(z.looseObject({ id: z.string(), texte: z.string() })).default([]),
+  situationInitiale: SituationPnj.optional(),
+  /** À révéler, dans l'ordre. « groupe » : le titre sous lequel l'info est rangée. */
+  infos: z.array(z.looseObject({ id: z.string(), texte: z.string(), groupe: z.string().optional() })).default([]),
+  /** Dialogues par situation. Présents, ils remplacent ceux des étapes (`scenes[].dialogues`) sur sa fiche. */
+  dialogues: z.array(z.looseObject({ titre: z.string().default(''), textes: z.array(z.string()) })).optional(),
+  /** Place de départ des sections de sa fiche : colonne de gauche, colonne de droite. Absente : la même pour tous. */
+  sections: z.array(z.array(z.string())).length(2).optional(),
   profil: z.string().optional(),
+  /** Présent : le PNJ est un pion dans les combats de ses étapes. Ses PV de référence sont dans la fiche. */
   pv: z.number().optional(),
+  fiche: FichePnj.optional(),
+  /** Appartenance à une faction, réservée au MJ. « rang » : celui du PNJ ; « titre » : celui qu'il offre. « secret » : les habitants l'ignorent. */
+  faction: z.looseObject({ id: z.string(), recrute: z.string().default(''), titre: z.string().default(''), rang: z.string().optional(), secret: z.boolean().optional() }).optional(),
+});
+
+/** Prix en pièces de cuivre : 1 po = 100. */
+export const Article = z.looseObject({ id: z.string(), nom: z.string(), prixPc: z.number().int().nonnegative(), stock: z.number().int().nonnegative(), poidsKg: z.number().nonnegative().optional(), /** Quelques mots, lus aussi par les joueurs. */ description: z.string().default(''), /** Rappel de la règle, réservé au MJ. */ regle: z.string().optional(),
+  /** Colonne de l'inventaire une fois acheté. « potion » : en pile, réparti entre les personnages. */ categorie: z.lazy(() => CategorieObjet).optional(), /** Trousse : nombre d'utilisations de chacune, décomptées une à une. */ utilisations: z.number().int().positive().optional(), dessin: z.string().optional() });
+export const Boutique = z.looseObject({ id: z.string(), nom: z.string(), pnj: z.string().optional(), note: z.string().default(''), /** Argent du marchand au départ, en pièces de cuivre. */ boursePc: z.number().int().nonnegative().default(0), articles: z.array(Article) });
+
+/** Organisation décrite une seule fois, pour tous les PNJ qui en font partie. */
+export const Faction = z.looseObject({
+  id: z.string(),
+  nom: z.string(),
+  description: z.string().default(''),
+  but: z.string().default(''),
+  methodes: z.string().default(''),
+  /** Image du dossier images/, montrée au MJ seulement. */
+  ecusson: z.string().optional(),
+  /** Ce que le MJ peut dire aux joueurs, à voix haute. */
+  dire: z.string().default(''),
+  /** Description détaillée, en Markdown. « secret » : à ne pas révéler aux joueurs. « aCote » : dans la colonne de droite. */
+  sections: z.array(z.looseObject({ titre: z.string(), texte: z.string(), secret: z.boolean().optional(), aCote: z.boolean().optional() })).optional(),
+  /** Rangs de l'organisation, du premier au dernier. « niveau » : niveau minimum du personnage. */
+  rangs: z.array(z.looseObject({ nom: z.string(), texte: z.string().default(''), niveau: z.number().optional() })).optional(),
 });
 
 export const Attaque = z.looseObject({
@@ -138,6 +199,8 @@ export const Monstre = z.looseObject({
   actions: z.array(z.looseObject({ nom: z.string(), texte: z.string(), attaque: Attaque.optional() })).default([]),
   description: z.string().default(''),
   illustration: z.string().optional(),
+  // Attaques multiples : ce que la créature enchaîne à son tour, dans l'ordre, par nom d'attaque. Absent : une seule attaque.
+  attaquesParTour: z.array(z.looseObject({ nom: z.string(), nombre: z.number().int().positive().default(1) })).optional(),
   // Champs ajoutés après la première version : ils restent facultatifs (sans « default »), car un pack
   // déjà installé est relu tel quel, sans repasser par ce schéma.
   detouree: z.boolean().optional(),
@@ -158,6 +221,8 @@ export const Quete = z.looseObject({
   titre: z.string(),
   donneePar: z.string().default(''),
   recompense: z.string().default(''),
+  /** Numéro du chapitre où la quête se poursuit, quand elle ne finit pas dans le sien. */
+  suite: z.number().optional(),
   description: z.string().default(''),
   statutInitial: StatutQuete.default('inconnue'),
 });
@@ -168,7 +233,11 @@ export const Evenement = z.looseObject({
   scene: z.string().optional(),
   detail: z.string().default(''),
   effets: z.array(Effet).default([]),
+  /** Récompense versée dans la bourse. Avec `objet`, c'est une livraison : sans lui dans l'inventaire, rien n'est payé. Hors des effets, pour qu'une app plus ancienne lise encore le pack. */
+  paiement: z.looseObject({ po: z.number().int().positive(), parPersonnage: z.boolean().optional(), objet: z.string().optional() }).optional(),
 });
+
+export const CategorieObjet = z.enum(['potion', 'parchemin', 'important', 'ordinaire']);
 
 export const Objet = z.looseObject({
   id: z.string(),
@@ -176,10 +245,23 @@ export const Objet = z.looseObject({
   valeurPo: z.number().optional(),
   monnaie: z.looseObject({ po: z.number().default(0), pa: z.number().default(0), pc: z.number().default(0) }).optional(),
   description: z.string().default(''),
+  /** Colonne de l'inventaire. Absente : objet ordinaire. */
+  categorie: CategorieObjet.optional(),
+  effet: z.string().optional(),
+  /** Potions : nombre trouvé et couleur (Rouge, Bleu, Vert, Jaune, Violet, Incolore), qui teinte le flacon. */
+  quantite: z.number().int().positive().optional(),
+  couleur: z.string().optional(),
+  /** Parchemins : classes qui peuvent lire le sort. */
+  classes: z.array(z.string()).optional(),
+  /** Image du dossier images/, sinon un dessin de l'app (voir DessinObjet). */
+  image: z.string().optional(),
+  dessin: z.string().optional(),
+  /** Coffre ou bourse : objets rangés dans l'inventaire à sa place. Une liste vide : il n'y a que des pièces. */
+  contient: z.array(z.string()).optional(),
 });
 
 /** Lieu marqué sur la carte de la région, montré aux joueurs une fois la scène `apres` vidée (ex. combat terminé),
- * ou dès qu'elle est « En cours » avec `desEnCours` (ex. lieu atteint). */
+ * ou dès qu'elle est « En cours » avec `desEnCours` (ex. lieu atteint). Avec `quete`, c'est l'attribution de la quête qui le montre. */
 export const RepereRegion = z.looseObject({
   id: z.string(),
   libelle: z.string(),
@@ -187,6 +269,7 @@ export const RepereRegion = z.looseObject({
   y: z.number().min(0).max(1), // fraction de la hauteur
   apres: z.string().optional(), // identifiant de scène ; absent = toujours visible
   desEnCours: z.boolean().optional(), // visible dès que la scène `apres` est commencée, et le reste ensuite
+  quete: z.string().optional(), // identifiant de quête : visible dès qu'elle est attribuée, et le reste une fois finie ou échouée
 });
 export type RepereRegion = z.infer<typeof RepereRegion>;
 
@@ -211,6 +294,9 @@ export const Aventure = z.looseObject({
   quetes: z.array(Quete).default([]),
   evenements: z.array(Evenement).default([]),
   objets: z.array(Objet).default([]),
+  // Facultatif, sans « default » : un pack déjà installé est relu sans repasser par ce schéma.
+  factions: z.array(Faction).optional(),
+  boutiques: z.array(Boutique).optional(),
 });
 
 export type Aventure = z.infer<typeof Aventure>;
@@ -221,8 +307,14 @@ export type Monstre = z.infer<typeof Monstre>;
 export type Quete = z.infer<typeof Quete>;
 export type Evenement = z.infer<typeof Evenement>;
 export type Effet = z.infer<typeof Effet>;
+export type Article = z.infer<typeof Article>;
+export type Boutique = z.infer<typeof Boutique>;
+export type Faction = z.infer<typeof Faction>;
+export type CategorieObjet = z.infer<typeof CategorieObjet>;
 export type Objet = z.infer<typeof Objet>;
 export type Section = z.infer<typeof Section>;
 export type StatutPnj = z.infer<typeof StatutPnj>;
+export type SituationPnj = z.infer<typeof SituationPnj>;
+export type FichePnj = z.infer<typeof FichePnj>;
 export type StatutQuete = z.infer<typeof StatutQuete>;
 export type Point = [number, number];

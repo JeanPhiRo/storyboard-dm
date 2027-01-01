@@ -1,9 +1,12 @@
 // Musiques et illustrations choisies par le MJ pour chaque étape. Elles valent pour toutes les parties d'une aventure.
 import type { Aventure } from '../modele/pack';
-import type { Ambiances, ChoixEtape } from '../modele/partie';
+import type { Ambiances, ChoixEtape, Musique, TypeListe } from '../modele/partie';
+import { etapesDuPack } from './etapes';
 
 /** Dossier des images ajoutées par le MJ, à côté de celles du pack : une mise à jour du pack ne les efface pas. */
 export const DOSSIER_PERSO = 'perso/';
+/** Portraits des personnages : dans le dossier du MJ (gardés et exportés comme ses images), mais hors de la galerie des étapes. */
+export const DOSSIER_PORTRAITS = `${DOSSIER_PERSO}portraits/`;
 
 /** Fixe ou retire (`undefined`) un choix pour une ou plusieurs étapes. */
 export function choisir(a: Ambiances, etapes: string[], champ: keyof ChoixEtape, valeur: string | undefined): Ambiances {
@@ -43,5 +46,36 @@ export function illustrer(av: Aventure, a: Ambiances, images: string[]): Aventur
 
 /** Étapes qui utilisent un morceau ou une image. */
 export function etapesAvec(av: Aventure, a: Ambiances, valeur: string): string[] {
-  return ['intro', ...av.scenes.map((s) => s.id)].filter((id) => Object.values(a[id] ?? {}).includes(valeur));
+  return ['intro', ...etapesDuPack(av).map((s) => s.id)].filter((id) => a[id]?.ambiance === valeur || a[id]?.illustration === valeur);
+}
+
+export const NOMS_TYPES: Record<TypeListe, string> = { aventure: 'Aventure', inquietante: 'Inquiétante', combat: 'Combat' };
+export const estListe = (v: string): v is TypeListe => v in NOMS_TYPES;
+
+/** Musique par défaut d'une étape : « aventure », « inquietante » ou l'identifiant d'un morceau spécifique.
+ * Un morceau déplacé dans une autre liste emmène ses étapes vers cette liste. Sans choix, ou morceau supprimé : aventure. */
+export function musiqueEtape(a: Ambiances, etape: string, musiques: Musique[]): string {
+  const choix = a[etape]?.ambiance;
+  if (choix === 'inquietante') return choix;
+  const m = musiques.find((x) => x.id === choix);
+  if (m?.type === 'specifique') return m.id;
+  return m?.type === 'inquietante' ? 'inquietante' : 'aventure';
+}
+
+/** Ce que le MJ peut lancer depuis une étape, le choix par défaut en premier. En combat, la musique de combat passe devant. */
+export function choixMusiques(a: Ambiances, etape: string, musiques: Musique[], enCombat: boolean): string[] {
+  const defaut = musiqueEtape(a, etape, musiques);
+  return [...new Set(enCombat ? ['combat', 'aventure', 'inquietante', defaut] : [defaut, 'aventure', 'inquietante', 'combat'])];
+}
+
+/** Morceau suivant d'une liste, en boucle. Sans précédent (ou s'il a quitté la liste) : le premier. */
+export function morceauSuivant(musiques: Musique[], type: TypeListe, precedent: string | undefined): Musique | undefined {
+  const liste = musiques.filter((m) => m.type === type);
+  return liste[(liste.findIndex((m) => m.id === precedent) + 1) % liste.length];
+}
+
+/** Versions précédentes : un morceau « ambiance » choisi pour une étape devient spécifique, les autres vont dans l'aventure. */
+export function convertirMusiques(musiques: Musique[], choix: Ambiances[]): Musique[] {
+  const utilises = new Set(choix.flatMap((a) => Object.values(a).map((c) => c.ambiance)));
+  return musiques.map((m) => ((m.type as string) === 'ambiance' ? { ...m, type: utilises.has(m.id) ? 'specifique' : 'aventure' } : m));
 }

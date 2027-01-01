@@ -5,6 +5,7 @@ import { Md } from '../../../composants/Md';
 import type { Monstre } from '../../../modele/pack';
 import { chasseDe, type Chasse } from '../../../services/combat';
 import { sceneEnCours } from '../../../services/partie';
+import { etapeDe } from '../../../services/etapes';
 
 export const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
 export const mod = (v: number) => Math.floor((v - 10) / 2);
@@ -139,7 +140,7 @@ export function EcranBestiaire() {
   if (!aventure || !partie) return null;
   const etape = sceneEnCours(partie) ?? partie.sceneCourante;
   const betes = aventure.monstres.map((m) => ({ m, chasse: chasseDe(aventure, partie, m.id) }));
-  const ici = (b: { chasse: Chasse[] }) => b.chasse.some((c) => c.scene.id === etape);
+  const ici = (b: { chasse: Chasse[] }) => b.chasse.some((c) => etapeDe(aventure, c.scene.id) === etape);
   const choisie = betes.find((b) => b.m.id === monstreSel) ?? betes.find(ici) ?? betes[0];
   if (!choisie) return <main className="principal"><div className="vide">Aucune créature dans ce pack.</div></main>;
   const groupes = [

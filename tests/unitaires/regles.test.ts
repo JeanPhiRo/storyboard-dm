@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterObjet, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
-import { annulerPreparation, apparenceDe, chasseDe, creaturesDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
+import { prendreObjet } from '../../src/services/inventaire';
+import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
+import { centrerZone, ecranEtape, etapeAffichee } from '../../src/services/partie';
+import { annulerPreparation, apparenceDe, chasseDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
+import { visageDuPion } from '../../src/services/habitants';
 import { cadreDeVue, glisser, vueDuCadre, zoomer } from '../../src/services/vueCarte';
 import { ciblesNettes, effetSurJet, geneur, tirDe } from '../../src/services/tir';
 import { flecheVers } from '../../src/services/fleche';
@@ -52,8 +55,7 @@ describe('événements clefs', () => {
     expect(p.journal.filter((j) => j.type === 'evenement')).toHaveLength(1);
   });
   it('ajoute la monnaie d’un trésor à la bourse, une seule fois', () => {
-    let p = ajouterObjet(creerPartie(av, 'x', T), 'obj-sac', 'Sac', undefined, { po: 2, pa: 5, pc: 0 }, T);
-    p = ajouterObjet(p, 'obj-sac', 'Sac', undefined, { po: 2, pa: 5, pc: 0 }, T);
+    const p = prendreObjet(av, prendreObjet(av, creerPartie(av, 'x', T), 'obj-sac', T), 'obj-sac', T);
     expect(p.bourse).toEqual({ po: 2, pa: 5, pc: 0 });
   });
 });
@@ -329,7 +331,7 @@ describe('PNJ hostile dès le départ', () => {
     expect(reprendreStatutsPnj(avH, r)).toBe(r);
     const remis = { ...r, pnj: { [chef.id]: { ...r.pnj[chef.id], statut: 'inconnu' as const } } };
     expect(reprendreStatutsPnj(avH, remis)).toBe(remis);
-    expect(reprendreStatutsPnj(avH, avec('mort')).pnj[chef.id].statut).toBe('mort');
+    expect(reprendreStatutsPnj(avH, avec('mort')).pnj[chef.id]).toMatchObject({ statut: 'hostile', situation: 'mort', connu: true });
   });
 });
 
@@ -345,7 +347,18 @@ describe('image propre à un PNJ', () => {
     expect(apparenceDe(avB, de('x'))).toMatchObject({ illustration: 'bete.webp', portrait: pnj.cadrage, pv: m.pv });
     expect(apparenceDe(avB, de('y'))?.illustration).toBe('loup.webp');
     expect(apparenceDe(avB, { ...de('y'), pnj: 'pnj-nu' })?.illustration).toBe('loup.webp');
-    expect(vueJoueurs(avB, { ...p, combat: c }).ennemis!.find((e) => e.id === 'x')?.image).toBe('bete.webp');
+    // Chez les joueurs, rien ne le trahit tant qu'ils ne l'ont pas reconnu : ni la liste, ni son pion.
+    const vu = (combat: typeof c) => { const v = vueJoueurs(avB, { ...p, combat }); return { liste: v.ennemis!.find((e) => e.id === 'x')?.image, pion: v.pions.find((k) => k.id === 'x')?.visage, tout: JSON.stringify(v) }; };
+    const inconnu = vu(majCombattant(c, 'x', { nomPropre: 'La Bête' }));
+    expect(inconnu.liste).toBe('loup.webp');
+    expect(inconnu.pion).toBeUndefined();
+    expect(inconnu.tout).not.toContain('bete.webp');
+    const reconnue = majCombattant(c, 'x', { nomPropre: 'La Bête', nom: 'La Bête', court: 'LB' });
+    expect(vu(reconnue)).toMatchObject({ liste: 'bete.webp', pion: { image: 'bete.webp', cadrage: pnj.cadrage } });
+    // Reconnu puis caché : plus rien n'est envoyé.
+    expect(vu(majCombattant(reconnue, 'x', { cache: true })).tout).not.toContain('bete.webp');
+    // Une créature ordinaire garde son code.
+    expect(visageDuPion(avB, de('y'))).toBeUndefined();
   });
   it('laisse place, chez les joueurs seulement, à l’image détourée', () => {
     const m = { ...av.monstres[0], illustration: 'loup.jpg', imageJoueurs: 'loup-detoure.webp', imagesArmes: undefined };
@@ -353,9 +366,10 @@ describe('image propre à un PNJ', () => {
     const avB = { ...av, monstres: [m, ...av.monstres.slice(1)], pnj: [...av.pnj, pnj, { ...pnj, id: 'pnj-decor', imageJoueurs: undefined }] };
     const p = devoilee(avecGroupe());
     let c = commencerCombat(['x', 'y', 'z'].reduce((q, id) => ajouterCreature(q, m, id), preparerCombat(avB, p, 's2', () => 10)));
-    c = majCombattant(c, 'x', { cache: false, pnj: 'pnj-bete' });
+    const connu = { cache: false, nom: 'La Bête', nomPropre: 'La Bête' };
+    c = majCombattant(c, 'x', { ...connu, pnj: 'pnj-bete' });
     c = majCombattant(c, 'y', { cache: false });
-    c = majCombattant(c, 'z', { cache: false, pnj: 'pnj-decor' });
+    c = majCombattant(c, 'z', { ...connu, pnj: 'pnj-decor' });
     const image = (id: string) => vueJoueurs(avB, { ...p, combat: c }).ennemis!.find((e) => e.id === id)?.image;
     // Un PNJ sans image détourée garde la sienne : jamais celle, détourée, de sa créature.
     expect([image('x'), image('y'), image('z')]).toEqual(['bete-detouree.webp', 'loup-detoure.webp', 'bete.jpg']);
@@ -395,6 +409,12 @@ describe('Repères de la carte de la région', () => {
     expect(vueJoueurs(avT, avec('non-visitee')).reperes).toHaveLength(0);
     for (const s of ['en-cours', 'visitee', 'videe'] as const) expect(vueJoueurs(avT, avec(s)).reperes).toEqual([{ id: 't', numero: 2, libelle: 'Tanière', x: 0.4, y: 0.4 }]);
   });
+  it('avec une quête, apparaît à son attribution et reste une fois la quête close', () => {
+    const avQ = { ...avR, reperesRegion: [avR.reperesRegion[0], { id: 'q', libelle: 'Arbrefoudre', x: 0.4, y: 0.4, quete: 'q-minerai' }] };
+    const avec = (statut: 'inconnue' | 'connue' | 'en-cours' | 'terminee' | 'echouee'): Partie => { const p = avecGroupe(); return surRegion({ ...p, quetes: { ...p.quetes, 'q-minerai': statut } }); };
+    for (const s of ['inconnue', 'connue'] as const) expect(vueJoueurs(avQ, avec(s)).reperes).toHaveLength(0);
+    for (const s of ['en-cours', 'terminee', 'echouee'] as const) expect(vueJoueurs(avQ, avec(s)).reperes).toEqual([{ id: 'q', numero: 2, libelle: 'Arbrefoudre', x: 0.4, y: 0.4 }]);
+  });
 });
 
 describe('Titre d’une étape sur l’écran des joueurs', () => {
@@ -427,21 +447,25 @@ describe('Une seule scène en cours', () => {
   });
 });
 
-describe('Illustration montrée au passage d’une étape', () => {
-  it('montre l’illustration de l’étape, sinon celle de la dernière étape terminée, une seule fois', async () => {
-    const { passerEnCours, changerStatutScene } = await import('../../src/services/partie');
+describe('Illustration montrée par son bouton', () => {
+  it('changer d’étape ne touche pas à l’écran des joueurs ; le bouton montre l’image de l’étape, sinon la dernière du chapitre', () => {
     const [a, b2] = av.scenes;
-    const avI = { ...av, scenes: av.scenes.map((s) => (s.id === a.id ? { ...s, illustration: 'a.jpg' } : { ...s, illustration: undefined })) };
-    let p = creerPartie(avI, 'x', T);
-    expect(p.ecran).toEqual({ mode: 'illustration', scene: 'intro' });
-    p = passerEnCours(avI, p, a.id);
-    expect(p.ecran.scene).toBe(a.id);
-    expect(vueJoueurs(avI, p).image).toBe('a.jpg');
-    p = { ...p, ecran: { mode: 'noir' } };
-    expect(passerEnCours(avI, p, a.id).ecran.mode).toBe('noir'); // déjà en cours : rien ne change
-    p = passerEnCours(avI, changerStatutScene(p, a.id, 'videe'), b2.id);
-    expect(p.ecran.illustrationDe).toBe(a.id);
-    expect(vueJoueurs(avI, p).image).toBe('a.jpg');
+    const avI = { ...av, scenes: av.scenes.map((s) => (s.id === a.id ? { ...s, illustration: 'a.jpg' } : { ...s, illustration: undefined, ...(s.id === b2.id && { carte: undefined, zone: undefined }) })) };
+    const montrer = (q: Partie, id: string): Partie => ({ ...q, ecran: ecranEtape(avI, q, id) });
+    let p = allerEtape(avI, creerPartie(avI, 'x', T), a.id);
+    expect([p.sceneCourante, p.ecran, etapeAffichee(avI, p, a.id)]).toEqual([a.id, { mode: 'illustration', scene: 'intro' }, false]);
+    p = montrer(p, a.id);
+    expect([vueJoueurs(avI, p).image, etapeAffichee(avI, p, a.id)]).toEqual(['a.jpg', true]);
+    p = allerEtape(avI, p, b2.id);
+    expect([p.ecran.scene, etapeAffichee(avI, p, b2.id)]).toEqual([a.id, false]);
+    p = montrer(p, b2.id);
+    expect([p.ecran.illustrationDe, vueJoueurs(avI, p).image, etapeAffichee(avI, p, b2.id)]).toEqual([a.id, 'a.jpg', true]);
+    expect(allerEtape(avI, { ...p, ecran: { mode: 'noir' } }, a.id).ecran.mode).toBe('noir');
+  });
+  it('un écran qui ne nomme pas son étape reste sur celle que les joueurs voyaient', () => {
+    const [a, b2] = av.scenes;
+    const p = { ...allerEtape(av, creerPartie(av, 'x', T), a.id), ecran: { mode: 'illustration' as const } };
+    expect(allerEtape(av, p, b2.id).ecran).toEqual({ mode: 'illustration', scene: a.id });
   });
 });
 
@@ -503,10 +527,10 @@ describe('après le combat', () => {
     expect(bilanDe({ ...vide, bilans: undefined, pxGroupeDonnes: undefined, pxDonnes: { 'combat:s2': 30 } }, 's2')).toEqual({ parPj: 30, px: 60 });
     expect(bilanDe(avecGroupe(), 's2')).toBeUndefined();
   });
-  it('la liste des créatures suit les renforts et les morts, plateau vidé ou non', () => {
+  it('le compte des créatures suit les renforts et les morts, plateau vidé ou non', () => {
     const { p } = fini();
     const m = av.scenes.find((x) => x.id === 's2')!.creatures[0].monstre;
-    const compte = (q: Partie) => creaturesDe(av, q, 's2').filter((x) => x.monstre === m).map((x) => [x.nombre, x.tues]);
+    const compte = (q: Partie) => chasseDe(av, q, m).filter((x) => x.scene.id === 's2').map((x) => [x.prevus, x.tues]);
     const [[n, tues]] = compte(p);
     expect(compte(avecGroupe())).toEqual([[n, 0]]);
     expect(tues).toBe(1);
@@ -837,6 +861,34 @@ describe('exploration du plateau', () => {
   });
 });
 
+describe('centrer une zone chez les joueurs', () => {
+  const deux = () => centrerZone(devoilee(revelerScene(allerEtape(av, avecGroupe(), 's1'), 's1', true)), 's1');
+  it('ne désigne jamais une zone cachée', () => {
+    expect(vueJoueurs(av, deux()).centre).toBe('s1');
+    const p = centrerZone(revelerScene(devoilee(avecGroupe()), 's1', false), 's1');
+    expect(vueJoueurs(av, p).centre).toBeUndefined();
+    expect(JSON.stringify(vueJoueurs(av, p))).not.toContain('"s1"');
+  });
+  it('un second appui, ou recacher la zone, rend toute la carte', () => {
+    expect(vueJoueurs(av, centrerZone(deux(), undefined)).centre).toBeUndefined();
+    const p = revelerScene(revelerScene(deux(), 's1', false), 's1', true);
+    expect(vueJoueurs(av, p).centre).toBeUndefined();
+    expect(revelerScene(deux(), 's2', false).ecran.centre).toBe('s1'); // une autre zone : rien ne bouge
+  });
+  it('reste en changeant d’étape, en préparant et en terminant un combat', () => {
+    let p = allerEtape(av, deux(), 's2');
+    expect(p.ecran).toEqual({ mode: 'carte', scene: 's2', centre: 's1' });
+    p = ouvrirPreparation(av, p, 's2');
+    expect(p.ecran.centre).toBe('s1');
+    p = terminerCombat(av, { ...p, combat: commencerCombat(p.combat!) }, T);
+    expect(p.ecran.centre).toBe('s1');
+  });
+  it('s’efface avec tout autre choix d’écran', () => {
+    expect(ecranPour(av, deux(), 'illustration').centre).toBeUndefined();
+    expect(ecranPour(av, deux(), 'carte').centre).toBeUndefined();
+  });
+});
+
 describe('repères des cases', () => {
   const carte = { largeur: 600, hauteur: 400, taillecase: 25 };
   it('nomme les lignes de A à Z, puis AA', () => {
@@ -898,6 +950,10 @@ describe("cadre de l'écran des joueurs", () => {
     const [x, , l] = cadreJoueurs(vue('carte.jpg'), 0.1)!;
     expect(x).toBeLessThanOrEqual(0);
     expect(x + l).toBeGreaterThanOrEqual(200);
+  });
+  it('agrandit la zone centrée, et elle seule', () => {
+    expect(cadreJoueurs({ ...vue('carte.jpg'), centre: 'z100' }, 1)).toEqual([90, -10, 120, 120]);
+    expect(cadreJoueurs({ ...vue('carte.jpg'), centre: 'inconnue' }, 1)).toEqual(cadreJoueurs(vue('carte.jpg'), 1));
   });
   it('reste autour des pions en combat sur une carte sans illustration', () => {
     expect(cadreJoueurs(vue(), 1)).toEqual([-10, -10, 120, 120]);

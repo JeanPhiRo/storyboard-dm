@@ -7,20 +7,40 @@
     { "id": "contexte", "titre": "Contexte", "texte": "Le meunier entend des grattements sous son moulin." },
     { "id": "amorce", "titre": "Amorce", "lire": ["Le meunier vous attend devant la porte, une lanterne à la main."], "liste": ["Présenter les personnages"], "reserveMJ": false }
   ],
-  "chapitres": [{ "id": "ch1", "numero": 1, "titre": "Sous le moulin", "description": "" }],
-  "cartes": [{ "id": "cave", "titre": "La cave", "usage": "zones", "largeur": 200, "hauteur": 120, "taillecase": 20 }],
+  "chapitres": [{ "id": "ch1", "numero": 1, "titre": "Sous le moulin", "description": "" }, { "id": "ch2", "numero": 2, "titre": "Le hameau" }],
+  "cartes": [{ "id": "cave", "titre": "La cave", "usage": "zones", "largeur": 200, "hauteur": 120, "taillecase": 20 },
+    { "id": "hameau", "titre": "Le hameau", "usage": "zones", "village": true, "largeur": 300, "hauteur": 200, "taillecase": 20 },
+    { "id": "rue", "titre": "La rue", "usage": "zones", "largeur": 200, "hauteur": 120, "taillecase": 20 }],
   "scenes": [
     { "id": "s1", "chapitre": "ch1", "groupe": "La cave", "numero": 1, "titre": "L’escalier", "carte": "cave", "zone": [[0,0],[100,0],[100,120],[0,120]] },
     { "id": "s2", "chapitre": "ch1", "groupe": "La cave", "numero": 2, "titre": "Le nid", "carte": "cave", "zone": [[100,0],[200,0],[200,120],[100,120]],
-      "creatures": [{ "monstre": "rat", "nombre": 3 }], "pnj": ["pnj-meunier"], "evenements": ["evt-nid"], "tresors": ["obj-sac"] }
+      "creatures": [{ "monstre": "rat", "nombre": 3 }], "pnj": ["pnj-meunier"], "evenements": ["evt-nid"], "tresors": ["obj-sac"] },
+    { "id": "h-pont", "chapitre": "ch2", "groupe": "Le hameau", "titre": "Le pont", "presentation": [{ "id": "contexte", "titre": "Le contexte", "texte": "Le hameau vit de sa forge." }, { "id": "chapitre", "titre": "Le chapitre", "texte": "Faire connaissance avec les habitants." }], "notes": "Un vieux pont de pierre.", "libre": true, "carte": "hameau", "zone": [[0,0],[150,0],[150,200],[0,200]], "etiquette": [75,60] },
+    { "id": "h-forge", "chapitre": "ch2", "groupe": "Le hameau", "titre": "La forge", "libre": true, "carte": "hameau", "zone": [[150,0],[300,0],[300,200],[150,200]], "etiquette": [225,60], "pnj": ["pnj-forgeronne"], "boutique": "b-forge" },
+    { "id": "h-bagarre", "chapitre": "ch2", "titre": "La bagarre", "libre": true, "carte": "rue", "creatures": [{ "monstre": "voyou", "nombre": 1 }] }
   ],
-  "pnj": [{ "id": "pnj-meunier", "nom": "Le meunier", "statutInitial": "rencontre", "infos": [{ "id": "i1", "texte": "Il a perdu une bague." }] }],
-  "monstres": [{ "id": "rat", "nom": "Rat géant", "type": "Petite bête", "ca": 12, "pv": 7, "vitesse": "9 m", "carac": [7,15,11,2,10,4], "fp": "1/8", "px": 25 }],
-  "quetes": [{ "id": "q-rats", "titre": "Chasser les rats", "statutInitial": "connue" }],
+  "pnj": [{ "id": "pnj-meunier", "nom": "Le meunier", "statutInitial": "rencontre",
+      "fiche": { "race": "Humain", "metier": "Meunier", "alignement": "Neutre", "arme": "Fléau, +1, 1d6 contondants", "ca": 11, "pv": 6, "carac": [12,10,11,9,10,13], "source": "pack d’exemple", "propose": ["alignement"] }, "infos": [{ "id": "i1", "texte": "Il a perdu une bague." }] },
+    { "id": "pnj-forgeronne", "nom": "La forgeronne", "faction": { "id": "guilde", "recrute": "Après un service rendu.", "titre": "Apprenti", "rang": "Maître", "secret": true } }],
+  "monstres": [{ "id": "rat", "nom": "Rat géant", "type": "Petite bête", "ca": 12, "pv": 7, "vitesse": "9 m", "carac": [7,15,11,2,10,4], "fp": "1/8", "px": 25 },
+    { "id": "voyou", "nom": "Voyou", "type": "Humanoïde", "ca": 11, "pv": 9, "vitesse": "9 m", "carac": [12,12,10,10,10,10], "fp": "1/8", "px": 25 }],
+  "quetes": [{ "id": "q-rats", "titre": "Chasser les rats", "statutInitial": "connue" }, { "id": "q-minerai", "titre": "Trouver du minerai", "donneePar": "La forgeronne", "suite": 3 }],
   "evenements": [{ "id": "evt-nid", "libelle": "Nid détruit", "scene": "s2", "effets": [
     { "type": "statutQuete", "quete": "q-rats", "statut": "terminee" },
     { "type": "infoPnj", "pnj": "pnj-meunier", "info": "i1" },
     { "type": "px", "montant": 50 }
+  ] }, { "id": "evt-minerai", "libelle": "Mission acceptée : du minerai", "effets": [
+    { "type": "statutQuete", "quete": "q-minerai", "statut": "en-cours" },
+    { "type": "statutPnj", "pnj": "pnj-forgeronne", "statut": "rencontre" },
+    { "type": "objet", "objet": "obj-carte" }
   ] }],
-  "objets": [{ "id": "obj-sac", "nom": "Sac de pièces", "monnaie": { "po": 2, "pa": 5, "pc": 0 } }]
+  "objets": [{ "id": "obj-sac", "nom": "Sac de pièces et une potion", "monnaie": { "po": 2, "pa": 5, "pc": 0 }, "contient": ["obj-potion"] },
+    { "id": "obj-potion", "nom": "Potion de soins", "categorie": "potion", "quantite": 2, "couleur": "Rouge", "effet": "Rend 2d4 + 2 PV." },
+    { "id": "obj-carte", "nom": "Carte du filon", "categorie": "important" }],
+  "factions": [{ "id": "guilde", "nom": "La Guilde grise", "description": "Des artisans qui s’entraident.", "but": "Protéger les métiers.", "methodes": "Des services rendus.", "dire": "Nous n’oublions pas nos amis.", "sections": [{ "titre": "Ce que c’est", "texte": "Une **vieille guilde** du bourg." }, { "titre": "À garder secret", "texte": "Elle cache un trésor.", "secret": true }], "rangs": [{ "nom": "Apprenti", "texte": "Il fait ses preuves." }, { "nom": "Maître", "niveau": 5, "texte": "Il dirige un atelier." }] }],
+  "boutiques": [{ "id": "b-forge", "nom": "La forge", "pnj": "pnj-forgeronne", "note": "Fermée la nuit.", "boursePc": 2000, "articles": [
+    { "id": "clou", "nom": "Clous", "prixPc": 5, "stock": 10, "poidsKg": 0.25, "description": "par 20" },
+    { "id": "epee", "nom": "Épée courte", "prixPc": 1000, "stock": 2, "poidsKg": 1 },
+    { "id": "trousse", "nom": "Trousse de soins", "prixPc": 100, "stock": 4, "description": "10 utilisations", "regle": "Stabilise une créature à 0 point de vie, sans jet.", "categorie": "potion", "utilisations": 10, "dessin": "trousse" }
+  ] }]
 }

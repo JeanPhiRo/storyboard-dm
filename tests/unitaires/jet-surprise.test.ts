@@ -57,7 +57,9 @@ describe('ouvrir le plateau depuis une étape', () => {
   it('laisse le combat en cours et le combat terminé tels quels', () => {
     const p = entrerEtape(av, partie(), avecEnnemis);
     const enCours = { ...p, combat: commencerCombat(p.combat!) };
-    expect(entrerEtape(av, enCours, avecEnnemis).combat?.preparation).toBeUndefined();
+    // Combat en cours : rien ne bouge, même depuis une autre étape.
+    expect(entrerEtape(av, enCours, avecEnnemis)).toBe(enCours);
+    expect(entrerEtape(av, enCours, sansEnnemis)).toBe(enCours);
     const fini = terminerCombat(av, enCours, 0);
     expect(entrerEtape(av, fini, avecEnnemis).combat?.preparation).toBeUndefined();
   });

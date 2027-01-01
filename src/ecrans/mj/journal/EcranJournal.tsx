@@ -1,4 +1,4 @@
-// Journal de séance. PX, bourse et inventaire se gèrent dans « Quêtes et groupe ».
+// Journal de séance. Les PX se gèrent dans « Quêtes », la bourse et les objets dans « Inventaire ».
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import type { TypeEntree } from '../../../modele/partie';

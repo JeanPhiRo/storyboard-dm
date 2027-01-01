@@ -3,7 +3,7 @@ import { createStore, del, entries, get, keys, set, delMany, setMany } from 'idb
 import { Aventure } from '../modele/pack';
 import { nomPropre } from '../services/essai';
 import { DOSSIER_PERSO } from '../services/ambiances';
-import type { Joueur, Musique, Partie } from '../modele/partie';
+import type { Ambiances, Joueur, Musique, Partie } from '../modele/partie';
 
 const packs = createStore(nomPropre('sbdm-packs'), 'packs');
 const images = createStore(nomPropre('sbdm-images'), 'images');
@@ -56,6 +56,8 @@ export const depotParties = {
 export const depotReglages = {
   lire: <T>(cle: string) => get<T>(cle, reglages),
   ecrire: (cle: string, v: unknown) => set(cle, v, reglages),
+  /** Musiques et illustrations choisies, pour toutes les aventures. */
+  ambiances: async () => (await entries<string, Ambiances>(reglages)).filter(([k]) => k.startsWith('ambiances:')).map(([, v]) => v),
 };
 
 // Bibliothèque musicale du MJ : fichiers audio ajoutés depuis son ordinateur, jamais dans un pack.

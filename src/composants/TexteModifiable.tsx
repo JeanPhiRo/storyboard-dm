@@ -7,10 +7,12 @@ interface Props {
   modifie?: string;
   enregistrer(texte: string | undefined): void; // undefined = revenir à l'original
   titre: ReactNode;
+  /** Nom du bouton, s'il y en a plusieurs sur la page. */
+  bouton?: string;
   vide?: string;
 }
 
-export function TexteModifiable({ original, modifie, enregistrer, titre, vide = 'Rien de particulier.' }: Props) {
+export function TexteModifiable({ original, modifie, enregistrer, titre, bouton, vide = 'Rien de particulier.' }: Props) {
   const [brouillon, setBrouillon] = useState<string | null>(null);
   const zone = useRef<HTMLTextAreaElement>(null);
   /** Entoure la sélection d'une marque (**gras**, *italique*, ++souligné++). Sans sélection, place le curseur entre les marques. */
@@ -40,10 +42,10 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, vide = 
       <div className="ligne" style={{ gap: 8 }}>
         <div style={{ flex: 1 }}>{titre}</div>
         {estModifie && brouillon === null && <span className="petit" style={{ color: 'var(--or)' }}>modifié</span>}
-        {brouillon === null && <button className="btn petit" onClick={() => setBrouillon(texte)} aria-label="Modifier ce texte">Modifier</button>}
+        {brouillon === null && <button className="btn petit" onClick={() => setBrouillon(texte)} aria-label={bouton ?? 'Modifier ce texte'}>{texte || !bouton ? 'Modifier' : 'Ajouter'}</button>}
       </div>
       {brouillon === null
-        ? (texte ? <Md texte={texte} /> : <span className="doux">{vide}</span>)
+        ? (texte ? <Md texte={texte} /> : vide && <span className="doux">{vide}</span>)
         : (
           <>
             <div className="ligne" style={{ gap: 6 }} role="toolbar" aria-label="Mise en forme">
@@ -58,7 +60,7 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, vide = 
               <button className="btn petit" onClick={() => setBrouillon(null)}>Annuler</button>
               <span className="espace" />
               {estModifie && <button className="btn petit" onClick={() => { enregistrer(undefined); setBrouillon(null); }}>Revenir au texte du livre</button>}
-              <span className="petit doux">Sélectionne puis G, I ou S (Ctrl+B, I, U) · « - » en début de ligne : liste</span>
+              <span className="petit doux">Sélectionne puis G, I ou S (Ctrl+B, I, U) · « - » en début de ligne : liste · « ---- » seul sur une ligne : séparation</span>
             </div>
           </>
         )}

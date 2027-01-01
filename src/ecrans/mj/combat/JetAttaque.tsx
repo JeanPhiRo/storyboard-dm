@@ -8,7 +8,8 @@ const DUREE = 900;
 const MODES: [ModeJet, string][] = [['desavantage', 'Désav.'], ['normal', 'Normal'], ['avantage', 'Avantage']];
 
 /** `proposer` : montant à mettre dans la fiche de la cible ; vide tant que les dégâts ne sont pas connus. */
-export function JetAttaque({ arme, ca, effet, proposer }: { arme: AttaqueCombat; ca: number; effet?: string; proposer: (montant: string | null) => void }) {
+export function JetAttaque({ arme, ca, effet, proposer, suivante, rate }: { arme: AttaqueCombat; ca: number; effet?: string; proposer: (montant: string | null) => void;
+  /** Attaques multiples : numéro de celle d'après, et ce qui y mène quand celle-ci rate. */ suivante?: number; rate?: () => void }) {
   const [choix, setChoix] = useState<ModeJet>();
   const [toucher, setToucher] = useState<JetToucher>();
   const [degats, setDegats] = useState<JetDegats>();
@@ -56,6 +57,7 @@ export function JetAttaque({ arme, ca, effet, proposer }: { arme: AttaqueCombat;
         <span className="jet-texte" role="status">{!roule && <>
           <strong className={ton}>{toucher.critique ? 'Critique !' : toucher.echec ? 'Échec !' : toucher.touche ? 'Touché' : 'Raté'}</strong>
           <span className="petit doux">{toucher.des[toucher.retenu]} {signe(toucher.bonus)} = {toucher.total} contre {ca}</span></>}</span>
+        {!roule && !toucher.touche && rate && <button type="button" className="btn or" onClick={rate}>{suivante ? `Attaque ${suivante}` : 'Terminé'}</button>}
         {!roule && toucher.touche && <button type="button" className="btn or" onClick={blesser}>{formule ? `Lancer ${ecrire(formule)}` : `${arme.degats} dégâts`}</button>}
       </>}
       {!roule && <button type="button" className="btn" title="Nouveau jet pour toucher" aria-label="Nouveau jet pour toucher" onClick={recommencer}>↻</button>}

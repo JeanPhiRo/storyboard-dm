@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
-import { annulerPreparation, chasseDe, commencerCombat, creaturesDe, enAttente, lettreDe, majCombattant, modifierPv, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, sortirDuCombat, terminerCombat, viderPlateau } from '../../src/services/combat';
+import { annulerPreparation, chasseDe, commencerCombat, enAttente, lettreDe, majCombattant, modifierPv, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, sortirDuCombat, terminerCombat, viderPlateau } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { coderVus, faireVenir, poserEnnemi, remettreSurLaCarte, reprendreEnnemis, retirerDeLaCarte, retires } from '../../src/services/ennemis';
 import { deplacerPion, ouvrirPlateau } from '../../src/services/exploration';
@@ -74,8 +74,7 @@ describe('ennemis de toute la carte', () => {
     expect(ici(p, 's1')).toEqual([B]);
     const pv = av.monstres[0].pv;
     expect(monstres(ouvrirPreparation(av, p, 's1'))).toMatchObject([{ id: B, pv: pv - 1 }]);
-    expect(creaturesDe(av, p, 's1')).toEqual([]);
-    expect(creaturesDe(av, p, 's2')).toMatchObject([{ nombre: 5, tues: 1 }]);
+    expect(chasseDe(av, p, rat)).toMatchObject([{ scene: { id: 's2' }, prevus: 5, tues: 1 }]);
     expect(chasseDe(av, p, rat).reduce((n, c) => n + c.prevus, 0)).toBe(5);
   });
   it('les renforts d’un combat terminé n’y ramènent pas un survivant tué ailleurs', () => {
@@ -109,7 +108,7 @@ describe('ennemis de toute la carte', () => {
 });
 
 describe('codes vus par les joueurs', () => {
-  it('numérote dans l’ordre de découverte, où que se trouve l’ennemi', () => {
+  it('numérote dans l’ordre de découverte, et repart de 1 dans chaque zone', () => {
     let p = revelerScene(lancer(neuve(), 's2'), 's2', true);
     const [x, y] = monstres(p).slice(-2).map((c) => c.id);
     p = montrer(p, y);
@@ -119,11 +118,31 @@ describe('codes vus par les joueurs', () => {
     // Recaché puis revu : même code.
     p = montrer({ ...p, combat: majCombattant(p.combat!, y, { cache: true }) }, y);
     expect(p.combat!.combattants.find((c) => c.id === y)!.court).toBe('R1');
-    // Dans la zone suivante, la numérotation continue, et le survivant garde son code.
+    // Dans la zone suivante, on repart de 1 en sautant le code du survivant venu de l'autre zone, qui garde le sien.
     p = revelerScene(lancer(terminerCombat(av, p, T), 's1'), 's1', true);
     p = montrer(faireVenir(av, p, [y]), A);
     expect(p.combat!.combattants.find((c) => c.id === y)!.court).toBe('R1');
-    expect(p.combat!.combattants.find((c) => c.id === A)!.court).toBe('R3');
+    expect(p.combat!.combattants.find((c) => c.id === A)!.court).toBe('R2');
+  });
+  it('la zone suivante commence à 1, et un arrivant dont le code est pris reçoit le numéro libre suivant', () => {
+    const code = (p: Partie, id: string) => p.combat!.combattants.find((c) => c.id === id)!.court;
+    let p = revelerScene(lancer(neuve(), 's2'), 's2', true);
+    const venu = monstres(p)[0].id;
+    p = montrer(p, venu);
+    expect(code(p, venu)).toBe('R1');
+    p = revelerScene(lancer(viderPlateau(av, terminerCombat(av, p, T)), 's1'), 's1', true);
+    p = montrer(p, A);
+    expect(code(p, A)).toBe('R1');
+    p = faireVenir(av, p, [venu]);
+    expect(code(p, venu)).toMatch(/^R[a-z]+$/);
+    p = montrer(p, venu);
+    expect(code(p, venu)).toBe('R2');
+    p = montrer(p, B);
+    expect(code(p, B)).toBe('R3');
+    // De retour dans sa zone d'origine, chacun y a encore un code différent.
+    p = ouvrirRenforts(av, viderPlateau(av, terminerCombat(av, p, T)), 's2');
+    const codes = monstres(p).map((c) => c.court);
+    expect(new Set(codes).size).toBe(codes.length);
   });
   it('attend que la zone soit dévoilée', () => {
     let p = lancer(neuve(), 's2');
@@ -132,6 +151,15 @@ describe('codes vus par les joueurs', () => {
     expect(p.combat!.combattants.find((c) => c.id === id)!.court).not.toMatch(/\d/);
     p = coderVus(av, revelerScene(p, 's2', true));
     expect(p.combat!.combattants.find((c) => c.id === id)!.court).toBe('R1');
+  });
+  it('un renfort montré puis annulé garde son numéro', () => {
+    const renfort = `s2/c-${rat}-1`;
+    let p = revelerScene(lancer(neuve(), 's1'), 's1', true);
+    p = viderPlateau(av, terminerCombat(av, montrer(montrer(p, A), B), T));
+    p = deplacerPion(av, p, 's1', renfort, 30, 90);
+    p = annulerPreparation(av, montrer(ouvrirRenforts(av, p, 's1'), renfort));
+    p = montrer(ouvrirRenforts(av, p, 's1'), renfort);
+    expect(p.combat!.combattants.find((c) => c.id === renfort)!.court).toBe('R3');
   });
   it('n’envoie jamais un code provisoire aux joueurs', () => {
     let p: Partie = { ...revelerScene(lancer(neuve(), 's2'), 's2', true), ecran: { mode: 'carte', scene: 's2' } };
@@ -158,7 +186,7 @@ describe('partie d’une version précédente', () => {
     expect(enAttente(av, p, 's2')).toEqual([]);
     expect(retires(av, p, 's1')).toEqual([B]);
     expect(reprendreEnnemis(av, p)).toBe(p);
-    expect(Math.max(...monstres(p).map((c) => Number(c.court.slice(1))))).toBe(p.numeros!.cave.R);
+    expect(Math.max(...monstres(p).map((c) => Number(c.court.slice(1))))).toBe(p.numeros!.s2.R);
   });
   it('un combat fini dont on n’a plus les pions ne fait pas revenir ses ennemis', () => {
     const p = reprendreEnnemis(av, { ...neuve(), ennemis: undefined, bilans: { s1: { px: 50, parPj: 50 } } });

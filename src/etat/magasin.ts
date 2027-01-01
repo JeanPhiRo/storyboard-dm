@@ -4,17 +4,21 @@ import { create } from 'zustand';
 import type { Aventure } from '../modele/pack';
 import type { Ambiances, Joueur, Partie } from '../modele/partie';
 import { depotImages, depotJoueurs, depotMusiques, depotPacks, depotParties, depotReglages } from '../depots/magasins';
-import { creerPartie, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, uneSeuleEnCours } from '../services/partie';
+import { cleFiche, dialoguesDe, suivreDitsDuPack } from '../services/fiche';
+import { avecTexte, poserTextes, reprendreTextesRattaches, textesModifies, textesPropres } from '../services/lecture';
+import { creerPartie, reprendreCombatsRattaches, reprendreStatutsPnj, reprendreZones, retenirPxGroupe, revenirEtape, uneSeuleEnCours } from '../services/partie';
 import { reprendrePositions } from '../services/exploration';
-import { coderVus, reprendreEnnemis } from '../services/ennemis';
-import { exporterPartie, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
+import { coderVus, reprendreEnnemis, reprendreHostiles, reprendreMorts, suivreHostiles, suivreMorts } from '../services/ennemis';
+import { reprendreInventaire } from '../services/inventaire';
+import { reprendreGains } from '../services/gains';
+import { exporterPartie, exporterTextes, lirePack, lireSauvegarde, telecharger, type PackLu, type SauvegardeLue } from '../services/import-export';
 import { copieAncienne, nomFichierExport, nomPris, nomsUniques } from '../services/accueil';
-import { DOSSIER_PERSO, choisir, fusionner, illustrer } from '../services/ambiances';
+import { DOSSIER_PERSO, DOSSIER_PORTRAITS, choisir, fusionner, illustrer } from '../services/ambiances';
 import { oublierImages } from './images';
 import { canalMJ, vueJoueurs } from '../services/diffusion';
 import type { Pointeur } from '../services/pointeur';
 
-export type Page = 'accueil' | 'storyboard' | 'pnj' | 'quetes' | 'bestiaire' | 'combat' | 'journal' | 'joueurs' | 'musique' | 'plateau';
+export type Page = 'accueil' | 'storyboard' | 'pnj' | 'quetes' | 'inventaire' | 'bestiaire' | 'combat' | 'journal' | 'joueurs' | 'musique' | 'plateau';
 
 interface Etat {
   pret: boolean;
@@ -36,10 +40,16 @@ interface Etat {
   images: string[];
   /** Ajoute une image de l'ordinateur et rend son chemin, ou null si ce n'est pas une image lisible. */
   ajouterImage(f: File): Promise<string | null>;
+  /** Range un portrait déjà recadré et rend son chemin. */
+  ajouterPortrait(b: Blob): Promise<string | null>;
+  /** Efface les portraits qu'aucune partie de cette aventure n'utilise plus. */
+  rangerPortraits(packId: string): Promise<void>;
   supprimerImage(chemin: string): Promise<void>;
   /** Le pointeur n'est montré aux joueurs que si le MJ l'a activé (décoché à chaque ouverture). */
   pointeurActif: boolean;
   activerPointeur(actif: boolean): void;
+  /** Largeur sur hauteur de la carte chez les joueurs. Absente tant que leur fenêtre n'a pas montré de carte. */
+  formeJoueurs?: number;
   ouvrirApercu(): void;
   fermerApercu(): void;
   pnjSel?: string;
@@ -66,13 +76,15 @@ interface Etat {
   reporterExport(): void;
   /** Exporte une partie sans l'ouvrir, avec le même contenu que depuis la partie ouverte. */
   exporterDepuisAccueil(id: string): Promise<void>;
+  /** Télécharge seulement les textes réécrits qui diffèrent du pack. Ne compte pas comme une copie de la partie. */
+  exporterMesTextes(id: string): Promise<void>;
   lireFichierSauvegarde(f: File): Promise<SauvegardeLue | null>;
   restaurer(s: SauvegardeLue, nom: string): Promise<void>;
   effacerErreur(): void;
 }
 
 let minuterie: ReturnType<typeof setTimeout> | undefined;
-const canal = typeof BroadcastChannel !== 'undefined' ? canalMJ() : null;
+const canal = typeof BroadcastChannel !== 'undefined' ? canalMJ((formeJoueurs) => { if (formeJoueurs !== useMagasin.getState().formeJoueurs) useMagasin.setState({ formeJoueurs }); }) : null;
 let derniereVue = '';
 
 /** Envoie le pointeur du MJ à l'écran des joueurs (message très léger : envoyé à chaque mouvement). */
@@ -91,7 +103,9 @@ async function copier(partie: Partie, textes: Record<string, string>, ambiances?
   if (exportEnCours) return;
   useMagasin.setState({ exportEnCours: true });
   try {
-    const chemins = (await depotImages.chemins(partie.packId)).filter((x) => x.startsWith(DOSSIER_PERSO));
+    // Les portraits des autres parties ne regardent pas celle-ci.
+    const siens = partie.personnages.map((x) => x.portrait);
+    const chemins = (await depotImages.chemins(partie.packId)).filter((x) => x.startsWith(DOSSIER_PERSO) && (!x.startsWith(DOSSIER_PORTRAITS) || siens.includes(x)));
     const images = await Promise.all(chemins.map(async (x) => [x, await depotImages.lire(`${partie.packId}/${x}`)] as const));
     const fichiers = { images: images.filter((x): x is [string, Blob] => !!x[1]), musiques: await depotMusiques.toutes() };
     telecharger(await exporterPartie(partie, joueurs, Date.now(), textes, ambiances, fichiers), nomFichierExport(partie.nom));
@@ -119,8 +133,7 @@ export const useMagasin = create<Etat>((set, get) => ({
   textes: {},
   ecrireTexte(cle, v) {
     const av = get().aventure; if (!av) return;
-    const textes = { ...get().textes };
-    if (v === undefined) delete textes[cle]; else textes[cle] = v;
+    const textes = avecTexte(get().textes, cle, v);
     set({ textes });
     void depotReglages.ecrire(`textes:${av.id}`, textes);
   },
@@ -152,6 +165,24 @@ export const useMagasin = create<Etat>((set, get) => ({
       set({ erreur: `Image non enregistrée : ${(e as Error).message}` });
       return null;
     }
+  },
+  async ajouterPortrait(b) {
+    const av = get().aventure; if (!av) return null;
+    try {
+      const chemin = `${DOSSIER_PORTRAITS}${crypto.randomUUID()}`;
+      await depotImages.ecrire(`${av.id}/${chemin}`, b);
+      set({ images: [...get().images, chemin] });
+      return chemin;
+    } catch (e) {
+      set({ erreur: `Portrait non enregistré : ${(e as Error).message}` });
+      return null;
+    }
+  },
+  async rangerPortraits(packId) {
+    const utiles = new Set(get().parties.filter((p) => p.packId === packId).flatMap((p) => p.personnages.map((x) => x.portrait)));
+    const perdus = (await depotImages.chemins(packId)).filter((x) => x.startsWith(DOSSIER_PORTRAITS) && !utiles.has(x));
+    for (const x of perdus) await depotImages.supprimer(`${packId}/${x}`);
+    if (perdus.length && get().aventure?.id === packId) set({ images: get().images.filter((x) => !perdus.includes(x)) });
   },
   async supprimerImage(chemin) {
     const av = get().aventure; if (!av || !chemin.startsWith(DOSSIER_PERSO)) return;
@@ -188,7 +219,11 @@ export const useMagasin = create<Etat>((set, get) => ({
     }
   },
 
-  aller(page, opts) { set({ page, pnjSel: opts?.pnj ?? get().pnjSel, monstreSel: opts?.monstre ?? get().monstreSel }); },
+  aller(page, opts) {
+    const { aventure, partie } = get();
+    if (aventure && partie && page !== 'plateau' && page !== 'combat' && revenirEtape(aventure, partie) !== partie) get().maj(revenirEtape);
+    set({ page, pnjSel: opts?.pnj ?? get().pnjSel, monstreSel: opts?.monstre ?? get().monstreSel });
+  },
 
   async lireFichierPack(f) {
     try {
@@ -201,6 +236,7 @@ export const useMagasin = create<Etat>((set, get) => ({
 
   async installerPack({ aventure, images }) {
     try {
+      const ancien = get().aventures.find((a) => a.id === aventure.id);
       await depotImages.supprimerPack(aventure.id);
       await depotImages.ecrireTout(images);
       await depotPacks.ecrire(aventure);
@@ -208,6 +244,19 @@ export const useMagasin = create<Etat>((set, get) => ({
       canal?.images(aventure.id);
       const aventures = [...get().aventures.filter((a) => a.id !== aventure.id), aventure];
       set({ aventures });
+      if (ancien) {
+        // Un texte identique à celui de l'ancien pack ou du nouveau n'est plus une modification : il suit le pack.
+        const cle = `textes:${aventure.id}`;
+        const avant = (await depotReglages.lire<Record<string, string>>(cle)) ?? {};
+        const textes = textesPropres(aventure, textesPropres(ancien, avant));
+        await depotReglages.ecrire(cle, textes);
+        const suivre = (p: Partie) => (p.packId !== aventure.id ? p
+          : suivreDitsDuPack(p, (id) => dialoguesDe(ancien, id, avant[cleFiche(id, 'dialogues')]), (id) => dialoguesDe(aventure, id, textes[cleFiche(id, 'dialogues')])));
+        const parties = get().parties.map(suivre);
+        for (const [i, p] of parties.entries()) if (p !== get().parties[i]) await depotParties.ecrire(p);
+        set({ parties, partie: get().partie && suivre(get().partie as Partie) });
+        if (get().aventure?.id === aventure.id) set({ textes });
+      }
       if (get().aventure?.id === aventure.id) {
         set({ images: await depotImages.chemins(aventure.id) });
         get().changerAmbiances((a) => a);
@@ -249,7 +298,7 @@ export const useMagasin = create<Etat>((set, get) => ({
     await depotReglages.ecrire('derniere-partie', id);
     // Textes modifiés : rangés par aventure. Ceux saisis dans une partie (première version) y sont repris une fois.
     let textes = (await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)) ?? {};
-    let partie = reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p))))));
+    let partie = reprendreCombatsRattaches(av, reprendreGains(av, reprendreInventaire(av, reprendreHostiles(reprendreMorts(reprendreStatutsPnj(av, reprendreEnnemis(av, reprendrePositions(av, retenirPxGroupe(uneSeuleEnCours(reprendreZones(p)))))))))));
     if (partie !== p) await depotParties.ecrire(partie);
     if (partie.textes && Object.keys(partie.textes).length) {
       textes = { ...textes, ...partie.textes };
@@ -257,6 +306,8 @@ export const useMagasin = create<Etat>((set, get) => ({
       partie = { ...partie, textes: undefined };
       await depotParties.ecrire(partie);
     }
+    const repris = reprendreTextesRattaches(av, textes);
+    if (repris !== textes) await depotReglages.ecrire(`textes:${av.id}`, textes = repris);
     // Musiques choisies partie par partie (versions précédentes) : elles complètent les choix de l'aventure, sans les remplacer.
     let ambiances = (await depotReglages.lire<Ambiances>(`ambiances:${av.id}`)) ?? {};
     if (partie.musiques) {
@@ -281,14 +332,16 @@ export const useMagasin = create<Etat>((set, get) => ({
   },
 
   async supprimerPartie(id) {
+    const packId = get().parties.find((p) => p.id === id)?.packId;
     await depotParties.supprimer(id);
     set({ parties: get().parties.filter((p) => p.id !== id) });
+    if (packId) await get().rangerPortraits(packId);
   },
 
   maj(f) {
     const { aventure, partie } = get();
     if (!aventure || !partie) return;
-    const p = { ...coderVus(aventure, f(aventure, partie)), modifieLe: Date.now() };
+    const p = { ...suivreHostiles(partie, suivreMorts(partie, coderVus(aventure, f(aventure, partie)))), modifieLe: Date.now() };
     set({ partie: p, parties: get().parties.map((x) => (x.id === p.id ? p : x)) });
     diffuser(aventure, p);
     clearTimeout(minuterie);
@@ -312,6 +365,19 @@ export const useMagasin = create<Etat>((set, get) => ({
     await copier(partie, textes, await depotReglages.lire<Ambiances>(`ambiances:${partie.packId}`));
   },
 
+  async exporterMesTextes(id) {
+    const partie = get().parties.find((p) => p.id === id);
+    const av = get().aventures.find((a) => a.id === partie?.packId);
+    if (!partie || !av) return;
+    try {
+      const textes = textesModifies(av, { ...(await depotReglages.lire<Record<string, string>>(`textes:${av.id}`)), ...partie.textes });
+      if (textes.length === 0) { set({ erreur: 'Aucun texte à exporter : ils sont tous identiques à ceux du pack.' }); return; }
+      telecharger(exporterTextes(av, partie.nom, textes), nomFichierExport(partie.nom, new Date(), '_textes.json'));
+    } catch (e) {
+      set({ erreur: `Textes non exportés : ${(e as Error).message}` });
+    }
+  },
+
   reporterExport() { set({ rappelExport: false }); },
 
   async lireFichierSauvegarde(f) {
@@ -329,7 +395,7 @@ export const useMagasin = create<Etat>((set, get) => ({
       const partie = { ...s.partie, nom: nom.trim() };
       if (s.textes && Object.keys(s.textes).length) {
         const cle = `textes:${s.partie.packId}`;
-        await depotReglages.ecrire(cle, { ...((await depotReglages.lire<Record<string, string>>(cle)) ?? {}), ...s.textes });
+        await depotReglages.ecrire(cle, poserTextes((await depotReglages.lire<Record<string, string>>(cle)) ?? {}, s.textes));
       }
       if (s.ambiances && Object.keys(s.ambiances).length) {
         const cle = `ambiances:${s.partie.packId}`;

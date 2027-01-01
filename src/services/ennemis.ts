@@ -1,8 +1,8 @@
 // Ennemis de toute une carte, hors du combat en cours : les appeler, les retirer, et leur donner un code quand les joueurs les découvrent.
 import type { Aventure, Point } from '../modele/pack';
 import type { Combat, Combattant, Partie } from '../modele/partie';
-import { dansZone, enAttente, ennemisDeCarte, lettreDe, profilDe, remplacerListe, tirerInitiatives, trier } from './combat';
-import { zoneDevoilee, zonesVoisines } from './partie';
+import { dansZone, enAttente, ennemisDeCarte, lettreDe, profilDe, remplacerListe, sansDoublon, tirerInitiatives, trier } from './combat';
+import { changerSituationPnj, changerStatutPnj, pnjConnu, zoneDevoilee, zonesVoisines } from './partie';
 
 /** Combat qui se prépare : les joueurs n'en voient encore aucun pion, sauf s'il a été rouvert. */
 export const enPreparation = (c: Combat | null) => !!c?.preparation && !c.reprise && !c.renforts;
@@ -19,7 +19,7 @@ export function faireVenir(av: Aventure, p: Partie, ids: string[]): Partie {
   if (!c || c.termine) return p;
   const venus = enAttente(av, p, c.scene).map((e) => e.pion).filter((x) => ids.includes(x.id));
   if (venus.length === 0) return p;
-  return { ...p, combat: remplacerListe(c, trier([...c.combattants, ...tirerInitiatives(av, venus, c.combattants)])) };
+  return { ...p, combat: remplacerListe(c, trier([...c.combattants, ...tirerInitiatives(av, sansDoublon(av, venus, c.combattants), c.combattants)])) };
 }
 
 /** Un ennemi venu d'une autre zone et posé dans celle du combat y entre aussitôt. Un ennemi sorti du combat, resté dans la zone, peut être déplacé sans y revenir. */
@@ -35,16 +35,15 @@ export function retirerDeLaCarte(p: Partie, id: string): Partie {
 
 /** Ennemis vivants que le MJ a retirés de cette carte. */
 export function retires(av: Aventure, p: Partie, sceneId: string): string[] {
-  return ennemisDeCarte(av, p, sceneId).filter(({ pion }) => p.ennemis?.[pion.id]?.retire && pion.pv > 0 && !pion.compte).map((e) => e.pion.id);
+  return ennemisDeCarte(av, p, sceneId).filter(({ pion }) => p.ennemis?.[pion.id]?.retire && pion.pv > 0 && (!pion.compte || pion.calme || pion.repris)).map((e) => e.pion.id);
 }
 
 export function remettreSurLaCarte(av: Aventure, p: Partie, sceneId: string): Partie {
   return { ...p, ennemis: { ...p.ennemis, ...Object.fromEntries(retires(av, p, sceneId).map((id) => [id, { ...p.ennemis?.[id], retire: undefined }])) } };
 }
 
-const cleCarte = (av: Aventure, sceneId: string) => av.scenes.find((s) => s.id === sceneId)?.carte ?? sceneId;
-
-/** Numérote chaque ennemi quand les joueurs le voient pour la première fois : le premier gobelin vu est G1, où qu'il se cachait.
+/** Numérote chaque ennemi quand les joueurs le voient pour la première fois : dans chaque zone, le premier gobelin vu est G1.
+ * Un numéro déjà porté par un ennemi venu d'une autre zone est sauté.
  * Le numéro ne dit donc rien de ceux qu'ils n'ont pas vus. L'ennemi garde ensuite son code, même recaché. */
 export function coderVus(av: Aventure, p: Partie): Partie {
   const c = p.combat;
@@ -52,15 +51,87 @@ export function coderVus(av: Aventure, p: Partie): Partie {
   const provisoire = (x: Combattant) => x.camp !== 'pj' && x.nom === x.court && x.nom !== x.nomPropre && /^[A-Z][a-z]+$/.test(x.court);
   const vus = c.combattants.filter((x) => provisoire(x) && !x.cache && !dansLeNoir(av, p, c.scene, x));
   if (vus.length === 0) return p;
-  const cle = cleCarte(av, c.scene);
-  const numeros = { ...p.numeros?.[cle] };
+  const pris = new Set(c.combattants.map((x) => x.court));
+  const numeros = { ...p.numeros?.[c.scene] };
   const codes = new Map(vus.map((x) => {
     const lettre = lettreDe(av, profilDe(av, x));
-    numeros[lettre] = (numeros[lettre] ?? 0) + 1;
+    do numeros[lettre] = (numeros[lettre] ?? 0) + 1; while (pris.has(`${lettre}${numeros[lettre]}`));
     return [x.id, `${lettre}${numeros[lettre]}`];
   }));
   const combattants = c.combattants.map((x) => { const code = codes.get(x.id); return code ? { ...x, nom: code, court: code } : x; });
-  return { ...p, numeros: { ...p.numeros, [cle]: numeros }, combat: { ...c, combattants } };
+  return { ...p, numeros: { ...p.numeros, [c.scene]: numeros }, combat: { ...c, combattants } };
+}
+
+const estMort = (x: Pick<Combattant, 'pv' | 'assomme'>) => x.pv === 0 && !x.assomme;
+
+/** Un PNJ tué en combat passe à « Mort » dès 0 PV. Soigné, assommé ou relevé ensuite, il redevient ce qu'il était,
+ * sauf si le MJ a choisi sa situation lui-même entre-temps. */
+export function suivreMorts(avant: Partie, p: Partie): Partie {
+  const c = p.combat;
+  if (!c || c === avant.combat || enPreparation(c)) return p;
+  return c.combattants.reduce((r, x) => {
+    const y = avant.combat?.combattants.find((k) => k.id === x.id);
+    if (!x.pnj || !y) return r;
+    const mort = estMort(x), e = r.pnj[x.pnj];
+    if (mort === (estMort(y) && !enPreparation(avant.combat))) return r;
+    if (mort) return e?.situation === 'mort' ? r : tuer(r, x.pnj);
+    if (e?.situation !== 'mort' || !e.avantMort) return r;
+    const { avantMort, ...reste } = e;
+    return { ...r, pnj: { ...r.pnj, [x.pnj]: { ...reste, situation: avantMort.situation, visible: avantMort.visible, place: avantMort.place } } };
+  }, p);
+}
+
+function tuer(p: Partie, pnj: string): Partie {
+  const e = p.pnj[pnj], r = changerSituationPnj(p, pnj, 'mort');
+  return { ...r, pnj: { ...r.pnj, [pnj]: { ...r.pnj[pnj], avantMort: { situation: e?.situation, visible: e?.visible, place: e?.place } } } };
+}
+
+/** PNJ dans le camp ennemi d'un combat commencé. Une préparation rouverte en plein combat ne l'interrompt pas. */
+const seBat = (c: Combat | null, x: Combattant | undefined): boolean => !!c && !c.termine && (!c.preparation || !!c.reprise) && !!x?.pnj && x.camp === 'monstre' && !x.calme;
+
+/** Un PNJ que le groupe combat devient hostile : au début du combat, ou quand il y entre. Le MJ peut ensuite changer son statut. */
+export function suivreHostiles(avant: Partie, p: Partie): Partie {
+  const c = p.combat;
+  if (!c || c === avant.combat) return p;
+  return c.combattants.filter((x) => x.pv > 0 && seBat(c, x) && !seBat(avant.combat, avant.combat?.combattants.find((k) => k.id === x.id)))
+    .reduce((r, x) => rendrePnjHostile(r, x.pnj!), p);
+}
+
+/** Son nom n'est pas dévoilé pour autant : les joueurs peuvent se battre contre un inconnu. */
+function rendrePnjHostile(p: Partie, pnj: string): Partie {
+  const e = p.pnj[pnj];
+  if (e?.statut === 'hostile' || e?.situation === 'avec-le-groupe') return p;
+  const connu = pnjConnu(p, pnj), r = changerStatutPnj(p, pnj, 'hostile');
+  return { ...r, pnj: { ...r.pnj, [pnj]: { ...r.pnj[pnj], connu } } };
+}
+
+/** Pions des combats commencés, terminés ou non, dans leur état le plus récent. */
+function pionsCombattus(p: Partie): Combattant[] {
+  const pions = new Map<string, Combattant>();
+  for (const x of Object.values(p.bilans ?? {}).flatMap((b) => b.plateau?.combattants ?? [])) {
+    // Son état le plus récent : il a pu mourir ou être soigné dans une autre zone.
+    const e = p.ennemis?.[x.id] ?? x;
+    pions.set(x.id, { ...x, pv: e.pv ?? x.pv, assomme: e.assomme });
+  }
+  for (const x of p.combat && !enPreparation(p.combat) ? p.combat.combattants : []) pions.set(x.id, x);
+  return [...pions.values()];
+}
+
+/** Partie d'une version précédente : les PNJ déjà combattus passent à « Hostile », une seule fois.
+ * Seulement si le MJ n'a pas choisi leur statut : encore inconnus, ou reconnus au combat puis tués. */
+export function reprendreHostiles(p: Partie): Partie {
+  if (p.hostilesSuivis) return p;
+  return pionsCombattus(p).filter((x) => {
+    const e = x.pnj && x.camp === 'monstre' && !x.calme ? p.pnj[x.pnj] : undefined;
+    return e?.statut === 'inconnu' || (e?.statut === 'rencontre' && e.initial === 'inconnu' && !!e.connu && estMort(x));
+  }).reduce<Partie>((r, x) => rendrePnjHostile(r, x.pnj!), { ...p, hostilesSuivis: true });
+}
+
+/** Partie d'une version précédente : les PNJ ennemis déjà tués passent à « Mort », une seule fois. */
+export function reprendreMorts(p: Partie): Partie {
+  if (p.mortsSuivies) return p;
+  const morts = pionsCombattus(p).filter((x) => x.pnj && x.camp === 'monstre' && estMort(x) && p.pnj[x.pnj]?.situation !== 'mort');
+  return morts.reduce<Partie>((r, x) => tuer(r, x.pnj!), { ...p, mortsSuivies: true });
 }
 
 /** Partie d'une version précédente : les pions des combats reçoivent l'identifiant de leur zone, gardent leur code,
@@ -72,7 +143,7 @@ export function reprendreEnnemis(av: Aventure, p: Partie): Partie {
   const reprendre = (c: Combat): Combat => {
     const pjs = new Set(c.combattants.filter((x) => x.camp === 'pj').map((x) => x.id));
     const id = <T extends string | undefined>(x: T) => (x && !pjs.has(x) ? `${c.scene}/${x}` : x) as T;
-    const n = (numeros[cleCarte(av, c.scene)] ??= {});
+    const n = (numeros[c.scene] ??= {});
     for (const x of c.combattants) {
       const code = x.camp === 'pj' ? null : /^([A-Z])(\d+)$/.exec(x.court);
       if (code) n[code[1]] = Math.max(n[code[1]] ?? 0, Number(code[2]));
