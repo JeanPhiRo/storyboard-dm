@@ -38,7 +38,7 @@ export function PanneauBoutique({ boutique }: { boutique: Boutique }) {
         {(achats.length > 0 || rachats.length > 0) && <section className="carte">
           <h2 className="t">Échanges</h2>
           {[...rachats].reverse().map((v) => <Echange key={v.id} nom={v.nom} detail={`Racheté ${montant(v.prixPc)}`} annuler={() => maj((av, p) => annulerRachat(av, p, boutique, v.id))} />)}
-          {[...achats].reverse().map((o) => <Echange key={o.id} nom={o.nom} detail={`Vendu ${montant(o.achat!.prixPc)}`} annuler={() => maj((_, p) => annulerAchat(p, boutique, o.id))} />)}
+          {[...achats].reverse().map((o) => <Echange key={o.id} nom={o.quantite !== undefined && o.achat!.quantite > 1 ? `${o.nom} × ${o.achat!.quantite}` : o.nom} detail={`Vendu ${montant(o.achat!.prixPc)}`} annuler={() => maj((_, p) => annulerAchat(p, boutique, o.id))} />)}
         </section>}
         {boutique.note && <section className="carte"><h2 className="t">Bon à savoir</h2><p className="petit sans-marge">{boutique.note}</p></section>}
       </div>
@@ -88,6 +88,7 @@ function Rachat({ boutique }: { boutique: Boutique }) {
 function LigneArticle({ boutique, article, ouvert, basculer, fermer }: { boutique: Boutique; article: Article; ouvert: boolean; basculer: () => void; fermer: () => void }) {
   const { partie, maj } = useMagasin();
   const [quantite, setQuantite] = useState(1);
+  const [regle, setRegle] = useState(false);
   if (!partie) return null;
   const { prixPc, stock } = etatArticle(partie, boutique, article);
   const total = prixPc * quantite;
@@ -95,7 +96,9 @@ function LigneArticle({ boutique, article, ouvert, basculer, fermer }: { boutiqu
   return (
     <div className={`boutique-article ${ouvert ? 'ouvert' : ''} ${stock === 0 ? 'epuise' : ''}`}>
       <div className="boutique-ligne">
-        <span className="boutique-nom"><strong>{article.nom}</strong>{article.description && <span className="petit doux">{article.description}</span>}</span>
+        <span className="boutique-nom">{article.regle
+          ? <button className="boutique-regle-bouton" aria-expanded={regle} title={regle ? 'Cacher la règle' : 'Voir la règle'} onClick={() => setRegle(!regle)}>{article.nom}</button>
+          : <strong>{article.nom}</strong>}{article.description && <span className="petit doux">{article.description}</span>}</span>
         <span className="doux">{ecrirePoids(article.poidsKg)}</span>
         <span className="boutique-prix"><Valeur libelle={`Prix : ${article.nom}`} texte={ecrirePrix(prixPc)} corrige={corrige} aide={corrige ? `Prix de départ : ${ecrirePrix(article.prixPc)}. Cliquer pour changer` : undefined}
           changer={(t) => { const v = lirePrix(t); if (v !== undefined) maj((_, p) => corrigerArticle(p, boutique, article, { prixPc: v })); }} />
@@ -103,6 +106,7 @@ function LigneArticle({ boutique, article, ouvert, basculer, fermer }: { boutiqu
         <Valeur libelle={`Stock : ${article.nom}`} texte={stock === 0 ? 'Épuisé' : String(stock)} changer={(t) => { if (/^\d+$/.test(t.trim())) maj((_, p) => corrigerArticle(p, boutique, article, { stock: Number(t) })); }} />
         <button className={`btn petit ${ouvert ? '' : 'contour-or'}`} aria-expanded={ouvert} disabled={stock === 0 && !ouvert} aria-label={`${ouvert ? 'Fermer' : 'Vendre'} : ${article.nom}`} onClick={() => { setQuantite(1); basculer(); }}>{ouvert ? 'Fermer' : 'Vendre'}</button>
       </div>
+      {article.regle && (regle || ouvert) && <p className="boutique-regle petit">{article.regle}</p>}
       {ouvert && (
         <div className="boutique-vente">
           <div className="boutique-quantite" role="group" aria-label="Quantité">

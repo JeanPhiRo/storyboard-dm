@@ -35,6 +35,7 @@
   "factions": [{ "id": "guilde", "nom": "La Guilde grise", "description": "Des artisans qui s’entraident.", "but": "Protéger les métiers.", "methodes": "Des services rendus.", "dire": "Nous n’oublions pas nos amis.", "sections": [{ "titre": "Ce que c’est", "texte": "Une **vieille guilde** du bourg." }, { "titre": "À garder secret", "texte": "Elle cache un trésor.", "secret": true }], "rangs": [{ "nom": "Apprenti", "texte": "Il fait ses preuves." }, { "nom": "Maître", "niveau": 5, "texte": "Il dirige un atelier." }] }],
   "boutiques": [{ "id": "b-forge", "nom": "La forge", "pnj": "pnj-forgeronne", "note": "Fermée la nuit.", "boursePc": 2000, "articles": [
     { "id": "clou", "nom": "Clous", "prixPc": 5, "stock": 10, "poidsKg": 0.25, "description": "par 20" },
-    { "id": "epee", "nom": "Épée courte", "prixPc": 1000, "stock": 2, "poidsKg": 1 }
+    { "id": "epee", "nom": "Épée courte", "prixPc": 1000, "stock": 2, "poidsKg": 1 },
+    { "id": "trousse", "nom": "Trousse de soins", "prixPc": 100, "stock": 4, "description": "10 utilisations", "regle": "Stabilise une créature à 0 point de vie, sans jet.", "categorie": "potion", "utilisations": 10, "dessin": "trousse" }
   ] }]
 }

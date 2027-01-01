@@ -801,6 +801,7 @@ details.suivi-groupe > summary { cursor: pointer; }
 .inv-pas { width: 26px; height: 26px; padding: 0; border: 1px solid var(--bordure-ctrl); border-radius: 7px; background: var(--surface); color: var(--encre); }
 .inv-pas:disabled { opacity: 0.35; cursor: default; }
 .inv-boire { width: auto; padding: 0 8px; margin-left: 6px; font-size: 12px; color: var(--soin); }
+.inv-parts > .inv-utilisations { padding-left: 10px; }
 .inv-stock { margin-right: 2px; }
 .inv-classes { display: flex; flex-wrap: wrap; gap: 4px; }
 .inv-classes .pastille { border: 1px solid transparent; background: var(--surface); }
@@ -861,6 +862,11 @@ details.suivi-groupe > summary { cursor: pointer; }
 .boutique-article.ouvert { background: var(--creux); }
 .boutique-article.epuise .boutique-nom, .boutique-article.epuise .boutique-ligne > span { color: var(--encre-douce); }
 .boutique-nom { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; }
+.boutique-regle-bouton { padding: 0; border: 0; background: none; color: inherit; font-weight: 600; text-align: left; }
+.boutique-regle-bouton::after { content: '▸' / ''; display: inline-block; margin-left: 6px; color: var(--or); font-size: 12px; }
+.boutique-regle-bouton[aria-expanded="true"]::after { transform: rotate(90deg); }
+.boutique-regle-bouton:hover { color: var(--or); }
+.boutique-regle { max-width: 72ch; margin: 0 16px 8px; padding-left: 10px; border-left: 2px solid var(--or); }
 .boutique-vente { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 4px 16px 12px; }
 .boutique-quantite { display: flex; align-items: center; gap: 10px; }
 .boutique-quantite .n { min-width: 22px; text-align: center; font-size: 20px; }

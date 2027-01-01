@@ -3,7 +3,7 @@
 import type { Article, Aventure, Boutique } from '../modele/pack';
 import type { ElementInventaire, EtatBoutique, Partie } from '../modele/partie';
 import { journaliser, nouvelId } from './partie';
-import { rangerObjet, sortirUn, type Fiche } from './inventaire';
+import { empiler, rangerObjet, rendreAchat, sortirUn, type Fiche } from './inventaire';
 
 /** 125 → « 1 po 2 pa 5 pc ». */
 export function ecrirePrix(pc: number): string {
@@ -47,7 +47,10 @@ export function acheter(p: Partie, b: Boutique, a: Article, quantite: number, ma
   const total = prixPc * quantite;
   if (quantite < 1 || quantite > stock) return p;
   const nom = quantite > 1 ? `${a.nom} × ${quantite}` : a.nom;
-  let r: Partie = { ...p, inventaire: [...p.inventaire, { id: nouvelId('achat'), nom, note: '', achat: { boutique: b.id, article: a.id, quantite, prixPc: total } }] };
+  const enPile = a.categorie === 'potion';
+  const neuf: ElementInventaire = { id: nouvelId('achat'), nom: enPile ? a.nom : nom, note: '', ...(enPile && { quantite }), achat: { boutique: b.id, article: a.id, quantite, prixPc: total } };
+  const pile = enPile && p.inventaire.find((o) => o.quantite !== undefined && o.nom.trim().toLowerCase() === a.nom.toLowerCase() && (!o.achat || o.achat.article === a.id));
+  let r: Partie = { ...p, inventaire: pile ? p.inventaire.map((o) => (o === pile ? empiler(o, neuf) : o)) : [...p.inventaire, neuf] };
   r = corrigerBourse(corrigerArticle(r, b, a, { stock: stock - quantite }), b, bourseMarchand(p, b) + total);
   return journaliser(r, 'tresor', `Acheté, ${b.nom} : ${nom}, ${ecrirePrix(total)}`, maintenant);
 }
@@ -58,7 +61,7 @@ export function annulerAchat(p: Partie, b: Boutique, id: string, maintenant = Da
   if (!o?.achat) return p;
   const { prixPc, quantite } = o.achat;
   const a = b.articles.find((x) => x.id === o.achat?.article);
-  let r: Partie = { ...p, inventaire: p.inventaire.filter((x) => x !== o) };
+  let r = rendreAchat(p, o);
   r = corrigerBourse(r, b, Math.max(0, bourseMarchand(p, b) - prixPc));
   if (a) r = corrigerArticle(r, b, a, { stock: etatArticle(p, b, a).stock + quantite });
   return journaliser(r, 'tresor', `Achat annulé, ${b.nom} : ${o.nom}, ${ecrirePrix(prixPc)} rendus`, maintenant);
@@ -66,7 +69,7 @@ export function annulerAchat(p: Partie, b: Boutique, id: string, maintenant = Da
 
 /** Prix de rachat proposé : le plein prix pour un trésor, la moitié pour le matériel et les objets magiques (ceux qui ont un effet). Rien pour un objet inconnu. */
 export function prixDeRachat(boutiques: Boutique[], nom: string, objet?: ElementInventaire, fiche: Pick<Fiche, 'categorie' | 'effet' | 'valeurPo'> | undefined = objet && { categorie: objet.categorie ?? 'ordinaire', effet: objet.effet ?? '', valeurPo: objet.valeurPo }): number | undefined {
-  if (objet?.achat && objet.valeurPo === undefined) return Math.floor(objet.achat.prixPc / 2);
+  if (objet?.achat && objet.valeurPo === undefined) return Math.floor(objet.achat.prixPc / (objet.quantite === undefined ? 1 : objet.achat.quantite) / 2);
   if (fiche?.valeurPo !== undefined) {
     const { categorie: c } = fiche;
     const moitie = !!objet?.achat || c === 'potion' || c === 'parchemin' || (c === 'important' && !!fiche.effet);

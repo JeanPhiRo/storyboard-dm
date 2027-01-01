@@ -9,6 +9,7 @@ const SIGNES: Record<string, ReactNode> = {
   etoile: <path d="M40 30l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#7a5a9c" />,
 };
 const OBJETS: Record<string, ReactNode> = {
+  trousse: <><path d="M29 24v-6a5 5 0 015-5h12a5 5 0 015 5v6" fill="none" stroke="#5d3b2a" strokeWidth="4" /><rect x="11" y="23" width="58" height="42" rx="7" fill="#8f5e3a" stroke="#4b2d19" strokeWidth="2" /><path d="M11 36h58" stroke="#4b2d19" strokeWidth="2" /><circle cx="40" cy="45" r="13" fill="#efe6d2" stroke="#4b2d19" strokeWidth="1.500" /><path d="M37 37h6v5h5v6h-5v5h-6v-5h-5v-6h5z" fill="#c9443a" /></>,
   epee: <g transform="rotate(45 40 40)"><path d="M37 6h6l1 40h-8z" fill="#dfe5ee" stroke="#8b93a3" /><path d="M40 8v38" stroke="#a7afbd" strokeWidth="1.500" /><path d="M40 50c-6-6-14-5-20-1 6 0 10 2 13 5h14c3-3 7-5 13-5-6-4-14-5-20 1z" fill="#d4b26a" stroke="#7d6025" /><rect x="37" y="54" width="6" height="14" fill="#5d3b2a" /><circle cx="40" cy="71" r="4" fill="#d4b26a" /></g>,
   baton: <><g transform="rotate(35 40 40)"><rect x="37" y="16" width="6" height="58" rx="3" fill="#a9d8e6" fillOpacity=".65" stroke="#dff4fb" /><path d="M40 3l8 9-8 10-8-10z" fill="#c9eef8" fillOpacity=".85" stroke="#fff" /></g><circle cx="58" cy="18" r="13" fill="#a9d8e6" fillOpacity=".16" /></>,
   peigne: <><path d="M14 34q26-22 52 0v8H14z" fill="#cfd4de" stroke="#8d94a3" strokeWidth="1.500" /><path d="M17 42v20M23 42v21M29 42v22M35 42v22M41 42v22M47 42v22M53 42v21M59 42v20M64 42v18" stroke="#cfd4de" strokeWidth="3" strokeLinecap="round" /><circle cx="40" cy="31" r="4" fill="#5fa8d3" /><circle cx="28" cy="34" r="3" fill="#b0506a" /><circle cx="52" cy="34" r="3" fill="#b0506a" /></>,
@@ -38,7 +39,7 @@ function Parchemin({ signe }: { signe?: string }) {
 export function DessinObjet({ categorie, couleur, dessin }: { categorie: string; couleur?: string; dessin?: string }) {
   return (
     <svg viewBox="0 0 80 80" aria-hidden="true">
-      {categorie === 'potion' ? <Potion couleur={couleur} /> : categorie === 'parchemin' ? <Parchemin signe={dessin} /> : OBJETS[dessin ?? ''] ?? OBJETS.gemme}
+      {categorie === 'potion' && !OBJETS[dessin ?? ''] ? <Potion couleur={couleur} /> : categorie === 'parchemin' ? <Parchemin signe={dessin} /> : OBJETS[dessin ?? ''] ?? OBJETS.gemme}
     </svg>
   );
 }

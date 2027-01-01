@@ -33,7 +33,7 @@ const combat = z.looseObject({
 
 const inventaire = z.looseObject({
   id: texte, nom: texte, valeurPo: nombre.optional(), note: texte,
-  quantite: entier.optional(), repartition: dico(entier).optional(), porteur: texte.optional(), objet: texte.optional(),
+  quantite: entier.optional(), repartition: dico(entier).optional(), utilisees: dico(entier).optional(), porteur: texte.optional(), objet: texte.optional(),
   categorie: CategorieObjet.optional(), description: texte.optional(), effet: texte.optional(), couleur: texte.optional(), classes: z.array(texte).optional(), image: texte.optional(),
   achat: z.looseObject({ boutique: texte, article: texte, quantite: nombre, prixPc: nombre }).optional(),
 });

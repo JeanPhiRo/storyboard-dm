@@ -148,6 +148,8 @@ export interface ElementInventaire {
   /** Potions : nombre en tout, et combien par personnage. */
   quantite?: number;
   repartition?: Record<string, number>;
+  /** Trousses : utilisations déjà prises, par personnage. « » : sur celles que personne ne porte. */
+  utilisees?: Record<string, number>;
   /** Personnage qui porte l'objet. */
   porteur?: string;
   /** Fiche du pack à relire, quand ce n'est pas celle de l'identifiant. */
@@ -159,7 +161,7 @@ export interface ElementInventaire {
   couleur?: string;
   classes?: string[];
   image?: string;
-  /** Acheté dans une boutique du pack : de quoi annuler. `prixPc` : total payé. */
+  /** Acheté dans une boutique du pack : de quoi annuler. `prixPc` : total payé pour `quantite`. */
   achat?: { boutique: string; article: string; quantite: number; prixPc: number };
 }
 

@@ -10,7 +10,7 @@ export const CATEGORIES: [CategorieObjet, string, string][] = [
 ];
 export const COULEURS: Record<string, string> = { Rouge: '#c93a3a', Bleu: '#4a7fd0', Vert: '#4fa564', Jaune: '#d9a93b', Violet: '#8a5fc0', Incolore: '#dbe6f2' };
 
-export interface Fiche { categorie: CategorieObjet; description: string; effet: string; couleur?: string; classes: string[]; image?: string; dessin?: string; valeurPo?: number; pieces: boolean }
+export interface Fiche { categorie: CategorieObjet; description: string; effet: string; couleur?: string; classes: string[]; image?: string; dessin?: string; valeurPo?: number; /** Trousse : utilisations de chacune. */ utilisations?: number; pieces: boolean }
 
 const duPack = (av: Aventure, o: ElementInventaire) => av.objets.find((x) => x.id === (o.objet ?? o.id));
 
@@ -18,13 +18,15 @@ const duPack = (av: Aventure, o: ElementInventaire) => av.objets.find((x) => x.i
 export function ficheDe(av: Aventure, o: ElementInventaire): Fiche {
   const x = duPack(av, o);
   const boutique = o.achat && av.boutiques?.find((b) => b.id === o.achat?.boutique);
+  // Une trousse notée à la main, ou revenue d'un marchand, se compte comme une trousse achetée.
+  const article = boutique?.articles.find((a) => a.id === o.achat?.article) ?? av.boutiques?.flatMap((b) => b.articles).find((a) => a.utilisations && memeNom(a.nom, o.nom));
   return {
-    categorie: o.categorie ?? x?.categorie ?? 'ordinaire',
+    categorie: o.categorie ?? x?.categorie ?? article?.categorie ?? 'ordinaire',
     description: o.description || x?.description || (boutique ? `Acheté : ${boutique.nom}.` : ''),
-    effet: o.effet || x?.effet || '', couleur: o.couleur ?? x?.couleur, classes: o.classes ?? x?.classes ?? [],
-    image: o.image ?? x?.image, dessin: x?.dessin,
+    effet: o.effet || x?.effet || article?.regle || '', couleur: o.couleur ?? x?.couleur, classes: o.classes ?? x?.classes ?? [],
+    image: o.image ?? x?.image, dessin: x?.dessin ?? article?.dessin, utilisations: article?.utilisations,
     // Valeur d'un exemplaire. Un achat vaut ce qu'il a coûté.
-    valeurPo: o.valeurPo ?? x?.valeurPo ?? (o.achat && o.achat.prixPc / 100), pieces: !!x?.monnaie,
+    valeurPo: o.valeurPo ?? x?.valeurPo ?? (o.achat && o.achat.prixPc / 100 / (o.quantite === undefined ? 1 : o.achat.quantite)), pieces: !!x?.monnaie,
   };
 }
 
@@ -32,12 +34,22 @@ const memeNom = (a: string, b: string) => a.trim().toLowerCase() === b.trim().to
 const modifier = (p: Partie, id: string, f: (o: ElementInventaire) => ElementInventaire): Partie => ({ ...p, inventaire: p.inventaire.map((o) => (o.id === id ? f(o) : o)) });
 const sans = (p: Partie, id: string): Partie => ({ ...p, inventaire: p.inventaire.filter((o) => o.id !== id) });
 
+/** Part d'un achat encore là : ce qui est utilisé, bu ou vendu ne se fait plus rembourser. */
+const acheteEncore = (o: ElementInventaire, quantite: number) => (o.achat && o.achat.quantite > quantite ? { ...o.achat, quantite, prixPc: Math.round(o.achat.prixPc * quantite / o.achat.quantite) } : o.achat);
+
+/** Réunit deux piles du même objet : nombre, utilisations déjà prises et achat. */
+export function empiler(o: ElementInventaire, neuf: ElementInventaire): ElementInventaire {
+  const pris = neuf.utilisees?.[''] ?? 0;
+  const achat = o.achat && neuf.achat ? { ...o.achat, quantite: o.achat.quantite + neuf.achat.quantite, prixPc: o.achat.prixPc + neuf.achat.prixPc } : o.achat ?? neuf.achat;
+  return { ...o, quantite: (o.quantite ?? 1) + (neuf.quantite ?? 1), ...(pris && { utilisees: { ...o.utilisees, '': (o.utilisees?.[''] ?? 0) + pris } }), ...(achat && { achat }) };
+}
+
 /** Range un objet. Les potions de même nom s'empilent sur une seule fiche. */
 export function rangerObjet(av: Aventure, p: Partie, neuf: ElementInventaire): Partie {
   const pile = ficheDe(av, neuf).categorie === 'potion' ? p.inventaire.find((o) => ficheDe(av, o).categorie === 'potion' && memeNom(o.nom, neuf.nom)) : undefined;
   if (!pile) return { ...p, inventaire: [...p.inventaire, neuf] };
   return modifier(p, pile.id, (o) => ({
-    ...o, quantite: (o.quantite ?? 1) + (neuf.quantite ?? 1), note: [o.note, neuf.note].filter(Boolean).join(' · '),
+    ...empiler(o, neuf), note: [o.note, neuf.note].filter(Boolean).join(' · '),
     // Notée à la main avant d'être trouvée dans le pack : la fiche du pack complète ce qui manque.
     ...(!duPack(av, o) && duPack(av, neuf) ? { objet: neuf.objet ?? neuf.id } : {}),
   }));
@@ -112,6 +124,38 @@ export function repartition(p: Partie, o: ElementInventaire): { parts: { perso: 
   return { parts, reste: (o.quantite ?? 1) - parts.reduce((t, x) => t + x.n, 0) };
 }
 
+/** Utilisations déjà prises sur les trousses d'un personnage ou, sans lui, sur celles que personne ne porte. */
+export const utilisees = (p: Partie, o: ElementInventaire, persoId?: string): number => (persoId ? o.utilisees?.[persoId] ?? 0
+  : Object.entries(o.utilisees ?? {}).reduce((t, [id, n]) => (p.personnages.some((x) => x.id === id) ? t : t + n), 0));
+
+/** Une trousse passe d'une main à l'autre : une pleine d'abord, l'entamée avec la dernière. Aucune utilisation ne se perd ni ne se gagne. */
+export function donnerTrousse(p: Partie, id: string, persoId: string, delta: 1 | -1, parTrousse: number): Partie {
+  const o = p.inventaire.find((x) => x.id === id), r = donnerPotion(p, id, persoId, delta);
+  if (!o || r === p) return p;
+  const chez = o.repartition?.[persoId] ?? 0, { reste } = repartition(p, o);
+  let lui = utilisees(p, o, persoId), sac = utilisees(p, o);
+  const passe = delta > 0 ? (reste === 1 ? sac : 0) : chez === 1 ? lui : 0;
+  lui += delta * passe; sac -= delta * passe;
+  // Deux entamées réunies peuvent en vider une entière.
+  const vide = (delta > 0 ? lui : sac) >= parTrousse;
+  if (vide) { if (delta > 0) lui -= parTrousse; else sac -= parTrousse; }
+  return modifier(r, id, (x) => ({ ...x, utilisees: { ...Object.fromEntries(Object.entries(x.utilisees ?? {}).filter(([k]) => p.personnages.some((y) => y.id === k))), [persoId]: lui, '': sac },
+    ...(vide && { quantite: (x.quantite ?? 1) - 1, achat: acheteEncore(x, (x.quantite ?? 1) - 1), repartition: { ...x.repartition, ...(delta > 0 && { [persoId]: chez }) } }) }));
+}
+
+/** Une utilisation de moins (ou rendue, après une erreur). La dernière fait disparaître la trousse. */
+export function utiliserTrousse(p: Partie, id: string, persoId: string, parTrousse: number, sens: 1 | -1 = 1, maintenant = Date.now()): Partie {
+  const o = p.inventaire.find((x) => x.id === id), qui = p.personnages.find((x) => x.id === persoId);
+  const n = o?.repartition?.[persoId] ?? 0;
+  if (!o || !qui || !n) return p;
+  const pris = utilisees(p, o, persoId) + sens;
+  if (pris < 0) return p;
+  const noter = (r: Partie) => journaliser(r, 'tresor', sens > 0 ? `${qui.nom} utilise : ${o.nom} (reste ${n * parTrousse - pris})` : `Utilisation rendue à ${qui.nom} : ${o.nom}`, maintenant);
+  if (pris < parTrousse) return noter(modifier(p, id, (x) => ({ ...x, utilisees: { ...x.utilisees, [persoId]: pris } })));
+  const sansElle = { ...o, repartition: { ...o.repartition, [persoId]: n - 1 }, utilisees: { ...o.utilisees, [persoId]: 0 } };
+  return noter(enlever(modifier(p, id, () => sansElle), sansElle, 1));
+}
+
 export function donnerPotion(p: Partie, id: string, persoId: string, delta: 1 | -1): Partie {
   const o = p.inventaire.find((x) => x.id === id);
   if (!o) return p;
@@ -130,7 +174,18 @@ function enlever(p: Partie, o: ElementInventaire, n: number): Partie {
     const pris = Math.min(parts[x.id] ?? 0, Math.max(0, trop));
     if (pris) { parts[x.id] -= pris; trop -= pris; }
   }
-  return modifier(p, o.id, (x) => ({ ...x, quantite, repartition: parts }));
+  const achat = acheteEncore(o, quantite);
+  // L'entamée part avec la dernière de son porteur.
+  const porte = (id: string) => (id ? (parts[id] ?? 0) > 0 : repartition(p, { ...o, quantite, repartition: parts }).reste > 0);
+  const entamees = o.utilisees && Object.fromEntries(Object.entries(o.utilisees).filter(([id]) => porte(id)));
+  return modifier(p, o.id, (x) => ({ ...x, quantite, repartition: parts, ...(achat && { achat }), ...(entamees && { utilisees: entamees }) }));
+}
+
+/** Achat annulé : le marchand reprend ce qu'il en reste, et le groupe garde les autres de la pile. */
+export function rendreAchat(p: Partie, o: ElementInventaire): Partie {
+  if (o.quantite === undefined || !o.achat) return sans(p, o.id);
+  const { achat, ...reste } = o;
+  return enlever(modifier(p, o.id, () => reste), reste, achat.quantite);
 }
 
 export function boirePotion(p: Partie, id: string, persoId: string, maintenant = Date.now()): Partie {
@@ -150,8 +205,13 @@ export function changerStock(p: Partie, id: string, delta: 1 | -1, maintenant = 
 /** Un exemplaire quitte l'inventaire (vente à un marchand) : la partie qui reste, et ce qui est parti. */
 export function sortirUn(p: Partie, o: ElementInventaire): { partie: Partie; objet: ElementInventaire } {
   if (o.quantite === undefined) return { partie: sans(p, o.id), objet: o };
-  const { repartition: _r, note: _n, ...reste } = o;
-  return { partie: enlever(p, o, 1), objet: { ...reste, note: '', quantite: 1 } };
+  const { repartition: _r, note: _n, utilisees: avant, achat, ...reste } = o;
+  const partie = enlever(p, o, 1), apres = partie.inventaire.find((x) => x.id === o.id);
+  const total = (u: Record<string, number> | undefined) => Object.values(u ?? {}).reduce((t, n) => t + n, 0);
+  const pris = total(avant) - total(apres?.utilisees);
+  // L'achat suit l'exemplaire vendu, s'il ne reste pas assez des autres pour le porter.
+  const suit = achat && achat.quantite > (apres?.achat?.quantite ?? 0) ? { ...achat, quantite: 1, prixPc: achat.prixPc - (apres?.achat?.prixPc ?? 0) } : undefined;
+  return { partie, objet: { ...reste, note: '', quantite: 1, ...(pris && { utilisees: { '': pris } }), ...(suit && { achat: suit }) } };
 }
 
 export const confierObjet = (p: Partie, id: string, porteur: string | undefined): Partie => modifier(p, id, (o) => ({ ...o, porteur }));
@@ -182,6 +242,9 @@ export function lecteurs(p: Partie, classes: string[]): { classe: string; persos
 export function reprendreInventaire(av: Aventure, p: Partie): Partie {
   let r = p;
   for (const o of p.inventaire) {
+    // Acheté avant que l'article ne se range en pile : « Trousse de soins × 2 » devient deux trousses à répartir.
+    const a = o.achat && o.quantite === undefined ? av.boutiques?.find((b) => b.id === o.achat?.boutique)?.articles.find((y) => y.id === o.achat?.article) : undefined;
+    if (o.achat && a?.categorie === 'potion' && !o.categorie) { r = rangerObjet(av, sans(r, o.id), { ...o, nom: a.nom, quantite: o.achat.quantite }); continue; }
     const x = av.objets.find((y) => y.id === o.id);
     if (!x) continue;
     const coffre = x.contient && !(x.contient.length === 0 && o.note);

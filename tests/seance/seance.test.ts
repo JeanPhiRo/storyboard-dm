@@ -295,6 +295,21 @@ it('mène une séance du pack à la restauration', async () => {
   await joueurs.getByText('1 en stock').waitFor();
   await expect.poll(() => page.locator('.boutique-marchand').innerText()).toContain('28 po');
   expect(await joueurs.locator('body').innerText()).not.toContain('28 po');
+  // La règle d'un article est au MJ seul ; une trousse achetée se répartit et se décompte
+  await page.getByRole('button', { name: 'Trousse de soins', exact: true }).click();
+  await page.getByText('Stabilise une créature').waitFor();
+  expect(await joueurs.locator('body').innerText()).not.toContain('Stabilise une créature');
+  await page.getByRole('button', { name: 'Vendre : Trousse de soins' }).click();
+  await page.getByRole('button', { name: 'Vendre pour 1 po' }).click();
+  await menu(page, 'Inventaire');
+  const potions = page.getByRole('region', { name: 'Potions' });
+  await potions.getByRole('button', { name: /Trousse de soins/ }).click();
+  await potions.getByRole('button', { name: 'Donner une Trousse de soins à Aria' }).click();
+  await potions.getByRole('button', { name: 'Aria utilise une Trousse de soins' }).click();
+  await potions.getByText('9 sur 10 utilisations').waitFor();
+  await menu(page, 'Storyboard');
+  await page.getByRole('button', { name: 'Boutique', exact: true }).click();
+  await page.getByRole('button', { name: 'Annuler : Trousse de soins' }).click();
   await page.getByLabel('Objet à racheter').fill('Clous');
   await page.getByLabel('Prix de rachat').fill('2 po');
   await page.getByRole('button', { name: 'Racheter', exact: true }).click();

@@ -3,8 +3,8 @@ import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
-import { annulerRachat, prixDeRachat, racheter } from '../../src/services/boutique';
-import { boirePotion, changerStock, donnerPotion, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, dejaPris, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
+import { acheter, annulerAchat, annulerRachat, bourseMarchand, prixDeRachat, racheter } from '../../src/services/boutique';
+import { boirePotion, changerStock, donnerPotion, donnerTrousse, utiliserTrousse, utilisees, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, dejaPris, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
 import { donnerPx, reprendreGains } from '../../src/services/gains';
 import { annulerEvenement, creerPartie, realiserEvenement } from '../../src/services/partie';
 import { preparerCombat, terminerCombat } from '../../src/services/combat';
@@ -111,6 +111,63 @@ describe('potions', () => {
     const v = racheter(p, forge, 'Potion de soins', 100, pile(p), T);
     expect(pile(v).quantite).toBe(1);
     expect(pile(annulerRachat(av, v, forge, v.boutiques![forge.id].rachats![0].id, T)).quantite).toBe(2);
+  });
+});
+
+describe('trousse de soins', () => {
+  const forge = av.boutiques![0], trousse = forge.articles.find((a) => a.id === 'trousse')!;
+  const avec = (n: number) => acheter(neuve(), forge, trousse, n, T);
+  const user = (p: Partie, qui: string, n: number) => Array.from({ length: n }).reduce<Partie>((r) => utiliserTrousse(r, pile(r).id, qui, 10, 1, T), p);
+  const donner = (p: Partie, qui: string, d: 1 | -1) => donnerTrousse(p, pile(p).id, qui, d, 10);
+  /** Utilisations restantes en tout. */
+  const total = (p: Partie) => (pile(p).quantite ?? 1) * 10 - utilisees(p, pile(p)) - utilisees(p, pile(p), 'a') - utilisees(p, pile(p), 'b');
+  it('achetée, se range en pile avec les potions et garde sa règle', () => {
+    const p = acheter(avec(2), forge, trousse, 1, T);
+    expect(p.inventaire).toMatchObject([{ nom: 'Trousse de soins', quantite: 3, achat: { quantite: 3, prixPc: 300 } }]);
+    expect(ficheDe(av, pile(p))).toMatchObject({ categorie: 'potion', utilisations: 10, valeurPo: 1, effet: trousse.regle });
+    const r = annulerAchat(p, forge, pile(p).id, T);
+    expect([r.inventaire, bourseMarchand(r, forge)]).toEqual([[], forge.boursePc]);
+  });
+  it('se décompte par personnage, et disparaît à la dernière utilisation', () => {
+    let p = user(donner(donner(avec(2), 'a', 1), 'b', 1), 'a', 9);
+    expect([pile(p).quantite, utilisees(p, pile(p), 'a'), utilisees(p, pile(p), 'b')]).toEqual([2, 9, 0]);
+    expect(p.journal.at(-1)?.texte).toBe('a utilise : Trousse de soins (reste 1)');
+    p = utiliserTrousse(utiliserTrousse(p, pile(p).id, 'a', 10, -1, T), pile(p).id, 'a', 10, 1, T);
+    p = user(p, 'a', 1);
+    expect([pile(p).quantite, pile(p).repartition, pile(p).achat]).toMatchObject([1, { a: 0, b: 1 }, { quantite: 1, prixPc: 100 }]);
+    expect(user(p, 'a', 1)).toBe(p);
+    expect(utiliserTrousse(p, pile(p).id, 'b', 10, -1, T)).toBe(p);
+    expect(user(p, 'b', 10).inventaire).toEqual([]);
+  });
+  it('entamée, change de main sans perdre ni gagner d’utilisation', () => {
+    let p = user(donner(donner(avec(2), 'a', 1), 'b', 1), 'a', 6);
+    p = donner(p, 'a', -1);
+    expect([utilisees(p, pile(p)), utilisees(p, pile(p), 'a'), total(p)]).toEqual([6, 0, 14]);
+    p = donner(user(p, 'b', 7), 'b', 1); // 6 + 7 prises : une trousse vide, l'autre en a 7
+    expect([pile(p).quantite, pile(p).repartition, utilisees(p, pile(p), 'b'), total(p)]).toEqual([1, { a: 0, b: 1 }, 3, 7]);
+  });
+  it('vendue entamée puis reprise, garde ses utilisations et son achat', () => {
+    const p = donner(user(donner(avec(1), 'a', 1), 'a', 4), 'a', -1);
+    const v = racheter(p, forge, 'Trousse de soins', 50, pile(p), T);
+    expect(v.inventaire).toEqual([]);
+    const r = annulerRachat(av, v, forge, v.boutiques![forge.id].rachats![0].id, T);
+    expect([total(r), pile(r).achat]).toMatchObject([6, { quantite: 1, prixPc: 100 }]);
+    const deux = avec(2), w = racheter(deux, forge, 'Trousse de soins', 50, pile(deux), T);
+    expect(pile(w).achat).toMatchObject({ quantite: 1, prixPc: 100 });
+    expect(pile(annulerRachat(av, w, forge, w.boutiques![forge.id].rachats![0].id, T)).achat).toMatchObject({ quantite: 2, prixPc: 200 });
+  });
+  it('un personnage retiré du groupe rend la sienne', () => {
+    const p = user(donner(avec(1), 'b', 1), 'b', 4);
+    const seul = { ...p, personnages: p.personnages.slice(0, 1) };
+    expect(utilisees(donner(seul, 'a', 1), pile(donner(seul, 'a', 1)), 'a')).toBe(4);
+  });
+  it('achetée avant ce changement, rejoint la pile', async () => {
+    const vieille: Partie = { ...neuve(), inventaire: [{ id: 'achat-1', nom: 'Trousse de soins × 2', note: '', achat: { boutique: 'b-forge', article: 'trousse', quantite: 2, prixPc: 200 } }] };
+    const p = reprendreInventaire(av, vieille);
+    expect(p.inventaire).toMatchObject([{ id: 'achat-1', nom: 'Trousse de soins', quantite: 2 }]);
+    expect(reprendreInventaire(av, p)).toBe(p);
+    const q = user(donner(p, 'a', 1), 'a', 3);
+    expect((await lireSauvegarde(await exporterPartie(q, []))).partie.inventaire).toEqual(q.inventaire);
   });
 });
 

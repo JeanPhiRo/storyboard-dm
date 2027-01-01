@@ -1,10 +1,10 @@
 // Un objet de l'inventaire. Replié : ce qui sert en jeu (qui l'a, combien). Déplié : sa fiche et les actions.
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { DessinObjet } from '../../../composants/DessinObjet';
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import type { ElementInventaire } from '../../../modele/partie';
-import { boirePotion, changerStock, COULEURS, confierObjet, donnerPotion, ecrireValeur, estimerObjet, illustrerObjet, lecteurs, lireValeur, noterObjet, repartition, retirerObjet, type Fiche } from '../../../services/inventaire';
+import { boirePotion, changerStock, COULEURS, confierObjet, donnerPotion, donnerTrousse, ecrireValeur, estimerObjet, illustrerObjet, lecteurs, lireValeur, noterObjet, repartition, retirerObjet, utiliserTrousse, utilisees, type Fiche } from '../../../services/inventaire';
 
 export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: ElementInventaire; fiche: Fiche; ouvert: boolean; basculer: () => void }) {
   const { aventure, partie, maj, ajouterImage } = useMagasin();
@@ -14,12 +14,15 @@ export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: Eleme
   const { categorie } = fiche;
   const potion = categorie === 'potion', ordinaire = categorie === 'ordinaire';
   const { parts, reste } = repartition(partie, o);
+  const parTrousse = potion ? fiche.utilisations : undefined;
+  const restant = (n: number, persoId?: string) => (parTrousse ? n * parTrousse - utilisees(partie, o, persoId) : 0);
+  const donner = (persoId: string, delta: 1 | -1) => maj((_, p) => (parTrousse ? donnerTrousse(p, o.id, persoId, delta, parTrousse) : donnerPotion(p, o.id, persoId, delta)));
   const classes = lecteurs(partie, fiche.classes);
   const porteur = partie.personnages.find((x) => x.id === o.porteur);
 
   const resume = (): ReactNode => {
     if (ordinaire) return null;
-    if (potion) return <>{parts.filter((x) => x.n > 0).map((x) => `${x.perso.nom} ${x.n}`).join(' · ')}{reste > 0 && <>{reste < (o.quantite ?? 1) && ' · '}<span className="inv-manque">{reste} à répartir</span></>}</>;
+    if (potion) return <>{parts.filter((x) => x.n > 0).map((x) => `${x.perso.nom} ${x.n}${parTrousse ? ` (${restant(x.n, x.perso.id)}/${x.n * parTrousse})` : ''}`).join(' · ')}{reste > 0 && <>{reste < (o.quantite ?? 1) && ' · '}<span className="inv-manque">{reste} à répartir</span></>}</>;
     const lisent = classes.filter((c) => c.persos.length > 0).map((c) => c.classe).join(', ');
     return <>
       {categorie === 'parchemin' && fiche.classes.length > 0 && <>{lisent ? <span className="inv-lit">{lisent}</span> : 'Personne ne le lit'} · </>}
@@ -40,7 +43,7 @@ export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: Eleme
         {!ordinaire && <span className="inv-image">{vignette}</span>}
         <span className="inv-nom"><strong>{o.nom}</strong>
           {ouvert && potion && fiche.couleur ? <span className="petit doux inv-couleur"><i style={{ background: fiche.couleur === 'Incolore' ? 'transparent' : COULEURS[fiche.couleur] }} />{fiche.couleur}</span> : !ouvert && !ordinaire && <span className="petit doux">{resume()}</span>}</span>
-        {valeur !== undefined && <span className="petit suivi-recompense inv-prix" title={potion ? 'Valeur d’une potion' : 'Valeur'}>{ecrireValeur(valeur)} po</span>}
+        {valeur !== undefined && <span className="petit suivi-recompense inv-prix" title={potion ? 'Valeur à l’unité' : 'Valeur'}>{ecrireValeur(valeur)} po</span>}
         {potion && <span className="n inv-nombre">×{o.quantite ?? 1}</span>}
         <svg className="inv-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d={ouvert ? 'M2 8l4-4 4 4' : 'M2 4l4 4 4-4'} fill="none" stroke="currentColor" strokeWidth="1.800" strokeLinecap="round" /></svg>
       </button>
@@ -52,16 +55,21 @@ export function LigneObjet({ objet: o, fiche, ouvert, basculer }: { objet: Eleme
         {potion && (
           <div className="inv-parts">
             {parts.map(({ perso, n }) => (
-              <div key={perso.id} className={n ? '' : 'zero'}>
+              <Fragment key={perso.id}><div className={n ? '' : 'zero'}>
                 <span>{perso.nom}</span>
-                <button className="inv-pas" aria-label={`Reprendre une ${o.nom} à ${perso.nom}`} disabled={!n} onClick={() => maj((_, p) => donnerPotion(p, o.id, perso.id, -1))}>−</button>
+                <button className="inv-pas" aria-label={`Reprendre une ${o.nom} à ${perso.nom}`} disabled={!n} onClick={() => donner(perso.id, -1)}>−</button>
                 <b>{n}</b>
-                <button className="inv-pas" aria-label={`Donner une ${o.nom} à ${perso.nom}`} disabled={reste < 1} onClick={() => maj((_, p) => donnerPotion(p, o.id, perso.id, 1))}>+</button>
-                <button className="inv-pas inv-boire" style={{ visibility: n ? 'visible' : 'hidden' }} aria-label={`${perso.nom} boit une ${o.nom}`} onClick={() => maj((_, p) => boirePotion(p, o.id, perso.id))}>Boire</button>
+                <button className="inv-pas" aria-label={`Donner une ${o.nom} à ${perso.nom}`} disabled={reste < 1} onClick={() => donner(perso.id, 1)}>+</button>
+                {!parTrousse && <button className="inv-pas inv-boire" style={{ visibility: n ? 'visible' : 'hidden' }} aria-label={`${perso.nom} boit une ${o.nom}`} onClick={() => maj((_, p) => boirePotion(p, o.id, perso.id))}>Boire</button>}
               </div>
+              {!!parTrousse && n > 0 && <div className="inv-utilisations">
+                <span className="doux">{restant(n, perso.id)} sur {n * parTrousse} utilisations</span>
+                {utilisees(partie, o, perso.id) > 0 && <button className="lien petit doux" aria-label={`Rendre une utilisation à ${perso.nom}`} title="Cliqué par erreur : rend une utilisation" onClick={() => maj((_, p) => utiliserTrousse(p, o.id, perso.id, parTrousse, -1))}>Rendre</button>}
+                <button className="inv-pas inv-boire" aria-label={`${perso.nom} utilise une ${o.nom}`} onClick={() => maj((_, p) => utiliserTrousse(p, o.id, perso.id, parTrousse))}>Utiliser</button>
+              </div>}</Fragment>
             ))}
             <div>
-              <span className={reste > 0 ? 'inv-manque' : 'inv-lit'}>{reste > 0 ? `${reste} à répartir` : 'Toutes réparties'}</span>
+              <span className={reste > 0 ? 'inv-manque' : 'inv-lit'}>{reste > 0 ? `${reste} à répartir` : 'Toutes réparties'}{!!parTrousse && reste > 0 && utilisees(partie, o) > 0 && ` (${restant(reste)}/${reste * parTrousse})`}</span>
               <span className="doux inv-stock">Stock</span>
               <button className="inv-pas" aria-label={`Une ${o.nom} de moins`} disabled={reste < 1} title={reste < 1 ? 'Reprends-en d’abord une à un personnage' : undefined} onClick={() => maj((_, p) => changerStock(p, o.id, -1))}>−</button>
               <button className="inv-pas" aria-label={`Une ${o.nom} de plus`} onClick={() => maj((_, p) => changerStock(p, o.id, 1))}>+</button>
