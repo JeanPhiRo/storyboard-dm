@@ -9,7 +9,7 @@ import { PORTRAITS_MAX, basculerPortrait, pnjParChapitre, portraitsVus } from '.
 import { imagePnj } from '../../../services/diffusion';
 import { attribuerQuete, basculerInfoPnj, basculerReplique, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
-import { cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, placesDe, suivreDits, type Section } from '../../../services/fiche';
+import { cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, placesDe, placesDuPack, suivreDits, type Section } from '../../../services/fiche';
 import { ARevelers } from './ARevelers';
 import { CadreFaction, ListeFactions, PageFaction } from './Factions';
 import { DeplacerSections } from './DeplacerSections';
@@ -107,7 +107,7 @@ export function EcranPnj() {
   const texte = (quoi: 'description' | 'jouer') => ({ modifie: textes[cleFiche(pnj.id, quoi)], enregistrer: (t: string | undefined) => ecrireTexte(cleFiche(pnj.id, quoi), t) });
   const cleDialogues = cleFiche(pnj.id, 'dialogues');
   const repliques = dialoguesDe(aventure, pnj.id, textes[cleDialogues]);
-  const places = placesDe(textes[cleFiche(pnj.id, 'sections')]);
+  const places = placesDe(textes[cleFiche(pnj.id, 'sections')], placesDuPack(pnj));
   const sections: Record<Section, ReactNode> = {
     quetes: quetes.length > 0 && <SesQuetes aventure={aventure} partie={partie} quetes={quetes} attribuer={(q) => maj((av, p) => attribuerQuete(av, p, q))} ouvrir={() => aller('quetes')} />,
     dialogues: <Dialogues liste={repliques} duLivre={dialoguesDuPack(aventure, pnj.id)} modifie={textes[cleDialogues] !== undefined}
@@ -201,8 +201,8 @@ export function EcranPnj() {
         </header>
         {pnj.fiche && <FicheChiffree fiche={pnj.fiche} />}
 
-        {deplace === pnj.id ? <DeplacerSections nom={pnj.nom} depart={places} visibles={visibles} annuler={() => setDeplace(undefined)}
-          enregistrer={(p) => { ecrireTexte(cleFiche(pnj.id, 'sections'), garderPlaces(p)); setDeplace(undefined); }} />
+        {deplace === pnj.id ? <DeplacerSections nom={pnj.nom} duPack={placesDuPack(pnj)} depart={places} visibles={visibles} annuler={() => setDeplace(undefined)}
+          enregistrer={(p) => { ecrireTexte(cleFiche(pnj.id, 'sections'), garderPlaces(p, placesDuPack(pnj))); setDeplace(undefined); }} />
         : <div className="pnj-corps">
           {places.map((c, n) => <div key={n} className="pnj-colonne">{c.map((s) => <Fragment key={`${pnj.id}-${s}`}>{sections[s]}</Fragment>)}</div>)}
         </div>}

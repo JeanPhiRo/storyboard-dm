@@ -15,7 +15,11 @@ const avecIds = (l: z.infer<typeof Dialogues>): GroupeInfos[] => l.map((g, n) =>
 /** Forme gardée : les situations sans réplique disparaissent. */
 export const ecrireDialogues = (l: GroupeInfos[]) => JSON.stringify(l.map((g) => ({ titre: g.titre.trim(), textes: g.infos.map((i) => i.texte.trim()).filter(Boolean) })).filter((g) => g.textes.length));
 
-export function dialoguesDuPack(av: Pick<Aventure, 'scenes'>, pnjId: string): GroupeInfos[] {
+type AvecDialogues = Pick<Aventure, 'scenes'> & Partial<Pick<Aventure, 'pnj'>>;
+
+export function dialoguesDuPack(av: AvecDialogues, pnjId: string): GroupeInfos[] {
+  const siens = av.pnj?.find((p) => p.id === pnjId)?.dialogues;
+  if (siens) return avecIds(siens);
   const l: z.infer<typeof Dialogues> = [];
   for (const d of av.scenes.flatMap((s) => s.dialogues.filter((x) => x.pnj === pnjId))) {
     const dernier = l.at(-1), titre = d.quand ?? '';
@@ -23,11 +27,11 @@ export function dialoguesDuPack(av: Pick<Aventure, 'scenes'>, pnjId: string): Gr
   }
   return avecIds(l);
 }
-export function dialoguesDe(av: Pick<Aventure, 'scenes'>, pnjId: string, garde: string | undefined): GroupeInfos[] {
+export function dialoguesDe(av: AvecDialogues, pnjId: string, garde: string | undefined): GroupeInfos[] {
   try { return avecIds(Dialogues.parse(JSON.parse(garde ?? ''))); } catch { return dialoguesDuPack(av, pnjId); }
 }
 /** undefined si les dialogues reviennent à ceux du pack. */
-export function garderDialogues(av: Pick<Aventure, 'scenes'>, pnjId: string, groupes: GroupeInfos[]): string | undefined {
+export function garderDialogues(av: AvecDialogues, pnjId: string, groupes: GroupeInfos[]): string | undefined {
   const propres = ecrireDialogues(groupes);
   return propres === ecrireDialogues(dialoguesDuPack(av, pnjId)) ? undefined : propres;
 }
@@ -47,15 +51,19 @@ export type Section = keyof typeof SECTIONS;
 export type Places = [Section[], Section[]];
 export const PLACES_DEPART: Places = [['quetes', 'dialogues', 'jouer', 'faction'], ['reveler', 'notes']];
 
-/** Places choisies par le MJ. Une section inconnue est oubliée, une section manquante rejoint la fin de sa colonne de départ. */
-export function placesDe(garde: string | undefined): Places {
-  let lu: string[][];
-  try { lu = z.array(z.array(z.string())).length(2).parse(JSON.parse(garde ?? '')); } catch { return PLACES_DEPART; }
+/** Une section inconnue est oubliée, une section manquante rejoint la fin de sa colonne de départ. */
+function completer(lu: string[][], depart: Places): Places {
   const vues = new Set<string>();
   const propres = lu.map((c) => c.filter((s): s is Section => s in SECTIONS && !vues.has(s) && !!vues.add(s)));
-  return PLACES_DEPART.map((c, n) => [...propres[n], ...c.filter((s) => !vues.has(s))]) as Places;
+  return depart.map((c, n) => [...propres[n], ...c.filter((s) => !vues.has(s))]) as Places;
 }
-export const garderPlaces = (p: Places) => (JSON.stringify(p) === JSON.stringify(PLACES_DEPART) ? undefined : JSON.stringify(p));
+/** Ordre de départ de ce PNJ : celui du pack, sinon le même pour tous. */
+export const placesDuPack = (pnj: Pick<Pnj, 'sections'>): Places => (pnj.sections ? completer(pnj.sections, PLACES_DEPART) : PLACES_DEPART);
+/** Places choisies par le MJ, sinon celles de départ. */
+export function placesDe(garde: string | undefined, depart = PLACES_DEPART): Places {
+  try { return completer(z.array(z.array(z.string())).length(2).parse(JSON.parse(garde ?? '')), depart); } catch { return depart; }
+}
+export const garderPlaces = (p: Places, depart = PLACES_DEPART) => (JSON.stringify(p) === JSON.stringify(depart) ? undefined : JSON.stringify(p));
 
 /** Échange une section avec sa voisine visible : les sections absentes de la fiche ne comptent pas comme un rang. */
 export function monterSection(p: Places, s: Section, sens: 1 | -1, visibles: Section[]): Places {

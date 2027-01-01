@@ -137,6 +137,10 @@ export const Pnj = z.looseObject({
   situationInitiale: SituationPnj.optional(),
   /** À révéler, dans l'ordre. « groupe » : le titre sous lequel l'info est rangée. */
   infos: z.array(z.looseObject({ id: z.string(), texte: z.string(), groupe: z.string().optional() })).default([]),
+  /** Dialogues par situation. Présents, ils remplacent ceux des étapes (`scenes[].dialogues`) sur sa fiche. */
+  dialogues: z.array(z.looseObject({ titre: z.string().default(''), textes: z.array(z.string()) })).optional(),
+  /** Place de départ des sections de sa fiche : colonne de gauche, colonne de droite. Absente : la même pour tous. */
+  sections: z.array(z.array(z.string())).length(2).optional(),
   profil: z.string().optional(),
   /** Présent : le PNJ est un pion dans les combats de ses étapes. Ses PV de référence sont dans la fiche. */
   pv: z.number().optional(),

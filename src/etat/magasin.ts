@@ -244,9 +244,9 @@ export const useMagasin = create<Etat>((set, get) => ({
       const aventures = [...get().aventures.filter((a) => a.id !== aventure.id), aventure];
       set({ aventures });
       if (ancien) {
-        // Un texte devenu celui du pack n'est plus une modification : il suit les corrections du nouveau pack.
+        // Un texte identique à celui de l'ancien pack ou du nouveau n'est plus une modification : il suit le pack.
         const cle = `textes:${aventure.id}`;
-        const textes = textesPropres(ancien, (await depotReglages.lire<Record<string, string>>(cle)) ?? {});
+        const textes = textesPropres(aventure, textesPropres(ancien, (await depotReglages.lire<Record<string, string>>(cle)) ?? {}));
         await depotReglages.ecrire(cle, textes);
         if (get().aventure?.id === aventure.id) set({ textes });
       }

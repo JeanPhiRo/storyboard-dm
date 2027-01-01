@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES_DEPART, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, suivreDits, type Section } from '../../src/services/fiche';
+import { PLACES_DEPART, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, type Section } from '../../src/services/fiche';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
 const pnj = { id: 'p', nom: 'Daran', description: 'Un elfe.', personnalite: ['Calme', 'Grave'], infos: [] };
@@ -38,6 +38,19 @@ describe('Place des sections', () => {
     expect(placesDe('illisible')).toEqual(PLACES_DEPART);
     expect(garderPlaces(PLACES_DEPART)).toBeUndefined();
   });
+});
+
+it('le pack peut donner à un PNJ ses dialogues et l’ordre de départ de ses sections', () => {
+  const sien = { ...pnj, dialogues: [{ titre: 'Seul', textes: ['D', 'E'] }], sections: [['dialogues'], ['quetes', 'inconnue']] };
+  const a = { ...av, pnj: [sien] } as unknown as typeof av;
+  expect(dialoguesDuPack(a, 'p').map((g) => [g.titre, ...g.infos.map((i) => i.texte)])).toEqual([['Seul', 'D', 'E']]);
+  const depart = placesDuPack(sien);
+  expect(depart).toEqual([['dialogues', 'jouer', 'faction'], ['quetes', 'reveler', 'notes']]);
+  expect(placesDe(undefined, depart)).toEqual(depart);
+  expect(garderPlaces(depart, depart)).toBeUndefined();
+  // Revenir à l'ordre commun est un choix du MJ, à garder.
+  expect(placesDe(garderPlaces(PLACES_DEPART, depart), depart)).toEqual(PLACES_DEPART);
+  expect(textesPropres(a, { [cleFiche('p', 'sections')]: JSON.stringify(depart), [cleFiche('p', 'dialogues')]: garderDialogues(av, 'p', dialoguesDuPack(a, 'p'))! })).toEqual({});
 });
 
 it('les changements de la fiche partent dans l’export et survivent à un nouveau pack', () => {

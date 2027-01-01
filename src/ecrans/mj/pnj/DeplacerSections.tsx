@@ -1,13 +1,13 @@
 // Place des sections d'une fiche : chacune est réduite à son titre, avec des flèches. Ne change que la fiche de ce PNJ.
 import { useState } from 'react';
-import { PLACES_DEPART, SECTIONS, changerColonne, monterSection, type Places, type Section } from '../../../services/fiche';
+import { SECTIONS, changerColonne, monterSection, type Places, type Section } from '../../../services/fiche';
 
-export function DeplacerSections({ nom, depart, visibles, annuler, enregistrer }: { nom: string; depart: Places; visibles: Section[]; annuler(): void; enregistrer(p: Places): void }) {
+export function DeplacerSections({ nom, duPack, depart, visibles, annuler, enregistrer }: { nom: string; /** Ordre de départ de ce PNJ. */ duPack: Places; depart: Places; visibles: Section[]; annuler(): void; enregistrer(p: Places): void }) {
   const [places, setPlaces] = useState(depart);
   return (
     <section className="carte pnj-deplacer" aria-label="Déplacer les sections">
       <div className="ligne"><div><h2 className="t">Déplacer les sections</h2><span className="petit doux">Seule la fiche de {nom} change.</span></div><span className="espace" />
-        <button className="btn petit" onClick={() => setPlaces(PLACES_DEPART)}>Remettre l’ordre de départ</button>
+        <button className="btn petit" onClick={() => setPlaces(duPack)}>Remettre l’ordre de départ</button>
         <button className="btn petit" onClick={annuler}>Annuler</button>
         <button className="btn petit or" onClick={() => enregistrer(places)}>Enregistrer</button></div>
       <div className="pnj-corps">

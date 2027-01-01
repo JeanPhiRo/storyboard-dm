@@ -2,7 +2,7 @@
 // Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
 import type { Aventure, Scene } from '../modele/pack';
 import { etapeDe } from './etapes';
-import { PLACES_DEPART, cleFiche, dialoguesDuPack, ecrireDialogues, jouerDuPack } from './fiche';
+import { cleFiche, dialoguesDuPack, ecrireDialogues, jouerDuPack, placesDuPack } from './fiche';
 import { cleInfos, groupesDuPack, groupesInfos } from './revelations';
 
 type Textes = Record<string, string>;
@@ -75,7 +75,7 @@ export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & P
     noter(cleFiche(p.id, 'description'), p.nom, 'Description', p.description ?? '');
     noter(cleFiche(p.id, 'jouer'), p.nom, 'Comment le jouer', jouerDuPack(p));
     noter(cleFiche(p.id, 'dialogues'), p.nom, 'Dialogues', ecrireDialogues(dialoguesDuPack(av, p.id)));
-    noter(cleFiche(p.id, 'sections'), p.nom, 'Place des sections', JSON.stringify(PLACES_DEPART));
+    noter(cleFiche(p.id, 'sections'), p.nom, 'Place des sections', JSON.stringify(placesDuPack(p)));
     const cle = cleInfos(p.id), original = JSON.stringify(groupesDuPack(p));
     vues.add(cle);
     if (textes[cle] !== undefined && JSON.stringify(groupesInfos(p, textes[cle])) !== original) liste.push({ cle, etape: p.nom, rubrique: 'À révéler', texte: textes[cle], original });
