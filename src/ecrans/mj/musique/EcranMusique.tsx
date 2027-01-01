@@ -171,7 +171,7 @@ function EnLecture() {
 
 export function EcranMusique() {
   const { aventure, aventures, partie, ambiances: choix, changerAmbiances } = useMagasin();
-  const { musiques, ajouter, supprimer } = useMusiques();
+  const { musiques, ajouter, deplacer, supprimer } = useMusiques();
   const [galerie, setGalerie] = useState<string>();
   const [onglet, setOnglet] = useState<'etapes' | 'musiques'>('etapes');
   const [coches, setCoches] = useState<string[]>([]);
@@ -226,9 +226,15 @@ export function EcranMusique() {
   const carteType = (t: TypeMusique) => {
     const [, nom, role] = TYPES.find(([x]) => x === t)!;
     const liste = musiques.filter((m) => m.type === t);
+    const ids = liste.map((m) => m.id);
+    const tous = ids.every((id) => coches.includes(id));
     return (
       <section className="carte" aria-label={`Musiques : ${nom}`}>
-        <div className="ligne"><h2 className="t">{nom}</h2><span className="doux petit" style={{ flex: 1 }}>{role}</span>
+        <div className="ligne morceaux-tete">
+          {liste.length > 0 && <input type="checkbox" aria-label={`Tout sélectionner : ${nom}`} title={tous ? 'Tout désélectionner' : 'Tout sélectionner'} checked={tous}
+            ref={(el) => { if (el) el.indeterminate = !tous && ids.some((id) => coches.includes(id)); }}
+            onChange={() => setCoches((l) => [...l.filter((x) => !ids.includes(x)), ...(tous ? [] : ids)])} />}
+          <h2 className="t">{nom}</h2><span className="doux petit" style={{ flex: 1 }}>{role}</span>
           <label className="btn petit contour-or">Ajouter
             <input type="file" accept="audio/*" multiple hidden onChange={(e) => { if (e.target.files) void ajouter(e.target.files, t); e.target.value = ''; }} />
           </label>
@@ -256,6 +262,10 @@ export function EcranMusique() {
           <div className="selection" role="group" aria-label="Titres sélectionnés">
             <strong className="petit" style={{ flex: 1 }}>{coches.length} titre{coches.length > 1 ? 's' : ''} sélectionné{coches.length > 1 ? 's' : ''}</strong>
             <button className="btn petit" onClick={() => setCoches([])}>Tout désélectionner</button>
+            <select className="champ" value="" aria-label="Changer le type des titres sélectionnés" onChange={(e) => { void deplacer(coches, e.target.value as TypeMusique); setCoches([]); }}>
+              <option value="" disabled>Changer le type…</option>
+              {TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}
+            </select>
             <button className="btn petit danger" onClick={() => setRetrait(musiques.filter((m) => coches.includes(m.id)))}>Supprimer</button>
           </div>
         ) : <span className="petit doux">{onglet === 'etapes' ? 'Tes choix valent pour toutes tes parties de cette aventure.' : 'Aventure, Inquiétante et Combat enchaînent leurs morceaux dans l’ordre affiché, puis recommencent. Un morceau spécifique se répète.'}</span>}

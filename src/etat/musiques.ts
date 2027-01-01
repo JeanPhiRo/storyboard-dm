@@ -12,6 +12,7 @@ interface EtatBiblio {
   charger(): Promise<void>;
   ajouter(fichiers: FileList, type: TypeMusique): Promise<void>;
   modifier(m: Musique): Promise<void>;
+  deplacer(ids: string[], type: TypeMusique): Promise<void>;
   supprimer(ids: string[]): Promise<void>;
 }
 
@@ -32,6 +33,13 @@ export const useMusiques = create<EtatBiblio>((set, get) => ({
     await get().charger();
   },
   async modifier(m) { audio.actualiser(m); await depotMusiques.ecrire(m); await get().charger(); },
+  async deplacer(ids, type) {
+    for (const m of get().musiques.filter((x) => ids.includes(x.id) && x.type !== type)) {
+      audio.actualiser({ ...m, type });
+      await depotMusiques.ecrire({ ...m, type });
+    }
+    await get().charger();
+  },
   async supprimer(ids) {
     const enCours = audio.etat().id;
     if (enCours && ids.includes(enCours)) void audio.arreter();

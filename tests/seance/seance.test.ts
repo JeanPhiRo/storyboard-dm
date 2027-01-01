@@ -120,8 +120,16 @@ it('mène une séance du pack à la restauration', async () => {
   await formulaire.getByRole('button', { name: 'Enregistrer' }).click();
   await page.getByRole('region', { name: 'Musiques : Combat' }).getByText('Essai renommé', { exact: true }).waitFor();
   expect(await page.locator('.morceau-detail').count()).toBe(0);
-  for (const titre of ['Essai renommé', 'Essai 2']) await page.getByLabel(`Sélectionner : ${titre}`).check();
-  await page.getByRole('group', { name: 'Titres sélectionnés' }).getByRole('button', { name: 'Supprimer' }).click();
+  // Tout un type coché d'un clic, puis déplacé, puis supprimé
+  const selection = page.getByRole('group', { name: 'Titres sélectionnés' });
+  await page.getByLabel('Sélectionner : Essai 2').check();
+  await page.getByLabel('Tout sélectionner : Combat').check();
+  await selection.getByText('2 titres sélectionnés').waitFor();
+  await selection.getByLabel('Changer le type').selectOption('inquietante');
+  await expect.poll(() => page.getByRole('region', { name: 'Musiques : Inquiétante' }).locator('.morceau').count()).toBe(2);
+  expect(await selection.count()).toBe(0);
+  await page.getByLabel('Tout sélectionner : Inquiétante').check();
+  await selection.getByRole('button', { name: 'Supprimer' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Supprimer' }).click();
   await expect.poll(() => page.locator('.morceau').count()).toBe(3);
   // Le premier lieu a sa musique à lui
