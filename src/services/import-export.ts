@@ -1,7 +1,7 @@
 // Import d'un pack d'aventure (.zip) et sauvegarde d'une partie (.sbdm).
 import JSZip from 'jszip';
 import { Aventure } from '../modele/pack';
-import type { Ambiances, Joueur, Musique, Partie } from '../modele/partie';
+import type { Ambiances, Joueur, Musique, Partie, TypeMusique } from '../modele/partie';
 import { FORMAT_PARTIE } from '../modele/partie';
 import { ContenuSauvegarde, Joints } from '../modele/sauvegarde';
 import { DOSSIER_PERSO } from './ambiances';
@@ -124,7 +124,7 @@ async function lireJoints(zip: JSZip): Promise<Pick<SauvegardeLue, 'fichiers' | 
   }
   for (const { format, ...m } of joints.musiques) {
     const fichier = await lire(`musiques/${m.id}`, format);
-    if (fichier) fichiers.musiques.push({ ...m, fichier });
+    if (fichier) fichiers.musiques.push({ ...m, type: m.type as TypeMusique, fichier });
   }
   return { fichiers, manquants };
 }

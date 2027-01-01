@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { ecranEtape, etapeAffichee, montreSaCarte } from '../../../services/partie';
-import { CommandesLecteur } from '../musique/Lecteur';
+import { MusiqueEtape } from '../musique/CommandesMusique';
 import { Miniature } from './Miniature';
 import { StatutsEtape } from './StatutsEtape';
 
@@ -28,7 +28,7 @@ export function EnteteEtape({ sceneId, surtitre, titre }: { sceneId: string; sur
         <div><div className="lab">{surtitre}</div><h1 className="t">{titre}</h1></div>
       </div>
       <div className="haut-etape-commandes">
-        <CommandesLecteur sceneId={sceneId} />
+        <MusiqueEtape key={sceneId} sceneId={sceneId} />
         <StatutsEtape sceneId={sceneId} />
         <BoutonIllustration sceneId={sceneId} />
       </div>

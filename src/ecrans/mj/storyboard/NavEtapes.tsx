@@ -1,14 +1,13 @@
 // Dans l'en-tête : étape précédente ou suivante, à partir de celle en cours, puis retour au storyboard. L'écran des joueurs ne change pas.
-// Si de la musique joue et que l'étape en prévoit une, change de morceau.
+// Si de la musique joue, elle passe à celle de l'étape.
 import { useMagasin } from '../../../etat/magasin';
-import { jouerMusique } from '../../../etat/musiques';
-import { audio } from '../../../services/audio';
+import { suivreEtape } from '../../../etat/musiques';
 import { allerEtape, memeCarte, ordreEtapes, retourVillage, sceneEnCours } from '../../../services/partie';
 import { revenirAuVillage } from '../../../services/exploration';
 import { nomEtape } from '../../../services/etapes';
 
 export function NavEtapes() {
-  const { aventure, partie, page, ambiances, maj, aller: ouvrir } = useMagasin();
+  const { aventure, partie, page, maj, aller: ouvrir } = useMagasin();
   if (!aventure || !partie) return null;
   // Sans étape en cours (ex. combat terminé : l'étape est « Terminée »), on part de l'étape affichée.
   const enCours = sceneEnCours(partie) ?? partie.sceneCourante;
@@ -16,8 +15,7 @@ export function NavEtapes() {
     maj((av, p) => allerEtape(av, p, id));
     // Sur le plateau, on y reste tant que l'étape est sur la même carte.
     if (page !== 'plateau' || !memeCarte(aventure, id, partie.sceneCourante)) ouvrir('storyboard');
-    const morceau = ambiances[id]?.ambiance;
-    if (morceau && audio.etat().enLecture) jouerMusique(morceau);
+    suivreEtape(id);
   };
   const quartier = retourVillage(aventure, enCours);
   if (quartier && aventure.scenes.find((s) => s.id === enCours)?.libre) return (

@@ -2,7 +2,7 @@
 // Les champs inconnus sont conservés, et ceux que les anciennes versions n'écrivaient pas restent facultatifs.
 import { z } from './zod';
 import { CategorieObjet, SituationPnj, StatutPnj, StatutQuete } from './pack';
-import type { Ambiances, Combat, Joueur, Musique, Partie } from './partie';
+import type { Ambiances, Combat, Joueur, Musique, Partie, TypeMusique } from './partie';
 
 const texte = z.string();
 const nombre = z.number();
@@ -86,12 +86,13 @@ export const ContenuSauvegarde = z.looseObject({
   partie,
   joueurs: z.array(z.looseObject({ id: texte, nom: texte, notes: texte }) satisfies z.ZodType<Joueur>),
   textes: dico(texte).optional(),
-  ambiances: (dico(z.looseObject({ ambiance: texte.optional(), combat: texte.optional(), illustration: texte.optional() })) satisfies z.ZodType<Ambiances>).optional(),
+  ambiances: (dico(z.looseObject({ ambiance: texte.optional(), illustration: texte.optional() })) satisfies z.ZodType<Ambiances>).optional(),
 });
 
-/** Description des fichiers joints, dans fichiers.json. Le contenu de chacun est à côté, sous `images/` ou `musiques/`. */
+/** Description des fichiers joints, dans fichiers.json. Le contenu de chacun est à côté, sous `images/` ou `musiques/`.
+ * Le type `ambiance` vient des versions précédentes : il est converti au chargement de la bibliothèque (`convertirMusiques`). */
 export const Joints = z.object({
   images: z.array(z.object({ chemin: texte, type: texte })),
-  musiques: z.array(z.object({ id: texte, titre: texte, type: z.enum(['ambiance', 'combat']), credit: texte, format: texte })),
+  musiques: z.array(z.object({ id: texte, titre: texte, type: z.enum(['aventure', 'inquietante', 'combat', 'specifique', 'ambiance']), credit: texte, format: texte, description: texte.optional(), nomFichier: texte.optional(), duree: nombre.optional() })),
 });
-export type Joints = { images: { chemin: string; type: string }[]; musiques: (Omit<Musique, 'fichier'> & { format: string })[] };
+export type Joints = { images: { chemin: string; type: string }[]; musiques: (Omit<Musique, 'fichier' | 'type'> & { type: TypeMusique | 'ambiance'; format: string })[] };

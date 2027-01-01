@@ -117,8 +117,7 @@ textarea.champ { min-height: 80px; resize: vertical; }
 
 /* Mini-lecteur de musique (en-tête) */
 .lecteur { display: flex; align-items: center; gap: 6px; padding: 8px 4px 0; }
-.lecteur-titre { flex: 1; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: none; border: 0; color: var(--encre-douce); padding: 0 4px; }
-.lecteur-titre:hover { color: var(--encre); }
+.lecteur select { width: 168px; min-height: 38px; padding: 0 8px; border: 1px solid var(--bordure-ctrl); border-radius: var(--r-12); background: var(--creux); color: var(--encre); font: inherit; font-size: 13px; font-weight: 600; text-overflow: ellipsis; }
 .lecteur input[type='range'] { width: 70px; accent-color: var(--or); }
 
 /* Pointeur du MJ sur l'écran des joueurs : anneau clair cerclé de noir, lisible sur fond clair comme sombre */
@@ -344,6 +343,12 @@ textarea.champ { min-height: 80px; resize: vertical; }
 /* Volume vertical, le plus fort en haut : la barre est trop étroite pour un curseur couché. */
 .volume-debout { flex: none; writing-mode: vertical-lr; direction: rtl; width: 20px; height: 84px; margin: 2px 0 6px; accent-color: var(--or); cursor: pointer; }
 .barre-icone.combat-musique { color: var(--encre); }
+.barre-icone.combat-musique:disabled { opacity: 0.35; }
+.combat-choix { position: relative; flex: none; width: 54px; padding: 3px 0 5px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 8px; font-size: 10px; line-height: 14px; font-weight: 600; letter-spacing: -0.2px; color: var(--encre-douce); }
+.combat-choix:hover, .combat-choix:focus-within { background: var(--creux); color: var(--encre); }
+.combat-choix:focus-within { outline: 2px solid var(--or); }
+.combat-choix select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.combat-choix option { color: var(--encre); background: var(--creux); }
 .barre-icone.combat-musique.joue, .barre-icone[aria-current='page'] { background: var(--creux); color: var(--or); }
 .en-combat .principal.combat { top: 0; height: 100vh; padding: 8px 12px 10px; max-width: none; }
 .combat-colonne { flex: 0 0 452px; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; }
@@ -656,7 +661,7 @@ button.entete-etape:hover { background: var(--creux); }
 .principal.ambiances { padding: 14px 20px 16px 24px; gap: 12px; }
 .cote.biblio { flex: 0 0 350px; padding: 20px 20px 16px 0; }
 .etapes-tableau { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--r-14); padding-bottom: 6px; }
-.etape-rang { display: grid; grid-template-columns: 78px minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 14px; padding: 5px 16px; border-left: 3px solid transparent; }
+.etape-rang { display: grid; grid-template-columns: 78px minmax(0, 1.2fr) minmax(0, 1fr); align-items: center; gap: 14px; padding: 5px 16px; border-left: 3px solid transparent; }
 .etape-rang.entete-liste { padding-top: 10px; padding-bottom: 6px; }
 .etape-rang.en-cours { border-left-color: var(--alerte); background: color-mix(in srgb, var(--creux) 60%, transparent); }
 .etape-nom { display: flex; flex-direction: column; min-width: 0; font-size: 14px; line-height: 20px; }
@@ -668,8 +673,6 @@ button.entete-etape:hover { background: var(--creux); }
 .etape-son { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .etape-son .champ, .etape-groupe .champ { min-height: 34px; height: 34px; padding: 0 8px; font-size: 13px; text-overflow: ellipsis; }
 .etape-son .champ { flex: 1; min-width: 0; border-color: var(--bordure); }
-.etape-son .champ.aucune { color: var(--encre-douce); }
-.etape-sans { padding-left: 40px; }
 .etape-groupe { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 6px 0 2px; padding: 8px 16px 4px 19px; border-top: 1px solid var(--bordure); }
 .etape-groupe .champ { width: 270px; background: none; color: var(--or); }
 .etape-groupe .champ option { color: var(--encre); background: var(--creux); }
@@ -683,6 +686,9 @@ button.entete-etape:hover { background: var(--creux); }
 .morceau-titre { flex: 1; min-width: 0; font-weight: 600; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .morceau-tete > .petit { white-space: nowrap; }
 .morceau-detail { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; padding: 12px; background: var(--creux); border-radius: var(--r-12); }
+.morceau-infos { display: flex; flex-direction: column; margin: -4px 0 0 42px; overflow-wrap: anywhere; }
+.morceau-type { align-items: flex-end; }
+.morceau-type label { flex: 1; }
 .morceau-detail .champ { min-height: 36px; padding: 6px 10px; background: var(--fond); }
 .fenetre:has(.galerie) { width: 860px; }
 .galerie { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { adversaires, aReprendre, annulerPreparation, armeDe, bilanDe, enAttente, profilDe, libelle, ouvrirPreparation, ouvrirRenforts, placesDuGroupe, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { effetSurJet } from '../../../services/tir';
-import { jouerMusique } from '../../../etat/musiques';
+import { lancerEtape } from '../../../etat/musiques';
 import { audio } from '../../../services/audio';
 import type { Scene } from '../../../modele/pack';
 import type { Combat, Combattant } from '../../../modele/partie';
@@ -96,10 +96,8 @@ export function EcranCombat() {
   const lieu = scene ? `${scene.groupe ? `${scene.groupe} · ` : ''}${scene.numero !== undefined ? `zone ${scene.numero}` : scene.titre}` : '';
   // La musique de combat ne survit pas au combat. Si elle ne joue pas, on ne touche pas au son.
   const reprendreAmbiance = () => {
-    const { ambiance, combat: morceau } = useMagasin.getState().ambiances[combat.scene] ?? {};
-    const { id, enLecture } = audio.etat();
-    if (!morceau || id !== morceau || !enLecture) return;
-    if (ambiance) jouerMusique(ambiance); else void audio.pause();
+    const { type, enLecture } = audio.etat();
+    if (type === 'combat' && enLecture && !lancerEtape(combat.scene)) void audio.pause();
   };
   if (combat.preparation) {
     return <Preparation combat={combat} lieu={lieu} annuler={() => { reprendreAmbiance(); maj(annulerPreparation); if (!combat.renforts) aller(placesDuGroupe(aventure, partie, combat.scene) ? 'plateau' : 'storyboard'); }} />;

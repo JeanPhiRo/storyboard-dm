@@ -243,16 +243,26 @@ export interface Partie {
   hostilesSuivis?: boolean;
 }
 
-export type TypeMusique = 'ambiance' | 'combat';
+/** Types dont les morceaux s'enchaînent, en boucle sur toute la liste. */
+export type TypeListe = 'aventure' | 'inquietante' | 'combat';
+/** Un morceau spécifique, propre à un lieu, se joue seul et se répète. */
+export type TypeMusique = TypeListe | 'specifique';
 
-/** Choix du MJ pour une étape : morceaux de sa bibliothèque et chemin d'une image du pack ou ajoutée. */
-export interface ChoixEtape { ambiance?: string; combat?: string; illustration?: string }
+/** Choix du MJ pour une étape. `ambiance` : sa musique par défaut, soit un type (`aventure`, `inquietante`), soit l'identifiant
+ * d'un morceau (voir `musiqueEtape`). `illustration` : chemin d'une image du pack ou ajoutée. */
+export interface ChoixEtape { ambiance?: string; illustration?: string }
 export type Ambiances = Record<string, ChoixEtape>;
 
 export interface Musique {
   id: string;
+  /** Nom donné par le MJ ; celui du fichier au départ. */
   titre: string;
   type: TypeMusique;
   credit: string;
+  description?: string;
+  /** Nom du fichier ajouté. Absent si le morceau vient d'une sauvegarde qui ne le gardait pas. */
+  nomFichier?: string;
+  /** En secondes, lue dans le fichier. */
+  duree?: number;
   fichier: Blob;
 }

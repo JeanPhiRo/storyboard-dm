@@ -2,6 +2,7 @@
 // Accessible aussi pendant un combat, qui reprend ensuite au même tour.
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
+import { suivreEtape } from '../../../etat/musiques';
 import { aReprendre, bilanDe, enAttente, libelle, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { deplacerPion, explorationDe } from '../../../services/exploration';
 import { faireVenir, remettreSurLaCarte, retires } from '../../../services/ennemis';
@@ -22,7 +23,7 @@ export function EcranPlateau() {
   // Une ligne par zone : deux lieux du même quartier la partagent.
   const zones = zonesVoisines(aventure, scene.id).filter((z) => quartierDe(aventure, z.id)[0].id === z.id);
   const village = aventure.cartes.find((c) => c.id === scene.carte && c.village);
-  const ouvrirEtape = (id: string) => { maj((av, p) => allerEtape(av, p, id)); aller('storyboard'); };
+  const ouvrirEtape = (id: string) => { maj((av, p) => allerEtape(av, p, id)); suivreEtape(id); aller('storyboard'); };
   const affichee = carteDejaAffichee(aventure, partie, scene.id);
   const plateau = explorationDe(aventure, partie, scene.id);
   const combat = partie.combat && !partie.combat.termine ? partie.combat : null;

@@ -12,7 +12,7 @@ import { creerPartie } from '../../src/services/partie';
 const av = Aventure.parse(brut);
 const JOUR = 86_400_000;
 const image = new Blob([new Uint8Array([1, 2, 3])], { type: 'image/png' });
-const musique = { id: 'm1', titre: 'Grotte', type: 'ambiance' as const, credit: '', fichier: new Blob([new Uint8Array([4, 5])], { type: 'audio/mpeg' }) };
+const musique = { id: 'm1', titre: 'Grotte', type: 'specifique' as const, credit: '', fichier: new Blob([new Uint8Array([4, 5])], { type: 'audio/mpeg' }) };
 const octets = async (b: Blob) => [...new Uint8Array(await b.arrayBuffer())];
 
 describe('sauvegarde complète', () => {
@@ -24,7 +24,7 @@ describe('sauvegarde complète', () => {
     expect(s.fichiers.images[0][0]).toBe('perso/x');
     expect(s.fichiers.images[0][1].type).toBe('image/png');
     expect(await octets(s.fichiers.images[0][1])).toEqual([1, 2, 3]);
-    expect(s.fichiers.musiques[0]).toMatchObject({ id: 'm1', titre: 'Grotte', type: 'ambiance' });
+    expect(s.fichiers.musiques[0]).toMatchObject({ id: 'm1', titre: 'Grotte', type: 'specifique' });
     expect(s.fichiers.musiques[0].fichier.type).toBe('audio/mpeg');
     expect(await octets(s.fichiers.musiques[0].fichier)).toEqual([4, 5]);
   });

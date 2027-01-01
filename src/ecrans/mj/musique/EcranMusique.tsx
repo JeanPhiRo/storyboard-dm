@@ -1,17 +1,24 @@
 // Musiques et images : ce que chaque étape montre et fait entendre, et la bibliothèque des morceaux du MJ.
 import { useEffect, useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { useMusiques, useLecteur } from '../../../etat/musiques';
+import { lancer, useMusiques, useLecteur } from '../../../etat/musiques';
 import { useImage } from '../../../etat/images';
 import { audio } from '../../../services/audio';
 import { sceneEnCours } from '../../../services/partie';
 import { blocsDuChapitre, nomEtape } from '../../../services/etapes';
-import { DOSSIER_PERSO, DOSSIER_PORTRAITS, choisir, etapesAvec, illustrationPack } from '../../../services/ambiances';
+import { DOSSIER_PERSO, DOSSIER_PORTRAITS, NOMS_TYPES, choisir, estListe, etapesAvec, illustrationPack, musiqueEtape } from '../../../services/ambiances';
 import { Fenetre } from '../../../composants/Fenetre';
 import type { Aventure } from '../../../modele/pack';
 import type { Musique, TypeMusique } from '../../../modele/partie';
 
-const TYPES: [TypeMusique, string][] = [['ambiance', 'Ambiance'], ['combat', 'Combat']];
+const TYPES: [TypeMusique, string, string][] = [
+  ['aventure', 'Aventure', 'La musique principale.'],
+  ['inquietante', 'Inquiétante', 'Pour les donjons.'],
+  ['combat', 'Combat', 'Pour tous les combats.'],
+  ['specifique', 'Spécifique', 'Propre à un lieu. Se répète seule.'],
+];
+
+const Icone = ({ joue }: { joue: boolean }) => <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d={joue ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 1l8 5-8 5z'} /></svg>;
 
 function BoutonEcoute({ m }: { m?: Musique }) {
   const lecteur = useLecteur();
@@ -19,8 +26,18 @@ function BoutonEcoute({ m }: { m?: Musique }) {
   return (
     <button className={`ecoute ${joue ? 'joue' : ''}`} disabled={!m} aria-label={!m ? 'Aucun morceau choisi' : joue ? `Pause : ${m.titre}` : `Écouter : ${m.titre}`}
       onClick={() => { if (joue) void audio.pause(); else if (m) void audio.jouer(m); }}>
-      <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d={joue ? 'M2 1h3v10H2zM7 1h3v10H7z' : 'M2.5 1l8 5-8 5z'} /></svg>
+      <Icone joue={joue} />
     </button>
+  );
+}
+
+/** Écoute la musique par défaut d'une étape : sa liste, ou son morceau spécifique. */
+function EcouteChoix({ choix, nom, vide }: { choix: string; nom: string; vide: boolean }) {
+  const lecteur = useLecteur();
+  const joue = lecteur.enLecture && (estListe(choix) ? lecteur.type === choix : lecteur.id === choix);
+  return (
+    <button className={`ecoute ${joue ? 'joue' : ''}`} disabled={vide} aria-label={vide ? `Aucun morceau : ${nom}` : `${joue ? 'Pause' : 'Écouter'} : ${nom}`}
+      onClick={() => { if (joue) void audio.pause(); else lancer(choix); }}><Icone joue={joue} /></button>
   );
 }
 
@@ -94,6 +111,10 @@ function Saisie({ libelle, valeur, vide, enregistrer }: { libelle: string; valeu
   );
 }
 
+const duree = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+/** Nom du fichier et durée. */
+const details = (m: Musique) => [m.nomFichier, m.duree && duree(m.duree)].filter(Boolean).join(' · ');
+
 function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
   const { modifier, supprimer } = useMusiques();
   const [ouvert, setOuvert] = useState(false);
@@ -104,28 +125,31 @@ function Morceau({ m, usages }: { m: Musique; usages: string[] }) {
       <div className="morceau-tete">
         <BoutonEcoute m={m} />
         <span className="morceau-titre">{m.titre}</span>
-        <span className="petit doux" title={usages.join('\n')}>{usages.length ? etapes : 'Non utilisé'}</span>
+        {m.type === 'specifique' && <span className="petit doux" title={usages.join('\n')}>{usages.length ? etapes : 'Non utilisé'}</span>}
         <button className="morceau-crayon" aria-expanded={ouvert} aria-label={`Modifier : ${m.titre}`} title="Modifier" onClick={() => setOuvert(!ouvert)}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3" /></svg></button>
       </div>
+      <div className="morceau-infos">
+        <span className="petit doux">{details(m)}</span>
+        {m.description && <span className="petit">{m.description}</span>}
+      </div>
       {ouvert && (
         <div className="morceau-detail">
-          <Saisie libelle="Titre" valeur={m.titre} enregistrer={(v) => { if (v.trim()) void modifier({ ...m, titre: v.trim() }); }} />
+          <Saisie libelle="Nom" valeur={m.titre} enregistrer={(v) => { if (v.trim()) void modifier({ ...m, titre: v.trim() }); }} />
+          <Saisie libelle="Description" valeur={m.description ?? ''} vide="Ambiance, moment où la jouer…" enregistrer={(v) => void modifier({ ...m, description: v.trim() || undefined })} />
           <Saisie libelle="Auteur et licence" valeur={m.credit} vide="À citer si la licence le demande" enregistrer={(v) => void modifier({ ...m, credit: v })} />
-          <div className="ligne">
-            <div className="segment" role="group" aria-label="Type">{TYPES.map(([t, l]) => <button key={t} aria-pressed={m.type === t} onClick={() => modifier({ ...m, type: t })}>{l}</button>)}</div>
-            <span className="espace" /><button className="btn petit danger" onClick={() => (usages.length ? setRetrait(true) : void supprimer(m.id))}>Retirer</button>
+          <div className="ligne morceau-type">
+            <label><span className="lab">Type</span>
+              <select className="champ" value={m.type} onChange={(e) => void modifier({ ...m, type: e.target.value as TypeMusique })}>{TYPES.map(([t, l]) => <option key={t} value={t}>{l}</option>)}</select></label>
+            <button className="btn petit danger" onClick={() => (usages.length ? setRetrait(true) : void supprimer(m.id))}>Retirer</button>
           </div>
         </div>
       )}
       {retrait && <Fenetre titre="Retirer ce morceau ?" action="Retirer" danger fermer={() => setRetrait(false)} valider={() => void supprimer(m.id)}>
-        <p>« {m.titre} » est utilisé par {etapes}, qui n’{usages.length > 1 ? 'auront' : 'aura'} plus de musique.</p></Fenetre>}
+        <p>« {m.titre} » est utilisé par {etapes}, qui passer{usages.length > 1 ? 'ont' : 'a'} à la musique d’aventure.</p></Fenetre>}
     </div>
   );
 }
-
-/** Le nom du fichier tel que le MJ l'a ajouté. Une sauvegarde restaurée ne le garde pas : le titre le remplace. */
-const nomFichier = (m: Musique) => (m.fichier instanceof File && m.fichier.name) || m.titre;
 
 /** Ce qui sort des haut-parleurs, quel que soit l'écran d'où la musique a été lancée. */
 function EnLecture() {
@@ -136,7 +160,7 @@ function EnLecture() {
       <BoutonEcoute m={m} />
       <div>
         <span className="lab">{m && !lecteur.enLecture ? 'En pause' : 'En cours de lecture'}</span>
-        {m ? <strong>{nomFichier(m)}</strong> : <span className="petit doux">Aucune musique</span>}
+        {m ? <><strong>{m.titre}</strong><span className="petit doux">{details(m)}</span></> : <span className="petit doux">Aucune musique</span>}
       </div>
     </section>
   );
@@ -150,41 +174,42 @@ export function EcranMusique() {
   const pack = aventures.find((a) => a.id === aventure?.id);
   if (!aventure || !partie || !pack) return null;
   const enCours = sceneEnCours(partie);
-  const associer = (ids: string[], t: TypeMusique, m: string) => changerAmbiances((a) => choisir(a, ids, t, m));
+  const associer = (ids: string[], m: string) => changerAmbiances((a) => choisir(a, ids, 'ambiance', m));
+  const specifiques = musiques.filter((m) => m.type === 'specifique');
 
-  const liste = (id: string, t: TypeMusique) => {
-    const m = musiques.find((x) => x.id === choix[id]?.[t]);
+  const musique = (id: string) => {
+    const v = musiqueEtape(choix, id, musiques);
     return (
       <div className="etape-son">
-        <BoutonEcoute m={m} />
-        <select className={`champ ${m ? '' : 'aucune'}`} value={m?.id ?? ''} aria-label={`${t === 'ambiance' ? 'Musique d’ambiance' : 'Musique de combat'} : ${nomEtape(aventure, id)}`} onChange={(e) => associer([id], t, e.target.value)}>
-          <option value="">Aucune</option>
-          {musiques.filter((x) => x.type === t || x.id === m?.id).map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}
+        <EcouteChoix choix={v} nom={estListe(v) ? NOMS_TYPES[v] : musiques.find((m) => m.id === v)?.titre ?? ''} vide={estListe(v) && !musiques.some((m) => m.type === v)} />
+        <select className="champ" value={v} aria-label={`Musique par défaut : ${nomEtape(aventure, id)}`} onChange={(e) => associer([id], e.target.value)}>
+          <option value="aventure">Aventure</option>
+          <option value="inquietante">Inquiétante</option>
+          {specifiques.length > 0 && <optgroup label="Spécifique">{specifiques.map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}</optgroup>}
         </select>
       </div>
     );
   };
   const etape = (id: string) => {
-    const combat = !!aventure.scenes.find((s) => s.id === id)?.creatures.length;
     return (
       <div key={id} className={`etape-rang ${enCours === id ? 'en-cours' : ''}`}>
         <ImageEtape packId={aventure.id} chemin={illustrationPack(aventure, id)} nom={nomEtape(aventure, id)} changee={illustrationPack(aventure, id) !== illustrationPack(pack, id)} ouvrir={() => setGalerie(id)} />
         <span className="etape-nom"><strong>{nomEtape(aventure, id)}</strong>{enCours === id && <span className="petit">En cours</span>}</span>
-        {liste(id, 'ambiance')}
-        {combat || choix[id]?.combat ? liste(id, 'combat') : <span className="petit doux etape-sans">Pas de combat</span>}
+        {musique(id)}
       </div>
     );
   };
-  const usages = (m: Musique) => etapesAvec(aventure, choix, m.id).map((id) => nomEtape(aventure, id));
+  const usages = (m: Musique) => m.type !== 'specifique' ? [] : etapesAvec(aventure, choix, m.id).map((id) => nomEtape(aventure, id));
   const groupe = (nom: string, ids: string[]) => {
-    const vides = ids.filter((id) => !musiques.some((m) => m.id === choix[id]?.ambiance));
+    const libres = ids.filter((id) => estListe(musiqueEtape(choix, id, musiques)));
     return (
       <div className="etape-groupe">
         <h2 className="t">{nom}</h2>
-        {ids.length > 1 && vides.length > 1 && musiques.length > 0 && (
-          <select className="champ" value="" aria-label={`Musique d’ambiance des étapes sans musique : ${nom}`} onChange={(e) => associer(vides, 'ambiance', e.target.value)}>
-            <option value="">Remplir les {vides.length} étapes sans musique…</option>
-            {musiques.filter((x) => x.type === 'ambiance').map((x) => <option key={x.id} value={x.id}>{x.titre}</option>)}
+        {libres.length > 1 && (
+          <select className="champ" value="" aria-label={`Musique des étapes sans morceau spécifique : ${nom}`} onChange={(e) => associer(libres, e.target.value)}>
+            <option value="">Étapes hors spécifique ({libres.length})…</option>
+            <option value="aventure">Aventure</option>
+            <option value="inquietante">Inquiétante</option>
           </select>
         )}
       </div>
@@ -199,7 +224,7 @@ export function EcranMusique() {
           <span className="petit doux">Tes choix valent pour toutes tes parties de cette aventure.</span>
         </div>
         <section className="etapes-tableau">
-          <div className="etape-rang entete-liste"><span className="lab">Image</span><span className="lab">Étape</span><span className="lab">Musique d’ambiance</span><span className="lab">Musique de combat</span></div>
+          <div className="etape-rang entete-liste"><span className="lab">Image</span><span className="lab">Étape</span><span className="lab">Musique par défaut</span></div>
           {aventure.chapitres.map((ch, i) => (
             <div key={ch.id}>
               {i === 0 && aventure.introduction.length > 0 && etape('intro')}
@@ -213,7 +238,7 @@ export function EcranMusique() {
       <aside className="cote biblio">
         <EnLecture />
         <h2 className="t">Mes morceaux</h2>
-        {TYPES.map(([t, l]) => {
+        {TYPES.map(([t, l, role]) => {
           const l2 = musiques.filter((m) => m.type === t);
           return (
             <section key={t} className="carte">
@@ -222,8 +247,9 @@ export function EcranMusique() {
                   <input type="file" accept="audio/*" multiple hidden onChange={(e) => { if (e.target.files) void ajouter(e.target.files, t); e.target.value = ''; }} />
                 </label>
               </div>
+              <span className="doux petit">{role}</span>
               {l2.map((m) => <Morceau key={m.id} m={m} usages={usages(m)} />)}
-              {!l2.length && <span className="doux petit">Aucun morceau. Ajoute un fichier MP3 ou OGG de ton ordinateur.</span>}
+              {!l2.length && <span className="doux petit">Aucun morceau pour l’instant (fichier MP3 ou OGG).</span>}
             </section>
           );
         })}
