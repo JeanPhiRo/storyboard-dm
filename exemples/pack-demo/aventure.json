@@ -29,9 +29,14 @@
     { "type": "statutQuete", "quete": "q-rats", "statut": "terminee" },
     { "type": "infoPnj", "pnj": "pnj-meunier", "info": "i1" },
     { "type": "px", "montant": 50 }
+  ] }, { "id": "evt-minerai", "libelle": "Mission acceptée : du minerai", "effets": [
+    { "type": "statutQuete", "quete": "q-minerai", "statut": "en-cours" },
+    { "type": "statutPnj", "pnj": "pnj-forgeronne", "statut": "rencontre" },
+    { "type": "objet", "objet": "obj-carte" }
   ] }],
   "objets": [{ "id": "obj-sac", "nom": "Sac de pièces et une potion", "monnaie": { "po": 2, "pa": 5, "pc": 0 }, "contient": ["obj-potion"] },
-    { "id": "obj-potion", "nom": "Potion de soins", "categorie": "potion", "quantite": 2, "couleur": "Rouge", "effet": "Rend 2d4 + 2 PV." }],
+    { "id": "obj-potion", "nom": "Potion de soins", "categorie": "potion", "quantite": 2, "couleur": "Rouge", "effet": "Rend 2d4 + 2 PV." },
+    { "id": "obj-carte", "nom": "Carte du filon", "categorie": "important" }],
   "factions": [{ "id": "guilde", "nom": "La Guilde grise", "description": "Des artisans qui s’entraident.", "but": "Protéger les métiers.", "methodes": "Des services rendus.", "dire": "Nous n’oublions pas nos amis.", "sections": [{ "titre": "Ce que c’est", "texte": "Une **vieille guilde** du bourg." }, { "titre": "À garder secret", "texte": "Elle cache un trésor.", "secret": true }], "rangs": [{ "nom": "Apprenti", "texte": "Il fait ses preuves." }, { "nom": "Maître", "niveau": 5, "texte": "Il dirige un atelier." }] }],
   "boutiques": [{ "id": "b-forge", "nom": "La forge", "pnj": "pnj-forgeronne", "note": "Fermée la nuit.", "boursePc": 2000, "articles": [
     { "id": "clou", "nom": "Clous", "prixPc": 5, "stock": 10, "poidsKg": 0.25, "description": "par 20" },

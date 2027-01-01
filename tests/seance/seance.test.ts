@@ -348,6 +348,11 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: /^Cacher/ }).first().click();
   await expect.poll(() => joueurs.locator('.visage').count()).toBe(1);
   await menu(page, 'PNJ');
+  // Quête confiée depuis la fiche : ce qu'elle entraîne est annoncé, puis le bouton laisse place au statut
+  await page.locator('.pnj-rang', { hasText: 'La forgeronne' }).click();
+  await page.getByText('Coche « Mission acceptée : du minerai » : Carte du filon dans l’inventaire').waitFor();
+  await page.getByRole('button', { name: 'Attribuer la quête Trouver du minerai' }).click();
+  await page.locator('.pnj-quete').getByRole('button', { name: 'En cours' }).waitFor();
   await page.getByRole('button', { name: 'Statut', exact: true }).click();
   await page.getByRole('button', { name: 'Factions', exact: true }).click();
   await page.getByText('Des artisans qui s’entraident.').waitFor();

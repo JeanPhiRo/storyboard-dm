@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
-import { creerPartie, evenementLibre, evenementsAVenir, evenementsLibres, mouvementBourse, pxEvenement, realiserEvenement, valeurBourse } from '../../src/services/partie';
+import { attribuerQuete, creerPartie, evenementLibre, evenementsAVenir, evenementsLibres, mouvementBourse, pxEvenement, realiserEvenement, valeurBourse } from '../../src/services/partie';
 
 const av = Aventure.parse(demo);
 const T = 1_000_000;
@@ -19,6 +19,29 @@ describe('bourse commune', () => {
   });
   it('convertit en pièces d’or', () => {
     expect(valeurBourse({ po: 3, pa: 115, pc: 600 })).toBeCloseTo(20.5);
+  });
+});
+
+describe('quête attribuée depuis la fiche d’un PNJ', () => {
+  const quete = (id: string) => av.quetes.find((q) => q.id === id)!;
+  it('coche l’événement prévu, avec ses autres effets', () => {
+    const p = attribuerQuete(av, neuve(), quete('q-minerai'), T);
+    expect(p.quetes['q-minerai']).toBe('en-cours');
+    expect(p.evenements['evt-minerai']).toBe(T);
+    expect(p.pnj['pnj-forgeronne'].statut).toBe('rencontre');
+    expect(p.inventaire.map((o) => o.nom)).toContain('Carte du filon');
+  });
+  it('change le seul statut quand aucun événement ne donne la quête', () => {
+    const p = attribuerQuete(av, neuve(), quete('q-rats'), T);
+    expect(p.quetes['q-rats']).toBe('en-cours');
+    expect(p.evenements).toEqual({});
+    expect(p.journal.map((j) => j.texte)).toEqual(['Quête « Chasser les rats » : en cours.']);
+  });
+  it('ne redonne ni les objets ni une quête close', () => {
+    const p = attribuerQuete(av, neuve(), quete('q-minerai'), T);
+    expect(attribuerQuete(av, p, quete('q-minerai'), T + 1)).toBe(p);
+    const close = { ...neuve(), quetes: { 'q-minerai': 'terminee' as const } };
+    expect(attribuerQuete(av, close, quete('q-minerai'), T)).toBe(close);
   });
 });
 
