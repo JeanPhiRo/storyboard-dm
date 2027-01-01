@@ -97,7 +97,7 @@ export function EcranPnj() {
   const pv = pnj.pv ?? profil?.pv;
   const laFaction = aventure.factions?.find((f) => f.id === faction);
   const quetes = aventure.quetes.filter((q) => q.donneePar === pnj.nom);
-  const dialogues = aventure.scenes.flatMap((s) => s.dialogues.filter((d) => d.pnj === pnj.id).map((d) => ({ ...d, scene: s })));
+  const dialogues = aventure.scenes.flatMap((s) => s.dialogues.filter((d) => d.pnj === pnj.id));
   const heure = (t: number) => `Révélé · séance ${partie.journal.find((j) => Math.abs(j.heure - t) < 1000)?.seance ?? partie.seances.length}, ${new Date(t).toLocaleTimeString('fr-BE', { hour: '2-digit', minute: '2-digit' })}`;
 
   return (
@@ -172,8 +172,13 @@ export function EcranPnj() {
           <div className="pnj-colonne">
             {dialogues.length > 0 && (
               <section className="carte lire">
-                <h2 className="t">À dire</h2>
-                {dialogues.map((d, i) => <div key={i}><p>« {d.texte} »</p>{d.quand && <div className="petit doux">{d.quand}</div>}</div>)}
+                <h2 className="t">Dialogues</h2>
+                {dialogues.map((d, i) => (
+                  <div key={i} className="pnj-replique">
+                    {d.quand && d.quand !== dialogues[i - 1]?.quand && <div className="petit doux">{d.quand}</div>}
+                    <Md texte={`«\u00a0${d.texte}\u00a0»`} />
+                  </div>
+                ))}
               </section>
             )}
             {pnj.personnalite.length > 0 && (
