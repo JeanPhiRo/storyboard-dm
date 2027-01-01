@@ -193,7 +193,8 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}{z.voilee && <tspan x={cx} dy={pas * 0.75} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={pas * 0.4} fill="#A99BFF">cachée</tspan>}</text>;
       })}
       {zones.filter((z) => z.nom).map((z) => {
-        const lignes = deuxLignes(z.nom!), corps = Math.max(vue?.[2] ?? carte.largeur, (vue?.[3] ?? carte.hauteur) * 1.6) / 64;
+        // La carte du MJ (cliquable) est bien plus petite à l'écran que celle des joueurs : des noms aussi fins y seraient illisibles.
+        const lignes = deuxLignes(z.nom!), corps = Math.max(vue?.[2] ?? carte.largeur, (vue?.[3] ?? carte.hauteur) * 1.6) / (surZone ? 90 : 128);
         const [x, y] = z.etiquette ?? z.points[0];
         return <text key={`e-${z.id}`} className="nom-zone" textAnchor="middle" fontSize={corps} strokeWidth={corps / 4} fill={z.voilee ? '#CFC8FF' : '#FFF8E7'} pointerEvents="none">
           {lignes.map((l, i) => <tspan key={i} x={x} y={y + (i - (lignes.length - 1) / 2) * corps * 1.1}>{l}</tspan>)}</text>;
@@ -221,7 +222,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         </g>
       ))}
       {visages.map((v) => {
-        // Lisible de loin chez les joueurs : un peu moins grand que le nom des lieux.
+        // Lisible de loin chez les joueurs : plus grand que le nom des lieux, volontairement discret.
         const R = rayonVisage(v), corps = Math.max(R * 0.62, Math.max(vue?.[2] ?? carte.largeur, (vue?.[3] ?? carte.hauteur) * 1.6) / 100);
         return (
           <g key={v.id} className="visage" transform={`translate(${v.x} ${v.y})`} style={{ cursor: deplacer ? 'grab' : undefined }}
