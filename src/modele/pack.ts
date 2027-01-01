@@ -78,6 +78,8 @@ export const Scene = z.looseObject({
   tresors: z.array(z.string()).default([]),
   evenements: z.array(z.string()).default([]),
   illustration: z.string().optional(),
+  /** Autres images du lieu, chacune avec son bouton « Afficher <nom> » (ex. « l’intérieur »). Montrées telles quelles aux joueurs. */
+  autresImages: z.array(z.looseObject({ nom: z.string(), image: z.string() })).optional(),
   carte: z.string().optional(),
   zone: z.array(point).optional(),
   etiquette: point.optional(),

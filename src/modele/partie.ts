@@ -237,7 +237,7 @@ export interface Partie {
   /** Combats terminés, par scène : ils ne se rejouent pas, mais des renforts peuvent arriver. */
   bilans?: Record<string, BilanCombat>;
   // illustrationDe : scène dont on montre l'illustration quand l'étape en cours n'en a pas.
-  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string; /** Liste d'une boutique, à la place de l'illustration. Tout autre choix d'écran l'efface. */ boutique?: string; /** PNJ montrés à droite de l'illustration, trois au plus. Tout autre choix d'écran les retire. */ pnj?: string[]; /** Zone agrandie sur la carte des joueurs. Absente : tout ce qui est dévoilé. */ centre?: string };
+  ecran: { mode: ModeEcran; scene?: string; illustrationDe?: string; /** Liste d'une boutique, à la place de l'illustration. Tout autre choix d'écran l'efface. */ boutique?: string; /** PNJ montrés à droite de l'illustration, trois au plus. Tout autre choix d'écran les retire. */ pnj?: string[]; /** Autre image du lieu (`autresImages`), à la place de la principale. Tout autre choix d'écran l'efface. */ autre?: string; /** Zone agrandie sur la carte des joueurs. Absente : tout ce qui est dévoilé. */ centre?: string };
   sceneCourante: string;
   /** Les zones se dévoilent par bouton. Absent des anciennes parties, où toute étape commencée était dévoilée. */
   zonesParBouton?: boolean;

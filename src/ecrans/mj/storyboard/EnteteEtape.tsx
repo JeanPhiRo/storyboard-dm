@@ -1,7 +1,7 @@
 // En-tête d'une étape : image, titre, statut, et le bouton qui montre l'illustration aux joueurs.
 import type { ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
-import { ecranEtape, etapeAffichee, montreSaCarte } from '../../../services/partie';
+import { autreImage, ecranEtape, ecranPour, etapeAffichee, montreSaCarte } from '../../../services/partie';
 import { Miniature } from './Miniature';
 import { StatutsEtape } from './StatutsEtape';
 
@@ -19,6 +19,20 @@ function BoutonIllustration({ sceneId }: { sceneId: string }) {
   );
 }
 
+/** Autres images du lieu : un bouton chacune, à côté de celui de l'illustration. */
+function BoutonsAutresImages({ sceneId }: { sceneId: string }) {
+  const { aventure, partie, maj } = useMagasin();
+  if (!aventure || !partie) return null;
+  const vue = (partie.ecran.scene ?? partie.sceneCourante) === sceneId ? autreImage(aventure, partie) : undefined;
+  return aventure.scenes.find((s) => s.id === sceneId)?.autresImages?.map(({ nom, image }) => (
+    <button key={image} className={`btn petit ${vue === image ? 'montree' : 'contour-or'}`} disabled={vue === image}
+      title={vue === image ? 'Les joueurs la voient en ce moment' : 'Montrer cette image sur l’écran des joueurs'}
+      onClick={() => maj((av, p) => ({ ...p, ecran: { ...ecranPour(av, p, 'illustration', sceneId), autre: image } }))}>
+      {vue === image ? `✓ ${nom[0].toUpperCase()}${nom.slice(1)}` : `Afficher ${nom}`}
+    </button>
+  ));
+}
+
 export function EnteteEtape({ sceneId, surtitre, titre }: { sceneId: string; surtitre?: string; titre: ReactNode }) {
   return (
     <div className="haut-etape">
@@ -29,6 +43,7 @@ export function EnteteEtape({ sceneId, surtitre, titre }: { sceneId: string; sur
       <div className="haut-etape-commandes">
         <StatutsEtape sceneId={sceneId} />
         <BoutonIllustration sceneId={sceneId} />
+        <BoutonsAutresImages sceneId={sceneId} />
       </div>
     </div>
   );

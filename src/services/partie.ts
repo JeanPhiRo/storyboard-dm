@@ -193,9 +193,15 @@ export function passerEnCours(av: Aventure, p: Partie, sceneId: string, opts: { 
 /** Bouton d'une étape : son illustration, ou sa carte si elle n'a pas d'image à montrer. */
 export const ecranEtape = (av: Aventure, p: Partie, sceneId: string): Partie['ecran'] => ecranPour(av, p, montreSaCarte(av, p, sceneId) ? 'carte' : 'illustration', sceneId);
 
+/** Autre image du lieu montrée aux joueurs. Une image retirée du pack laisse la principale. */
+export function autreImage(av: Aventure, p: Partie): string | undefined {
+  const { mode, autre, boutique, scene = p.sceneCourante } = p.ecran;
+  return mode === 'illustration' && !boutique && av.scenes.find((s) => s.id === scene)?.autresImages?.some((i) => i.image === autre) ? autre : undefined;
+}
+
 /** Les joueurs voient-ils déjà ce que montre ce bouton ? */
 export function etapeAffichee(av: Aventure, p: Partie, sceneId: string): boolean {
-  if (p.ecran.boutique) return false;
+  if (p.ecran.boutique || autreImage(av, p)) return false;
   return montreSaCarte(av, p, sceneId) ? carteDejaAffichee(av, p, sceneId) : p.ecran.mode === 'illustration' && (p.ecran.scene ?? p.sceneCourante) === sceneId;
 }
 

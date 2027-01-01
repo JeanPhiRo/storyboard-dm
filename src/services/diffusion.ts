@@ -3,7 +3,7 @@
 import type { Aventure, Carte, Pnj, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { estRevelee, repereVisible, quartierDevoile } from './partie';
+import { autreImage, estRevelee, repereVisible, quartierDevoile } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
@@ -76,7 +76,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
     vue.titre = scene?.titreJoueurs ?? scene?.titre ?? av.titre;
     if (!scene && av.titresIntro && (p.ecran.illustrationDe ?? sceneId) === 'intro') { vue.surtitre = av.titresIntro.surtitre; vue.titre = av.titresIntro.titre; }
     const source = p.ecran.illustrationDe ?? sceneId;
-    vue.image = source === 'intro' ? chapitre?.illustration : av.scenes.find((s) => s.id === source)?.illustration;
+    vue.image = autreImage(av, p) ?? (source === 'intro' ? chapitre?.illustration : av.scenes.find((s) => s.id === source)?.illustration);
     vue.pnj = portraitsVus(av, p).flatMap((q) => { const image = imagePnj(av, q); return image ? [{ image }] : []; });
   }
   if (p.ecran.mode === 'region') {

@@ -8,7 +8,7 @@ import { ennemisDeCarte, ouvrirPreparation } from '../../src/services/combat';
 import { vueJoueurs } from '../../src/services/diffusion';
 import { revenirAuVillage } from '../../src/services/exploration';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
-import { allerEtape, creerPartie, ecranEtape, ecranPour, illustrationPour, quartierDevoile, retourVillage, revelerQuartier, revelerScene } from '../../src/services/partie';
+import { allerEtape, creerPartie, ecranEtape, ecranPour, etapeAffichee, illustrationPour, quartierDevoile, retourVillage, revelerQuartier, revelerScene } from '../../src/services/partie';
 
 const av = Aventure.parse(demo);
 const forge = av.boutiques![0];
@@ -102,6 +102,17 @@ describe('village', () => {
     expect(vueJoueurs(illustre, entree)).toMatchObject({ mode: 'illustration', image: 'images/forge.jpg' });
     expect(revenirAuVillage(illustre, entree, 'h-forge').ecran).toEqual({ mode: 'carte', scene: 'h-forge' });
     expect(revenirAuVillage(illustre, { ...entree, ecran: { mode: 'noir' } }, 'h-forge').ecran.mode).toBe('noir');
+  });
+  it('une autre image du lieu remplace l’illustration à la demande, et tout autre écran la retire', () => {
+    const avec = (image: string) => ({ ...av, scenes: av.scenes.map((s) => (s.id === 'h-forge' ? { ...s, illustration: 'forge.jpg', autresImages: [{ nom: 'l’intérieur', image }] } : s)) });
+    const illustre = avec('plan.jpg'), q = allerEtape(illustre, arrivee(), 'h-forge');
+    const principale = { ...q, ecran: ecranEtape(illustre, q, 'h-forge') };
+    expect([vueJoueurs(illustre, principale).image, etapeAffichee(illustre, principale, 'h-forge')]).toEqual(['forge.jpg', true]);
+    const plan = { ...q, ecran: { ...ecranPour(illustre, q, 'illustration', 'h-forge'), autre: 'plan.jpg' } };
+    expect([vueJoueurs(illustre, plan).image, etapeAffichee(illustre, plan, 'h-forge')]).toEqual(['plan.jpg', false]);
+    expect(vueJoueurs(illustre, { ...plan, ecran: ecranEtape(illustre, plan, 'h-forge') }).image).toBe('forge.jpg');
+    // Image retirée par un nouveau pack : l'illustration principale revient.
+    expect(vueJoueurs(avec('autre.jpg'), plan).image).toBe('forge.jpg');
   });
   it('dévoile et recache d’un coup deux lieux du même quartier, avec leurs deux noms', () => {
     const forge = av.scenes.find((s) => s.id === 'h-forge')!;
