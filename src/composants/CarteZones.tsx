@@ -24,7 +24,7 @@ function Rond({ url, cadrage, R, terne, gris }: { url: string; cadrage?: Cadrage
   );
 }
 
-export interface PionDessin { id: string; court: string; /** PNJ connu : écrit sous le pion, avant ses états. */ nom?: string; camp: Camp; x: number; y: number; ko: boolean; /** À 0 PV, mais vivant. */ assomme?: boolean; /** Écrits sous le pion. */ etats?: string[]; cache?: boolean; actif?: boolean; choisi?: boolean;
+export interface PionDessin { id: string; court: string; /** PNJ connu : écrit sous le pion, avant ses états. */ nom?: string; /** PNJ du groupe : ses initiales, comme un personnage. */ etiquette?: string; camp: Camp; x: number; y: number; ko: boolean; /** À 0 PV, mais vivant. */ assomme?: boolean; /** Écrits sous le pion. */ etats?: string[]; cache?: boolean; actif?: boolean; choisi?: boolean;
   /** Ennemi que le tireur sélectionné peut viser sans désavantage. */
   visable?: boolean;
   /** Ennemi de la carte qui ne participe pas au combat en cours. */
@@ -33,11 +33,11 @@ export interface PionDessin { id: string; court: string; /** PNJ connu : écrit 
   url?: string; cadrage?: Cadrage; }
 
 /** PNJ sur la carte d'un village : son visage dans un rond. */
-export interface VisageDessin { id: string; x: number; y: number; url?: string; initiales?: string; cadrage?: Cadrage; couleur: string; nom?: string; cache?: boolean; choisi?: boolean }
+export interface VisageDessin { id: string; x: number; y: number; url?: string; initiales?: string; cadrage?: Cadrage; couleur: string; nom?: string; /** Avec le groupe : même taille qu'un personnage, et ses initiales au lieu du nom. */ compagnon?: boolean; etiquette?: string; cache?: boolean; choisi?: boolean }
 
 /** Visages des PNJ que voient les joueurs, avec le nom de ceux qu'ils connaissent. */
 export const visagesJoueurs = (vue: VueJoueurs, images: Record<string, string>): VisageDessin[] => (vue.habitants ?? []).map((h, i) =>
-  ({ id: String(i), x: h.x, y: h.y, url: images[h.image ?? ''], initiales: '?', cadrage: h.cadrage, nom: h.nom, couleur: h.compagnon ? '#6FCF97' : '#F0B35A' }));
+  ({ id: String(i), x: h.x, y: h.y, url: images[h.image ?? ''], initiales: '?', cadrage: h.cadrage, nom: h.nom, compagnon: h.compagnon, etiquette: h.etiquette, couleur: h.compagnon ? '#6FCF97' : '#F0B35A' }));
 
 /** Images dont la carte des joueurs a besoin pour les visages. */
 export const imagesVisages = (vue: VueJoueurs | null): string[] => [...(vue?.habitants ?? []), ...(vue?.pions ?? []).map((x) => x.visage)].flatMap((h) => h?.image ?? []);
@@ -102,8 +102,8 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
     return f ? [{ ...f, id: `${a}-${b}`, couleur: COULEUR[de.camp] }] : [];
   });
   // Au village, les visages sont espacés : leur nom s'écrit juste dessous. Ailleurs, il évite les pions voisins, comme les états.
-  const RV = r * (carte.village ? 1.55 : 1.15);
-  const etiquettes = placerEtats([...pions, ...(carte.village ? [] : visages.map((v) => ({ id: `visage-${v.id}`, court: '', nom: v.nom, x: v.x, y: v.y, choisi: v.choisi, rayon: RV })))], r, trait);
+  const rayonVisage = (v: VisageDessin) => r * (v.compagnon ? 1 : carte.village ? 1.55 : 1.15);
+  const etiquettes = placerEtats([...pions, ...(carte.village ? [] : visages.map((v) => ({ id: `visage-${v.id}`, court: '', nom: v.nom, x: v.x, y: v.y, choisi: v.choisi, rayon: rayonVisage(v) })))], r, trait);
   const visibles = zones.filter((z) => z.etat !== 'cachee');
   const clipId = `clip-${label.replace(/\W/g, '')}`;
 
@@ -222,15 +222,15 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       ))}
       {visages.map((v) => {
         // Lisible de loin chez les joueurs : un peu moins grand que le nom des lieux.
-        const R = RV, corps = Math.max(R * 0.62, Math.max(vue?.[2] ?? carte.largeur, (vue?.[3] ?? carte.hauteur) * 1.6) / 100);
+        const R = rayonVisage(v), corps = Math.max(R * 0.62, Math.max(vue?.[2] ?? carte.largeur, (vue?.[3] ?? carte.hauteur) * 1.6) / 100);
         return (
           <g key={v.id} className="visage" transform={`translate(${v.x} ${v.y})`} style={{ cursor: deplacer ? 'grab' : undefined }}
             onPointerDown={(e) => { if (e.button !== 0) return; if (deplacer) { (e.target as Element).setPointerCapture?.(e.pointerId); glisse.current = v.id; setCadreGele(cadre); } depart.current = { id: v.id, x: e.clientX, y: e.clientY, bouge: false }; }}>
             {v.choisi && <circle r={R + 4 * trait} fill="none" stroke="#EEEAE0" strokeWidth={2 * trait} />}
             <circle r={R} fill="#1E2029" />
             {v.url && <Rond url={v.url} cadrage={v.cadrage} R={R} terne={v.cache} />}
-            {!v.url && <text textAnchor="middle" dominantBaseline="central" fontSize={R * 0.8} fontWeight={600} fill="#EEEAE0" pointerEvents="none">{v.initiales}</text>}
-            <circle r={R} fill="transparent" stroke={v.couleur} strokeWidth={3 * trait} strokeDasharray={v.cache ? `${4 * trait} ${3.5 * trait}` : undefined} />
+            {!v.url && <text textAnchor="middle" dominantBaseline="central" fontSize={R * 0.8} fontWeight={600} fill="#EEEAE0" pointerEvents="none">{v.etiquette ?? v.initiales}</text>}
+            <circle r={R} fill="transparent" stroke={v.couleur} strokeWidth={(v.compagnon ? 2.5 : 3) * trait} strokeDasharray={v.cache ? `${4 * trait} ${3.5 * trait}` : undefined} />
             {carte.village && v.nom && <text textAnchor="middle" y={R + corps * 1.05} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill="#EEEAE0" stroke="#15161C" strokeWidth={corps / 4} paintOrder="stroke" pointerEvents="none">{v.nom}</text>}
           </g>
         );
@@ -248,13 +248,14 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
           {p.ko && !p.assomme && <line x1={-r * 0.7} y1={-r * 0.7} x2={r * 0.7} y2={r * 0.7} stroke="#F2867E" strokeWidth={2.5 * trait} pointerEvents="none" />}
         </g>
       ))}
-      {/* Ennemi reconnu ou personnage : ses initiales, au-dessus des pions voisins, pour le retrouver dans la liste. */}
-      {pions.filter((p) => p.url && p.camp !== 'pnj').map((p) => {
-        const corps = r * 0.62, l = p.court.length * corps * 0.62 + corps * 0.6;
+      {/* Ennemi reconnu, personnage ou PNJ du groupe : ses initiales, au-dessus des pions voisins, pour le retrouver dans la liste. */}
+      {[...pions.filter((p) => p.url && (p.camp !== 'pnj' || p.etiquette)).map((p) => ({ ...p, code: p.etiquette ?? p.court, couleur: p.etats?.includes('Calmé') ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR[p.camp] })),
+        ...visages.filter((v) => v.url && v.etiquette).map((v) => ({ ...v, id: `visage-${v.id}`, code: v.etiquette!, ko: false, assomme: false }))].map((p) => {
+        const corps = r * 0.62, l = p.code.length * corps * 0.62 + corps * 0.6;
         return (
           <g key={`code-${p.id}`} className="code-pion" transform={`translate(${p.x + r * 0.82} ${p.y - r * 0.78})`} opacity={p.cache || (p.ko && !p.assomme) ? 0.7 : 1} pointerEvents="none">
-            <rect x={-l / 2} y={-corps * 0.62} width={l} height={corps * 1.24} rx={corps * 0.35} fill="#15161C" stroke={p.etats?.includes('Calmé') ? '#A7A2B5' : p.assomme ? '#A99BFF' : COULEUR[p.camp]} strokeWidth={1.2 * trait} />
-            <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill="#EEEAE0">{p.court}</text>
+            <rect x={-l / 2} y={-corps * 0.62} width={l} height={corps * 1.24} rx={corps * 0.35} fill="#15161C" stroke={p.couleur} strokeWidth={1.2 * trait} />
+            <text textAnchor="middle" dominantBaseline="central" fontFamily="Inter, sans-serif" fontWeight={600} fontSize={corps} fill="#EEEAE0">{p.code}</text>
           </g>
         );
       })}
@@ -272,14 +273,14 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
 
 /** Nom d'un PNJ connu et états, écrits sous chaque pion, un par ligne. Place prise par un autre pion ou d'autres états : juste plus bas, sinon au-dessus,
  * et le code du pion est alors rappelé pour qu'on ne les attribue pas au voisin. */
-function placerEtats(pions: (Pick<PionDessin, 'id' | 'court' | 'nom' | 'x' | 'y' | 'etats' | 'actif' | 'choisi' | 'visable'> & { rayon?: number })[], r: number, trait: number) {
+function placerEtats(pions: (Pick<PionDessin, 'id' | 'court' | 'etiquette' | 'nom' | 'x' | 'y' | 'etats' | 'actif' | 'choisi' | 'visable'> & { rayon?: number })[], r: number, trait: number) {
   const corps = r * 0.7, ligne = corps * 1.22;
   const pris = pions.map((p) => ({ x0: p.x - r * 0.75, x1: p.x + r * 0.75, y0: p.y - r * 0.6, y1: p.y + r * 0.6 }));
   return pions.filter((p) => p.nom || p.etats?.length).sort((a, b) => a.y - b.y || a.x - b.x).map((p) => {
     const boite = (lignes: string[]) => ({ lignes, h: lignes.length * ligne, largeur: Math.max(...lignes.map((l) => l.length * (l === p.nom ? 0.57 : 0.64))) * corps + corps * (p.nom ? 0.35 : 0.6) });
     const etats = p.etats ?? [], R = p.rayon ?? r;
     // Le nom dit déjà à qui sont les états.
-    const simple = boite([...(p.nom ? [p.nom] : []), ...etats]), rappel = p.nom ? simple : boite([`${p.court} : ${etats[0]}`, ...etats.slice(1)]);
+    const simple = boite([...(p.nom ? [p.nom] : []), ...etats]), rappel = p.nom ? simple : boite([`${p.etiquette ?? p.court} : ${etats[0]}`, ...etats.slice(1)]);
     const dessous = p.y + R + (p.actif || p.choisi || p.visable ? 7 : 1.5) * trait, dessus = p.y - R - (p.actif || p.choisi || p.visable ? 7 : 1.5) * trait - simple.h;
     // Plus bas que le pion du dessous, ses états sembleraient être ceux de ce voisin.
     const voisin = pions.some((k) => Math.abs(k.x - p.x) < r * 1.5 && k.y > p.y && k.y - p.y < r * 3.5);

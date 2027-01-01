@@ -5,7 +5,7 @@
 // sauf un compagnon, qui est sur la carte sans que son portrait accompagne chaque lieu.
 import type { Aventure, Pnj, Point, Scene } from '../modele/pack';
 import type { Partie } from '../modele/partie';
-import { dansZone, placeur } from './combat';
+import { dansZone, initiales, placeur } from './combat';
 import { explorationDe } from './exploration';
 import { ecranPour, pnjConnu, quartierDe, quartierDevoile, zonesVoisines } from './partie';
 
@@ -40,7 +40,7 @@ export function habitantsDe(av: Aventure, p: Partie, sceneId: string): Habitant[
     const place = e?.place?.carte === carte.id ? e.place : undefined;
     let [x, y]: Point = [0, 0];
     if (place) ({ x, y } = place);
-    else if (compagnon) { [x, y] = [(chef?.x ?? carte.largeur / 2) - pas * (3.4 + 2 * suite++), chef?.y ?? carte.hauteur / 2]; }
+    else if (compagnon) { [x, y] = [(chef?.x ?? carte.largeur / 2) - pas * (3 + 1.5 * suite++), chef?.y ?? carte.hauteur / 2]; }
     else {
       const k = rang.get(lieu!.id) ?? 0; rang.set(lieu!.id, k + 1);
       const [ex, ey] = lieu!.etiquette ?? lieu!.zone![0];
@@ -98,19 +98,25 @@ export function visageDuPion(av: Aventure, c: { camp: string; ref?: string; pnj?
 }
 
 /** Nom écrit sous un pion : le prénom, sans titre. « Le meunier » reste entier. */
-export const nomSousPion = (pnj: Pnj): string => (/^(Le|La|Les|Un|Une) |^L’/.test(pnj.nom) ? pnj.nom : pnj.nom.replace(/^Sœur /, '').split(' ')[0]);
+export const nomSousPion = (pnj: Pick<Pnj, 'nom'>): string => (/^(Le|La|Les|Un|Une) |^L’/.test(pnj.nom) ? pnj.nom : pnj.nom.replace(/^Sœur /, '').split(' ')[0]);
 
 /** Nom que les joueurs lisent sous son pion, dès que son statut n'est plus « Inconnu ». « Hostile » donné d'office par un combat ne le dévoile pas. */
 export const nomVu = (p: Partie, pnj: Pnj | undefined): string | undefined =>
   (pnj && (p.pnj[pnj.id]?.statut ?? 'inconnu') !== 'inconnu' && pnjConnu(p, pnj.id) ? nomSousPion(pnj) : undefined);
 
-/** Nom sous le pion de combat d'un PNJ allié ou neutre. Un ennemi garde son code, ou ses initiales une fois reconnu. */
+/** Avec le groupe, un PNJ a le même pion qu'un personnage : pas de nom dessous, mais ses initiales. Aucune chez les joueurs s'ils ne le connaissent pas. */
+export const etiquetteDuPion = (av: Aventure, p: Partie, c: { camp: string; pnj?: string }, mj = false): string | undefined => {
+  const pnj = estCompagnon(p, c) ? av.pnj.find((x) => x.id === c.pnj) : undefined;
+  return pnj && (mj || nomVu(p, pnj)) ? initiales(nomSousPion(pnj)) : undefined;
+};
+
+/** Nom sous le pion de combat d'un PNJ allié ou neutre, hors du groupe. Un ennemi garde son code, ou ses initiales une fois reconnu. */
 export const nomDuPion = (av: Aventure, p: Partie, c: { camp: string; pnj?: string }): string | undefined =>
-  (c.camp === 'pnj' ? nomVu(p, av.pnj.find((x) => x.id === c.pnj)) : undefined);
+  (c.camp === 'pnj' && !estCompagnon(p, c) ? nomVu(p, av.pnj.find((x) => x.id === c.pnj)) : undefined);
 
 /** Ce que les joueurs voient sur la carte : des visages, et le nom de ceux qu'ils connaissent. */
 export const habitantsVus = (av: Aventure, p: Partie, sceneId: string) => habitantsDe(av, p, sceneId).filter((h) => h.montre && !h.dansLOmbre)
-  .map(({ pnj, x, y, compagnon }) => ({ x, y, compagnon, nom: nomVu(p, pnj), ...visageDe(av, pnj) }));
+  .map(({ pnj, x, y, compagnon }) => ({ x, y, compagnon, nom: compagnon ? undefined : nomVu(p, pnj), etiquette: etiquetteDuPion(av, p, { camp: 'pnj', pnj: pnj.id }), ...visageDe(av, pnj) }));
 
 /** PNJ présents et vivants dans une étape, compagnons du groupe compris. Au village, un PNJ déplacé est là où le MJ l'a posé. */
 export function presentsDe(av: Aventure, p: Partie, sceneId: string): Pnj[] {

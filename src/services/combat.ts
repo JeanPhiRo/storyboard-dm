@@ -1,8 +1,8 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { JetDiscretion } from './des';
 import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
-import type { BilanCombat, Combat, Combattant, EtatEnnemi, Issue, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
-import { habitantsDe } from './habitants';
+import type { BilanCombat, Camp, Combat, Combattant, EtatEnnemi, Issue, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
+import { habitantsDe, nomSousPion } from './habitants';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, pnjConnu, revelerScene, seanceCourante, zonesVoisines } from './partie';
 import { monstresGagnes, noterGain } from './gains';
 
@@ -15,7 +15,7 @@ export function centre(zone: Point[] | undefined): Point {
   return [x, y];
 }
 
-function initiales(nom: string): string {
+export function initiales(nom: string): string {
   const mots = nom.replace(/[[\]()]/g, '').split(/\s+/).filter(Boolean);
   if (mots.length === 0) return '?';
   return mots.length === 1 ? mots[0].slice(0, 2) : (mots[0][0] + mots[1][0]).toUpperCase();
@@ -95,11 +95,14 @@ export function sansDoublon(av: Aventure, venus: Combattant[], presents: Combatt
   });
 }
 
+/** Un allié porte les initiales de son prénom, comme un personnage ; un ennemi, celles de son nom entier. */
+const codeNomme = (camp: Camp | undefined, nom: string) => initiales(camp === 'pnj' ? nomSousPion({ nom }) : nom);
+
 /** Le code ne dévoile rien aux joueurs ; un PNJ déjà rencontré garde son nom. */
-function identite(p: Partie, pris: Set<string>, lettre: string, connu: string | undefined, nomPropre?: string, pnj?: string): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
+function identite(p: Partie, pris: Set<string>, lettre: string, connu: string | undefined, nomPropre?: string, pnj?: string, camp?: Camp): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
   // Réservé même s'il ne sert pas : le code des autres ne change pas quand celui-ci est vu ou reconnu.
   const provisoire = codeProvisoire(pris, lettre);
-  if (nomPropre && pnjConnu(p, pnj)) return { nom: nomPropre, court: initiales(nomPropre), nomPropre, pnj };
+  if (nomPropre && pnjConnu(p, pnj)) return { nom: nomPropre, court: codeNomme(camp, nomPropre), nomPropre, pnj };
   const code = connu ?? provisoire;
   return { nom: code, court: code, nomPropre, pnj };
 }
@@ -116,7 +119,7 @@ export function reconnaitre(p: Partie, id: string): Partie {
   const statut = p.pnj[x.pnj]?.statut ?? 'inconnu';
   const r = changerStatutPnj(p, x.pnj, statut === 'inconnu' ? 'rencontre' : statut);
   r.pnj[x.pnj].connu = true;
-  return { ...r, combat: majCombattant(p.combat, id, { nom: x.nomPropre, court: initiales(x.nomPropre) }) };
+  return { ...r, combat: majCombattant(p.combat, id, { nom: x.nomPropre, court: codeNomme(x.camp, x.nomPropre) }) };
 }
 
 /** Où sont déjà les pions du groupe, si on les a placés sur la carte de cette scène. */
@@ -142,7 +145,7 @@ export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): Ennemi
       const id = `${scene.id}/${rang}`;
       const { code, combat: _c, retire: _r, ...etat }: EtatEnnemi = p.ennemis?.[id] ?? {};
       const place = placer(voulue, duPack);
-      const pion: Combattant = { id, init: 0, etats: [], cache: !visible(nouveau.pnj), ...nouveau, ...identite(p, pris, lettre, code, nouveau.nomPropre, nouveau.pnj), ...place, ...etat };
+      const pion: Combattant = { id, init: 0, etats: [], cache: !visible(nouveau.pnj), ...nouveau, ...identite(p, pris, lettre, code, nouveau.nomPropre, nouveau.pnj, nouveau.camp), ...place, ...etat };
       // Un pion jamais déplacé est dans sa zone d'origine, même si le pack le pose sur le bord.
       const ici = etat.x === undefined ? undefined : zones.find((s) => dansZone([pion.x, pion.y], s.zone as Point[]));
       liste.push({ pion, origine: scene.id, ici: ici?.id ?? scene.id });
@@ -717,7 +720,7 @@ export function sortirDuCombat(p: Partie, id: string): Partie {
 /** Pions d'un ancien combat, tels qu'ils sont aujourd'hui : un survivant a pu bouger, être blessé ou mourir dans une autre zone. */
 function revenants(av: Aventure, p: Partie, sceneId: string, anciens: Combattant[]): Combattant[] {
   // Reconnu depuis dans une autre zone, il a maintenant son nom.
-  const nommer = (x: Combattant) => (x.nomPropre && x.nom !== x.nomPropre && pnjConnu(p, x.pnj) ? { ...x, nom: x.nomPropre, court: initiales(x.nomPropre) } : x);
+  const nommer = (x: Combattant) => (x.nomPropre && x.nom !== x.nomPropre && pnjConnu(p, x.pnj) ? { ...x, nom: x.nomPropre, court: codeNomme(x.camp, x.nomPropre) } : x);
   const revenus = anciens.filter((x) => x.camp !== 'pj').flatMap((x) => {
     const e = p.ennemis?.[x.id];
     if (!e || x.pv === 0 || (x.compte && !x.calme && !x.repris)) return [x];

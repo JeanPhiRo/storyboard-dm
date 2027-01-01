@@ -158,7 +158,7 @@ describe('compagnon sur une carte à cases', () => {
   };
   const chezJoueurs = (p: Partie) => vueJoueurs(avC, { ...revelerScene(p, 's1', true), ecran: { mode: 'carte', scene: 's1' } });
 
-  it('libéré, il est à côté du groupe, avec son nom s’il est connu, et se cache d’un geste', () => {
+  it('libéré, il est à côté du groupe, avec ses initiales s’il est connu, et se cache d’un geste', () => {
     expect(habitantsDe(avC, depart(), 's1')).toEqual([]);
     const p = changerSituationPnj(depart(), meunier, 'avec-le-groupe');
     const [h] = habitantsDe(avC, p, 's1'), groupe = explorationDe(avC, p, 's1').combattants[0];
@@ -166,10 +166,10 @@ describe('compagnon sur une carte à cases', () => {
     expect(Math.hypot(h.x - groupe.x, h.y - groupe.y)).toBeGreaterThan(5);
     expect(Math.hypot(h.x - groupe.x, h.y - groupe.y)).toBeLessThan(45);
     expect(chezJoueurs(p).habitants).toEqual([expect.objectContaining({ image: 'pnj-meunier.webp' })]);
-    expect(chezJoueurs(p).habitants![0].nom).toBe('Le meunier');
-    expect(chezJoueurs(changerStatutPnj(p, meunier, 'inconnu')).habitants![0].nom).toBeUndefined();
+    expect(chezJoueurs(p).habitants![0]).toMatchObject({ nom: undefined, etiquette: 'LM' });
+    expect(chezJoueurs(changerStatutPnj(p, meunier, 'inconnu')).habitants![0].etiquette).toBeUndefined();
     // Hostile d'office après un combat : les joueurs ne l'ont pas reconnu.
-    expect(chezJoueurs({ ...p, pnj: { ...p.pnj, [meunier]: { ...p.pnj[meunier], statut: 'hostile', connu: false } } }).habitants![0].nom).toBeUndefined();
+    expect(chezJoueurs({ ...p, pnj: { ...p.pnj, [meunier]: { ...p.pnj[meunier], statut: 'hostile', connu: false } } }).habitants![0].etiquette).toBeUndefined();
     expect(chezJoueurs(montrerSurCarte(p, h, false)).habitants).toEqual([]);
   });
   it('au combat, son pion porte son visage et n’est pas doublé ; après, il revient au groupe', () => {
@@ -180,7 +180,9 @@ describe('compagnon sur une carte à cases', () => {
     expect(habitantsDe(avC, enCours, 's2')).toEqual([]);
     const vue = vueJoueurs(avC, { ...enCours, ecran: { mode: 'carte', scene: 's2' } });
     expect(vue.pions.find((x) => x.camp === 'pnj')?.visage?.image).toBe('pnj-meunier.webp');
-    expect(vue.pions.filter((x) => x.nom).map((x) => x.nom)).toEqual(['Le meunier']);
+    expect(vue.pions.filter((x) => x.camp === 'pnj').map((x) => [x.nom, x.etiquette])).toEqual([[undefined, 'LM']]);
+    // Libre, il n'est plus du groupe : son nom revient sous son pion.
+    expect(vueJoueurs(avC, { ...changerSituationPnj({ ...enCours, combat: { ...combat, preparation: undefined } }, meunier, 'libre'), ecran: { mode: 'carte', scene: 's2' } }).pions.find((x) => x.camp === 'pnj')).toMatchObject({ nom: 'Le meunier', etiquette: undefined });
     const fini = { ...enCours, combat: { ...combat, preparation: undefined, termine: true } };
     expect(habitantsDe(avC, fini, 's2')).toHaveLength(1);
     expect(vueJoueurs(avC, { ...fini, ecran: { mode: 'carte', scene: 's2' } }).pions.filter((x) => x.camp === 'pnj')).toEqual([]);

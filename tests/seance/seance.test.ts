@@ -318,7 +318,7 @@ it('mène une séance du pack à la restauration', async () => {
   await revele.getByRole('button', { name: 'Monter l’info 2' }).click();
   await revele.getByRole('button', { name: 'Enregistrer' }).click();
   await revele.getByRole('checkbox').first().check();
-  // PNJ du lieu : un seul bouton les montre à côté de l'illustration et sur la carte, avec le nom de ceux qui ne sont plus « Inconnu » ; un compagnon suit le groupe
+  // PNJ du lieu : un seul bouton les montre à côté de l'illustration et sur la carte, sans le nom de ceux qui sont « Inconnu » ; un compagnon suit le groupe, avec ses initiales
   await page.getByLabel('Situation de Le meunier').selectOption('avec-le-groupe');
   await menu(page, 'Storyboard');
   await page.getByRole('heading', { name: 'PNJ présents' }).waitFor();
@@ -326,7 +326,7 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Montrer La forgeronne' }).click();
   await page.locator('.segment-plein').getByRole('button', { name: 'Carte', exact: true }).click();
   await expect.poll(() => joueurs.locator('.visage').count()).toBe(2);
-  await expect.poll(() => joueurs.locator('.visage text').allTextContents()).toEqual(expect.arrayContaining(['Le meunier']));
+  await expect.poll(() => joueurs.locator('svg[aria-label="Carte explorée"] text').allTextContents()).toContain('LM');
   expect(await joueurs.locator('svg').allTextContents().then((t) => t.join())).not.toMatch(/forgeronne/i);
   await page.getByRole('button', { name: 'Village', exact: true }).click();
   await page.locator('.plateau-onglets').getByRole('button', { name: /^PNJ/ }).click();

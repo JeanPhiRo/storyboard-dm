@@ -7,7 +7,7 @@ import { estRevelee, repereVisible, quartierDevoile } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
-import { estCompagnon, habitantsVus, nomDuPion, portraitsVus, visageDuPion } from './habitants';
+import { estCompagnon, etiquetteDuPion, habitantsVus, nomDuPion, portraitsVus, visageDuPion } from './habitants';
 import { dansLeNoir, enPreparation } from './ennemis';
 import { apparenceDe, armeDe, decorsDe, equipementDe, etatsDuPion, profilDe } from './combat';
 
@@ -48,7 +48,7 @@ export interface VueJoueurs {
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
   /** PNJ que le MJ montre : habitants du village, compagnons du groupe. */
   habitants?: ReturnType<typeof habitantsVus>;
-  pions: { id: string; court: string; /** PNJ allié que les joueurs connaissent. */ nom?: string; camp: Camp; x: number; y: number; ko: boolean; assomme?: boolean; etats?: string[]; visage?: ReturnType<typeof visageDuPion> }[];
+  pions: { id: string; court: string; /** PNJ allié que les joueurs connaissent, hors du groupe. */ nom?: string; /** PNJ du groupe : ses initiales, à côté de son visage. */ etiquette?: string; camp: Camp; x: number; y: number; ko: boolean; assomme?: boolean; etats?: string[]; visage?: ReturnType<typeof visageDuPion> }[];
   /** Zone à montrer en grand : toujours une des zones envoyées. */
   centre?: string;
   /** Hors combat, ou combat terminé alors que le groupe est passé à une autre étape : la carte montre tout ce qui est dévoilé. */
@@ -109,7 +109,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       const combatIci = surCarte(p.combat?.scene);
       // Une créature dans une zone encore cachée n'est jamais envoyée, même si le MJ l'a rendue visible.
       const masque = (c: Combattant) => c.cache || dansLeNoir(av, p, p.combat?.scene ?? sceneId, c);
-      const pion = (c: Combattant) => ({ id: c.id, court: c.court, nom: nomDuPion(av, p, c), camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), visage: visageDuPion(av, c, p) });
+      const pion = (c: Combattant) => ({ id: c.id, court: c.court, nom: nomDuPion(av, p, c), etiquette: etiquetteDuPion(av, p, c), camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), visage: visageDuPion(av, c, p) });
       if ((aZones || (scene && surCarte(scene.id) && estRevelee(p, scene.id))) && (combatIci ? enPreparation(p.combat) : !!p.positions?.[carte.id])) {
         // Exploration, ou combat qui se prépare : le groupe seul, sans dire qui sera surpris.
         const { combattants } = combatIci && p.combat ? p.combat : explorationDe(av, p, (surCarte(sceneId) ? sceneId : av.scenes.find((s) => s.carte === carte.id)?.id) ?? '');
