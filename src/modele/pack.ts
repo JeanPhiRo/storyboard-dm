@@ -134,8 +134,8 @@ export const Pnj = z.looseObject({
   /** Présent : le PNJ est un pion dans les combats de ses étapes. Ses PV de référence sont dans la fiche. */
   pv: z.number().optional(),
   fiche: FichePnj.optional(),
-  /** Appartenance à une faction, réservée au MJ. « secret » : les habitants l'ignorent. */
-  faction: z.looseObject({ id: z.string(), recrute: z.string().default(''), titre: z.string().default(''), secret: z.boolean().optional() }).optional(),
+  /** Appartenance à une faction, réservée au MJ. « rang » : celui du PNJ ; « titre » : celui qu'il offre. « secret » : les habitants l'ignorent. */
+  faction: z.looseObject({ id: z.string(), recrute: z.string().default(''), titre: z.string().default(''), rang: z.string().optional(), secret: z.boolean().optional() }).optional(),
 });
 
 /** Prix en pièces de cuivre : 1 po = 100. */

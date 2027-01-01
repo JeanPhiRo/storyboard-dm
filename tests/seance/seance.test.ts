@@ -336,6 +336,7 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByText('Des artisans qui s’entraident.').waitFor();
   await page.getByText('Elle cache un trésor.').waitFor();
   await page.getByText('niveau 5 minimum').waitFor();
+  await page.getByText('Maître, 2e rang sur 2').waitFor();
   await page.waitForTimeout(600); // enregistrement regroupé de la partie
 
   // La copie complète, restaurée sur un autre poste

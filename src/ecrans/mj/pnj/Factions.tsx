@@ -35,12 +35,22 @@ export function CadreFaction({ aventure, pnj, ouvrir }: { aventure: Aventure; pn
         <div><div className="lab">Faction</div><button className="lien-faction t" title="Voir la page de la faction" onClick={() => ouvrir(faction.id)}>{faction.nom} ›</button></div>
         {pnj.faction.secret && <span className="secret">Appartenance secrète</span>}
       </div>
-      <Recrutement pnj={pnj} />
+      <Recrutement faction={faction} pnj={pnj} />
     </section>
   );
 }
 
-const Recrutement = ({ pnj }: { pnj: Pnj }) => <dl><dt>Quand recruter</dt><dd>{pnj.faction?.recrute}</dd><dt>Rang offert</dt><dd>« {pnj.faction?.titre} », le premier rang de la faction</dd></dl>;
+/** « Loup, 2e rang sur 5 » */
+function rangEcrit(faction: Faction, rang: string): string {
+  const n = (faction.rangs ?? []).findIndex((r) => r.nom === rang) + 1;
+  return n ? `${rang}, ${n === 1 ? '1er' : `${n}e`} rang sur ${faction.rangs!.length}` : rang;
+}
+
+const Recrutement = ({ faction, pnj }: { faction: Faction; pnj: Pnj }) => <dl>
+  {pnj.faction?.rang && <><dt>Son rang</dt><dd><strong>{rangEcrit(faction, pnj.faction.rang)}</strong></dd></>}
+  <dt>Quand recruter</dt><dd>{pnj.faction?.recrute}</dd>
+  <dt>Rang offert</dt><dd>« {pnj.faction?.titre} », le premier rang de la faction</dd>
+</dl>;
 
 const Sections = ({ liste }: { liste: Faction['sections'] }) => liste?.map((s) => (
   <section key={s.titre} className={`carte faction-section ${s.secret ? 'faction-secret' : ''}`}><h2 className="t">{s.titre}</h2><Md texte={s.texte} /></section>
@@ -65,7 +75,7 @@ export function PageFaction({ aventure, faction, vignette, classe, ouvrirPnj }: 
             <section key={p.id} className="carte pnj-faction">
               <div className="ligne"><h2 className="t">Son membre</h2><span className="espace" />{p.faction?.secret && <span className="secret">Appartenance secrète</span>}</div>
               <button className={`pnj-rang ${classe(p)} membre`} title="Ouvrir sa fiche" onClick={() => ouvrirPnj(p.id)}>{vignette(p)}<span className="pnj-rang-texte"><strong>{p.nom} ›</strong><span className="petit doux">{p.titre}</span></span></button>
-              <Recrutement pnj={p} />
+              <Recrutement faction={faction} pnj={p} />
             </section>
           ))}
           <Sections liste={faction.sections?.filter((s) => s.aCote)} />
