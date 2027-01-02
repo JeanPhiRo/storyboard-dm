@@ -93,7 +93,7 @@ export function EcranPlateau() {
             );
           })}
         </section>}
-        <Plateau combat={plateau} actif={actif?.id} exploration={(id, x, y) => maj((av, p) => deplacerPion(av, p, scene.id, id, x, y))} ouvrirZone={village ? ouvrirEtape : undefined} ouvrirNumero={village ? undefined : lireFiche} habitants={habitants} habitantChoisi={choisi} choisirHabitant={(id) => { setChoisi(id); setOnglet('pnj'); }} />
+        <Plateau combat={plateau} actif={actif?.id} exploration={(id, x, y) => maj((av, p) => deplacerPion(av, p, scene.id, id, x, y))} ouvrirZone={village ? ouvrirEtape : undefined} habitants={habitants} habitantChoisi={choisi} choisirHabitant={(id) => { setChoisi(id); setOnglet('pnj'); }} />
       </div>
     </main>
   );

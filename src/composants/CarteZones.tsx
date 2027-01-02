@@ -93,8 +93,6 @@ interface Props {
   portee?: PorteeDessin;
   rayonPion?: number;
   surZone?: (id: string) => void;
-  /** Seul le numéro est cliquable, pas toute la zone : les pions se déplacent autour. */
-  surNumero?: (id: string) => void;
   deplacer?: (id: string, x: number, y: number) => void;
   /** Fin du glissement d'un pion. */
   poser?: (id: string) => void;
@@ -106,7 +104,7 @@ interface Props {
   reperes?: { taille: [number, number]; grand?: boolean; etendue?: Etendue };
 }
 
-export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], visages = [], decors = [], secrets = [], passages = [], choisirPassage, decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, surNumero, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], visages = [], decors = [], secrets = [], passages = [], choisirPassage, decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -225,13 +223,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       {numeros && zones.filter((z) => z.numero !== undefined).map((z) => {
         const cx = z.points.reduce((a, p) => a + p[0], 0) / z.points.length;
         const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;
-        const numero = <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}{z.voilee && <tspan x={cx} dy={pas * 0.75} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={pas * 0.4} fill="#A99BFF">cachée</tspan>}</text>;
-        return surNumero ? (
-          <g key={`n-${z.id}`} className="numero-zone" onClick={() => surNumero(z.id)}>
-            <title>{`Ouvrir la fiche de la zone ${z.numero}`}</title>
-            <circle cx={cx} cy={cy} r={pas * 0.75} fill="transparent" />{numero}
-          </g>
-        ) : numero;
+        return <text key={`n-${z.id}`} x={cx} y={cy} textAnchor="middle" dominantBaseline="central" fontFamily="Cinzel, serif" fontSize={pas * 1.1} fill="#EEEAE0" stroke="#15161C" strokeWidth={3} paintOrder="stroke" pointerEvents="none">{z.numero}{z.voilee && <tspan x={cx} dy={pas * 0.75} fontFamily="Inter, sans-serif" fontWeight={600} fontSize={pas * 0.4} fill="#A99BFF">cachée</tspan>}</text>;
       })}
       {[...zones.filter((z) => z.nom), ...secrets.map((s) => ({ id: s.id, nom: s.nom, points: [], voilee: false, etiquette: [s.x, s.y + s.hauteur * 0.72] as Point }))].map((z) => {
         // La carte du MJ (cliquable) est bien plus petite à l'écran que celle des joueurs : des noms aussi fins y seraient illisibles.

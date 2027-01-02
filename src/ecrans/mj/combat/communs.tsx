@@ -129,7 +129,7 @@ export function OuvrirPlateau({ scene, or, etape, libelle = 'Ouvrir le plateau',
 
 /** Plateau du MJ : tous les pions, les cachés en pointillé. Rien si la scène n'a pas de carte.
  * Molette pour zoomer, bouton droit pour déplacer la carte : l'écran des joueurs garde son propre cadrage. Barre d'espace : pointeur chez les joueurs. */
-export function Plateau({ combat, actif, selection, choisir, exploration, ouvrirZone, ouvrirNumero, habitants: donnes, habitantChoisi, choisirHabitant }: {
+export function Plateau({ combat, actif, selection, choisir, exploration, ouvrirZone, habitants: donnes, habitantChoisi, choisirHabitant }: {
   /** PNJ à leur place : ceux du village, sinon les compagnons du groupe. */
   habitants?: Habitant[]; habitantChoisi?: string; choisirHabitant?: (id: string) => void;
   combat: Combat; actif?: string; selection?: string; choisir?: (id: string) => void;
@@ -137,8 +137,6 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
   exploration?: (id: string, x: number, y: number) => void;
   /** Village : un clic sur un quartier ouvre son étape. */
   ouvrirZone?: (id: string) => void;
-  /** Donjon : un clic sur le numéro d'une zone ouvre sa fiche. */
-  ouvrirNumero?: (id: string) => void;
 }) {
   const { aventure, partie, maj, formeJoueurs } = useMagasin();
   const scene = aventure?.scenes.find((s) => s.id === combat.scene);
@@ -234,7 +232,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
       onPointerUp={reposer} onPointerCancel={reposer}
       title={`${carte.village ? '' : `1 case = ${String(carte.caseMetres ?? 1.5).replace('.', ',')} m. `}Glisser un pion pour le déplacer${choisir ? ', cliquer pour voir sa fiche' : ''}. Molette : zoomer. Bouton droit : déplacer la carte. Barre d’espace : montrer ton pointeur aux joueurs.`}>
       <div ref={racine} className={`plateau-carte ${pointeur.montre ? 'pointe' : ''}`} {...pointeur.suivi}>
-      <CarteZones carte={carte} label="Plateau de combat" grille={!carte.village} reperes={carte.village ? undefined : { taille: [large, haut] }} surZone={ouvrirZone} surNumero={ouvrirNumero} imageCarte={image} rayonPion={rayon} cadre={cadre}
+      <CarteZones carte={carte} label="Plateau de combat" grille={!carte.village} reperes={carte.village ? undefined : { taille: [large, haut] }} surZone={ouvrirZone} imageCarte={image} rayonPion={rayon} cadre={cadre}
         zones={zones.map((s) => ({ id: s.id, points: s.zone!, etat: carte.village && s.id === combat.scene ? 'courante' as const : 'revelee' as const, ...(carte.village && { nom: s.titre, etiquette: s.etiquette }), numero: s.numero, voilee: !!aventure && !!partie && !quartierDevoile(aventure, partie, s.id) }))} numeros={!!exploration && !carte.village}
         pions={[...attente.map(({ pion: c }) => ({ id: c.id, court: c.court, camp: c.camp, x: c.x, y: c.y, ko: false, etats: etatsDuPion(c), cache: true, attente: enJeu, choisi: c.id === autre, ...visage(c) })), ...enScene.map((c) => ({ id: c.id, court: c.court, nom: partie ? nomDuPion(aventure, partie, c) : undefined, etiquette: partie ? etiquetteDuPion(aventure, partie, c, true) : undefined, camp: c.camp, x: c.x, y: c.y, ko: c.pv === 0, assomme: c.pv === 0 && c.assomme, etats: etatsDuPion(c), cache: c.cache, actif: c.id === actif, choisi: c.id === selection, visable: nettes.includes(c.id), ...visage(c) }))]}
         visages={habitants.map((h) => ({ id: h.pnj.id, x: h.x, y: h.y, url: visages[visageDe(aventure, h.pnj).image ?? ''], initiales: h.pnj.nom[0], cadrage: visageDe(aventure, h.pnj).cadrage, compagnon: h.compagnon, etiquette: partie ? etiquetteDuPion(aventure, partie, { camp: 'pnj', pnj: h.pnj.id }, true) : undefined, nom: h.compagnon ? undefined : carte.village ? nomSousPion(h.pnj) : partie ? nomVu(partie, h.pnj) : undefined, cache: !h.montre || h.dansLOmbre, choisi: h.pnj.id === habitantChoisi,
