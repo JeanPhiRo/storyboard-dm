@@ -2,7 +2,7 @@
 import type { Aventure, Carte, Effet, Evenement, RepereRegion, Scene, SituationPnj, StatutPnj, StatutQuete } from '../modele/pack';
 import { FORMAT_PARTIE, type Entree, type ModeEcran, type Partie, type Personnage, type StatutScene, type TypeEntree } from '../modele/partie';
 import { noterGain } from './gains';
-import { annulerPaiement, prendreObjet, recevoirPaiement } from './inventaire';
+import { annulerPaiement, equiperDepart, prendreObjet, recevoirPaiement } from './inventaire';
 import { etapeDe, etapesDuPack } from './etapes';
 
 export const SEUILS_PX = [0, 300, 900, 2700, 6500, 14000];
@@ -36,7 +36,7 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
   av.scenes.forEach((s) => { scenes[s.id] = { statut: 'non-visitee', revelee: false }; });
   // Une partie commence sur l'introduction, qui est donc l'étape en cours (Suivante démarre la première scène).
   if (av.introduction.length) scenes.intro = { statut: 'en-cours', revelee: false };
-  return {
+  return equiperDepart(av, {
     format: FORMAT_PARTIE,
     id: nouvelId('partie'),
     packId: av.id,
@@ -62,7 +62,7 @@ export function creerPartie(av: Aventure, nom: string, maintenant = Date.now()):
     ecran: { mode: 'illustration', scene: 'intro' },
     sceneCourante: 'intro',
     zonesParBouton: true,
-  };
+  });
 }
 
 export function seanceCourante(p: Partie) {

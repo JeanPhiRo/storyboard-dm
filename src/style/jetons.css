@@ -831,6 +831,7 @@ details.suivi-groupe > summary { cursor: pointer; }
 .inv-colonnes { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 0.85fr); gap: 12px; }
 .suivi-defile.inv-liste { gap: 7px; }
 .inv-objet { display: flex; flex-direction: column; gap: 6px; padding: 7px 10px; background: var(--creux); border-radius: var(--r-12); }
+.inv-objet.inv-retire { flex-direction: row; align-items: center; gap: 10px; background: none; border: 1px dashed var(--bordure-ctrl); color: var(--encre-douce); }
 .inv-tete { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .inv-image { width: 40px; height: 40px; flex-shrink: 0; border-radius: 10px; overflow: hidden; background: var(--fond); }
 .inv-objet.ouvert .inv-image { width: 58px; height: 58px; }

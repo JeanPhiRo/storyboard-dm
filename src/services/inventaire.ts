@@ -87,6 +87,18 @@ export function annulerPrise(av: Aventure, p: Partie, id: string, maintenant = D
   return journaliser(r, 'tresor', `Remis à sa place : ${x.nom}`, maintenant);
 }
 
+/** Livré à son destinataire : sa livraison est cochée et il n'est plus dans l'inventaire. Seul l'événement décoché le rend. */
+export const dejaLivre = (av: Aventure, p: Partie, id: string) => !p.inventaire.some((o) => duPack(av, o)?.id === id) && av.evenements.some((e) => e.paiement?.objet === id && p.evenements[e.id]);
+
+/** Objets que le groupe possède dès le début : ceux de l'introduction. */
+const objetsDeDepart = (av: Aventure) => [...new Set(av.introduction.flatMap((s) => s.objets))].flatMap((id) => av.objets.find((o) => o.id === id) ?? []);
+
+/** Nouvelle partie : les objets de départ sont déjà là, sans rien au journal. */
+export const equiperDepart = (av: Aventure, p: Partie): Partie => ({ ...objetsDeDepart(av).reduce((r, o) => prendreObjet(av, r, o.id), p), journal: p.journal });
+
+/** Objets de départ retirés de l'inventaire, que le MJ peut remettre. Ni livrés, ni vendus. */
+export const aRemettre = (av: Aventure, p: Partie): Objet[] => objetsDeDepart(av).filter((o) => !dejaPris(p, o.id) && !dejaLivre(av, p, o.id));
+
 /** Un événement paie le groupe. Une livraison ne paie que si l'objet est dans l'inventaire, et l'en retire. */
 export function recevoirPaiement(av: Aventure, p: Partie, e: Evenement, maintenant = Date.now()): Partie {
   const x = e.paiement;

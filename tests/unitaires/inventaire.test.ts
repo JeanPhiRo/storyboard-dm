@@ -4,7 +4,7 @@ import { Aventure } from '../../src/modele/pack';
 import type { Partie } from '../../src/modele/partie';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
 import { acheter, annulerAchat, annulerRachat, bourseMarchand, prixDeRachat, racheter } from '../../src/services/boutique';
-import { boirePotion, changerStock, donnerPotion, donnerTrousse, utiliserTrousse, utilisees, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, dejaPris, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
+import { aRemettre, dejaLivre, boirePotion, changerStock, donnerPotion, donnerTrousse, utiliserTrousse, utilisees, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, dejaPris, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
 import { donnerPx, reprendreGains, retirerGain } from '../../src/services/gains';
 import { annulerEvenement, creerPartie, realiserEvenement } from '../../src/services/partie';
 import { preparerCombat, terminerCombat } from '../../src/services/combat';
@@ -39,6 +39,45 @@ describe('valeur en or', () => {
     expect(ficheDe(av, o).valeurPo).toBe(1);
     expect(prixDeRachat([], 'Corde', o, ficheDe(av, o))).toBe(50);
     expect(prixDeRachat([], 'Corde', { ...o, valeurPo: 4 }, ficheDe(av, { ...o, valeurPo: 4 }))).toBe(200);
+  });
+});
+
+describe('objet de départ', () => {
+  const pack = { ...av, objets: [...av.objets, { id: 'obj-char', nom: 'Charrette', description: '' }], introduction: [{ ...av.introduction[0], objets: ['obj-char'] }],
+    evenements: [{ id: 'e', libelle: 'Livrée', detail: '', effets: [], paiement: { po: 10, objet: 'obj-char' } }] } as typeof av;
+  const debut = () => creerPartie(pack, 'x', T);
+  const ids = (p: Partie) => p.inventaire.map((o) => o.id);
+  it('est dans l’inventaire d’une nouvelle partie, sans rien au journal', () => {
+    expect([ids(debut()), debut().journal, aRemettre(pack, debut())]).toEqual([['obj-char'], [], []]);
+    expect(ids(creerPartie(av, 'x', T))).toEqual([]);
+  });
+  it('se retire et se remet autant de fois que voulu, même après un export', async () => {
+    let p = debut();
+    for (let i = 0; i < 3; i++) {
+      p = (await lireSauvegarde(await exporterPartie(retirerObjet(p, 'obj-char', T), []))).partie;
+      expect([ids(p), aRemettre(pack, p).map((o) => o.id)]).toEqual([[], ['obj-char']]);
+      p = prendreObjet(pack, p, 'obj-char', T);
+      expect([ids(p), aRemettre(pack, p)]).toEqual([['obj-char'], []]);
+    }
+  });
+  it('livré, il ne se remet plus ; la livraison décochée le rend', () => {
+    const p = realiserEvenement(pack, debut(), 'e', T);
+    expect([p.bourse.po, ids(p), aRemettre(pack, p), dejaLivre(pack, p, 'obj-char')]).toEqual([10, [], [], true]);
+    const q = annulerEvenement(pack, p, 'e', T);
+    expect([q.bourse.po, ids(q), dejaLivre(pack, q, 'obj-char')]).toEqual([0, ['obj-char'], false]);
+  });
+  it('livraison cochée sans lui : à remettre seulement une fois l’événement décoché', () => {
+    const p = realiserEvenement(pack, retirerObjet(debut(), 'obj-char', T), 'e', T);
+    expect([p.bourse.po, aRemettre(pack, p)]).toEqual([0, []]);
+    expect(aRemettre(pack, annulerEvenement(pack, p, 'e', T))).toHaveLength(1);
+  });
+  it('vendu à un marchand, il ne se remet pas', () => {
+    const p = racheter(debut(), { ...pack.boutiques![0], bourse: 500 } as never, 'Charrette', 100, debut().inventaire[0], T);
+    expect([ids(p), aRemettre(pack, p)]).toEqual([[], []]);
+  });
+  it('partie d’avant : rien n’est ajouté d’office, mais il est proposé', () => {
+    const p = reprendreInventaire(pack, { ...debut(), inventaire: [], recuperes: undefined });
+    expect([ids(p), aRemettre(pack, p)]).toMatchObject([[], [{ id: 'obj-char' }]]);
   });
 });
 

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
-import { annulerPrise, dejaPris, prendreObjet } from '../../../services/inventaire';
+import { annulerPrise, dejaLivre, dejaPris, prendreObjet } from '../../../services/inventaire';
 import { ApercuJoueurs } from './ApercuJoueurs';
 import { EnteteEtape } from './EnteteEtape';
 
@@ -45,12 +45,12 @@ export function Introduction() {
         {s?.objets.map((id) => {
           const o = aventure.objets.find((x) => x.id === id);
           if (!o) return null;
-          const deja = dejaPris(partie, o.id);
+          const deja = dejaPris(partie, o.id), livre = dejaLivre(aventure, partie, o.id);
           return (
             <section key={id} className="carte">
               <div className="ligne"><h3 className="t">{o.nom}</h3><span className="espace" />{o.valeurPo !== undefined && <span><span className="n" style={{ fontSize: 20 }}>{o.valeurPo}</span> po</span>}</div>
               {o.description && <Md texte={o.description} />}
-              <div className="ligne"><button className="btn" disabled={deja} onClick={() => maj((av, p) => prendreObjet(av, p, o.id))}>{deja ? 'Récupéré par le groupe' : 'Ajouter à l’inventaire du groupe'}</button>{deja && <button className="btn" onClick={() => maj((av, p) => annulerPrise(av, p, o.id))}>Annuler</button>}</div>
+              <div className="ligne"><button className="btn" disabled={deja || livre} onClick={() => maj((av, p) => prendreObjet(av, p, o.id))}>{livre ? 'Livré' : deja ? 'Dans l’inventaire du groupe' : 'Ajouter à l’inventaire du groupe'}</button>{deja && !livre && <button className="btn" onClick={() => maj((av, p) => annulerPrise(av, p, o.id))}>Retirer</button>}</div>
             </section>
           );
         })}
