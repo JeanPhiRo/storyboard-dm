@@ -1,7 +1,7 @@
 // Cadre commun des écrans MJ : en-tête (partie, étape en cours, PX), menu en icônes et colonne des étapes.
 import { useMagasin, type Page } from '../../etat/magasin';
 import type { ModeEcran } from '../../modele/partie';
-import { ecranPour, niveauPourPx, prochainSeuil, sceneEnCours, totalPx } from '../../services/partie';
+import { aMonterDeNiveau, ecranPour, niveauPourPx, prochainSeuil, sceneEnCours, totalPx } from '../../services/partie';
 import { nomPropre } from '../../services/essai';
 import { nombreJoueurs } from '../../services/accueil';
 import { Storyboard } from './storyboard/Storyboard';
@@ -103,6 +103,8 @@ export function Cadre() {
   const nbJoueurs = nombreJoueurs(partie);
   const etape = sceneEnCours(partie);
   const seuil = prochainSeuil(partie.px);
+  // Scintille en or tant que la fiche d'un personnage en jeu n'a pas le niveau que ses PX permettent.
+  const aMonter = aMonterDeNiveau(partie);
   const ouvrir = (id: Page) => {
     // Storyboard ramène à l'étape en cours (sinon à la dernière scène consultée).
     if (id === 'storyboard') { const ec = sceneEnCours(partie); if (ec) maj((_, p) => ({ ...p, sceneCourante: ec })); }
@@ -111,6 +113,7 @@ export function Cadre() {
   const enCombat = page === 'combat' && combatEnCours;
   // La musique proposée : celle du combat sur son écran, de l'étape affichée dans le storyboard, et de l'étape en cours ailleurs.
   const sceneMusique = (enCombat && partie.combat && etapeDe(aventure, partie.combat.scene)) || (page !== 'storyboard' && etape) || partie.sceneCourante;
+  const contenuPx = <><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{totalPx(partie)}</span><span className="petit doux">· niv. {niveauPourPx(partie.px)}</span></>;
   return (
     <div className={`app ${enCombat ? 'en-combat' : ''}`}>
       {!enCombat && <header className="entete">
@@ -128,7 +131,9 @@ export function Cadre() {
           : <span className="entete-etape doux">Aucune étape en cours</span>}
         <NavEtapes />
         </div>
-        <span className="pill-px" title={`Total gagné par le groupe. ${partie.px} PX par personnage${seuil ? `, niveau ${niveauPourPx(partie.px) + 1} à ${seuil}` : ''}.`}><span className="lab">PX</span><span className="n" style={{ fontSize: 18 }}>{totalPx(partie)}</span><span className="petit doux">· niv. {niveauPourPx(partie.px)}</span></span>
+        {aMonter.length > 0
+          ? <button className="pill-px monter" onClick={() => ouvrir('joueurs')} title={`Niveau ${niveauPourPx(partie.px)} atteint (${partie.px} PX par personnage). Fiche à mettre à jour : ${aMonter.map((x) => x.nom).join(', ')}.`}>{contenuPx}</button>
+          : <span className="pill-px" title={`Total gagné par le groupe. ${partie.px} PX par personnage${seuil ? `, niveau ${niveauPourPx(partie.px) + 1} à ${seuil}` : ''}.`}>{contenuPx}</span>}
         {page === 'storyboard' && <button className="barre-icone" aria-expanded={!coteCache} aria-label={titreCote} title={titreCote} onClick={() => setCoteCache(!coteCache)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M15 4v16" />{!coteCache && <path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4z" fill="currentColor" stroke="none" />}</svg>
         </button>}

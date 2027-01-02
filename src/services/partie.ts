@@ -17,6 +17,12 @@ export function prochainSeuil(px: number): number | undefined {
   return SEUILS_PX.find((s) => s > px);
 }
 
+/** Personnages en jeu dont la fiche est encore sous le niveau permis par leurs PX : ceux qui doivent monter de niveau. */
+export function aMonterDeNiveau(p: Partie): Personnage[] {
+  const niveau = niveauPourPx(p.px);
+  return groupePresent(p).filter((x) => x.niveau < niveau);
+}
+
 export function nouvelId(prefixe: string): string {
   return `${prefixe}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 }

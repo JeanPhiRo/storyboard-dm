@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import demo from '../../exemples/pack-demo/aventure.json';
 import { Aventure } from '../../src/modele/pack';
 import { prendreObjet } from '../../src/services/inventaire';
-import { allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
+import { aMonterDeNiveau, allerEtape, annulerEvenement, reprendreStatutsPnj, reprendreZones, revelerScene, retenirPxGroupe, totalPx, ajouterPx, basculerPresence, creerPartie, ecranPour, niveauPourPx, realiserEvenement } from '../../src/services/partie';
 import { centrerZone, ecranEtape, etapeAffichee } from '../../src/services/partie';
 import { annulerPreparation, apparenceDe, chasseDe, ouvrirRenforts, propositionPx, bilanDe, viderPlateau, caAvec, changerArme, equipementDe, fixerCa, ouvrirPreparation, ajouterCreature, ajouterPersonnage, armeDe, commencerCombat, decorsDe, deplacerDecor, donnerTour, effetCache, fixerInitiative, fixerPvDepart, majCombattant, modifierPv, poserDecor, preparerCombat, reconnaitre, reporterDansFiche, retirerCombattant, rouvrirPreparation, seuilPourToucher, terminerCombat, tourSuivant } from '../../src/services/combat';
 import { statutVu, vueJoueurs } from '../../src/services/diffusion';
@@ -37,6 +37,21 @@ describe('PX et niveaux', () => {
     expect(niveauPourPx(299)).toBe(1);
     expect(niveauPourPx(300)).toBe(2);
     expect(niveauPourPx(900)).toBe(3);
+  });
+  it('signale les personnages en jeu dont la fiche est sous le niveau atteint', () => {
+    const noms = (p: Partie) => aMonterDeNiveau(p).map((x) => x.nom);
+    const fiche = (p: Partie, id: string, niveau: number): Partie => ({ ...p, personnages: p.personnages.map((x) => (x.id === id ? { ...x, niveau } : x)) });
+    // 299 PX chacun : 598 pour le groupe, mais personne ne monte.
+    let p = ajouterPx(avecGroupe(), 299, 'test', T);
+    expect(totalPx(p)).toBe(598);
+    expect(noms(p)).toEqual([]);
+    p = ajouterPx(p, 1, 'test', T);
+    expect(noms(p)).toEqual(['Aria', 'Bram']);
+    p = fiche(p, 'a', 2);
+    expect(noms(p)).toEqual(['Bram']);
+    expect(noms(basculerPresence(p, 'b'))).toEqual([]);
+    expect(noms(fiche(p, 'b', 2))).toEqual([]);
+    expect(aMonterDeNiveau(creerPartie(av, 'x', T))).toEqual([]);
   });
   it('note le passage de niveau au journal', () => {
     const p = ajouterPx(creerPartie(av, 'x', T), 300, 'test', T);
