@@ -52,7 +52,7 @@ export function EcranJoueurs() {
   // Repères collés aux salles révélées, sinon ils flottent loin d'elles dans le noir.
   const etendue = vue?.carte?.zones.length ? etendueDes([...vue.carte.zones.flatMap((z) => z.points), ...vue.pions.map((p): [number, number] => [p.x, p.y])], vue.carte) : undefined;
   const decors = vue?.decors ?? [];
-  const imagesDecors = useImages(packId, [...decors, ...(vue?.carte?.secrets ?? [])].map((d) => d.image), lecture);
+  const imagesDecors = useImages(packId, [...decors, ...(vue?.carte?.secrets ?? []), ...(vue?.carte?.passages ?? [])].map((d) => d.image), lecture);
 
   const imagesHabitants = useImages(packId, imagesVisages(vue ?? null), lecture);
   const ennemis = vue?.ennemis ?? [];
@@ -86,7 +86,7 @@ export function EcranJoueurs() {
       {vue?.mode === 'carte' && vue.carte && (
         <>
           <div ref={carte} style={{ position: 'absolute', inset: `${hautCarte}px ${droite}px ${basCarte}px 32px` }}>
-            <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, forme)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} secrets={vue.carte.secrets?.map((s) => ({ ...s, url: imagesDecors[s.image] }))} pions={pionsJoueurs(vue, imagesHabitants)} visages={visagesJoueurs(vue, imagesHabitants)} reperes={vue.pions.length > 0 && !vue.carte.village ? { taille: tailleCarte, grand: true, etendue } : undefined} label="Carte explorée" />
+            <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, forme)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} secrets={vue.carte.secrets?.map((s) => ({ ...s, url: imagesDecors[s.image] }))} passages={vue.carte.passages?.map((s) => ({ ...s, url: imagesDecors[s.image] }))} pions={pionsJoueurs(vue, imagesHabitants)} visages={visagesJoueurs(vue, imagesHabitants)} reperes={vue.pions.length > 0 && !vue.carte.village ? { taille: tailleCarte, grand: true, etendue } : undefined} label="Carte explorée" />
           </div>
           <div style={{ position: 'absolute', left: 32, top: 24 }}>
             <div className="lab" style={{ color: '#D4B26A' }}>{vue.surtitre}</div>

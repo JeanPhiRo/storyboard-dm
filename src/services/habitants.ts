@@ -100,14 +100,18 @@ export function visageDuPion(av: Aventure, c: { camp: string; ref?: string; pnj?
 /** Nom écrit sous un pion : le prénom, sans titre. « Le meunier » reste entier. */
 export const nomSousPion = (pnj: Pick<Pnj, 'nom'>): string => (/^(Le|La|Les|Un|Une) |^L’/.test(pnj.nom) ? pnj.nom : pnj.nom.replace(/^Sœur /, '').split(' ')[0]);
 
+/** Nom à donner aux joueurs : le faux, tant que le MJ n'a pas dévoilé le vrai. */
+export const nomPourJoueurs = (p: Pick<Partie, 'pnj'>, pnj: Pick<Pnj, 'id' | 'nom' | 'nomJoueurs'>): string => (pnj.nomJoueurs && !p.pnj[pnj.id]?.demasque ? pnj.nomJoueurs : pnj.nom);
+const nomCourt = (p: Partie, pnj: Pnj): string => { const nom = nomPourJoueurs(p, pnj); return nom === pnj.nom ? nomSousPion(pnj) : nom; };
+
 /** Nom que les joueurs lisent sous son pion, dès que son statut n'est plus « Inconnu ». « Hostile » donné d'office par un combat ne le dévoile pas. */
 export const nomVu = (p: Partie, pnj: Pnj | undefined): string | undefined =>
-  (pnj && (p.pnj[pnj.id]?.statut ?? 'inconnu') !== 'inconnu' && pnjConnu(p, pnj.id) ? nomSousPion(pnj) : undefined);
+  (pnj && (p.pnj[pnj.id]?.statut ?? 'inconnu') !== 'inconnu' && pnjConnu(p, pnj.id) ? nomCourt(p, pnj) : undefined);
 
 /** Avec le groupe, un PNJ a le même pion qu'un personnage : pas de nom dessous, mais ses initiales. Aucune chez les joueurs s'ils ne le connaissent pas. */
 export const etiquetteDuPion = (av: Aventure, p: Partie, c: { camp: string; pnj?: string }, mj = false): string | undefined => {
   const pnj = estCompagnon(p, c) ? av.pnj.find((x) => x.id === c.pnj) : undefined;
-  return pnj && (mj || nomVu(p, pnj)) ? initiales(nomSousPion(pnj)) : undefined;
+  return pnj && (mj || nomVu(p, pnj)) ? initiales(nomCourt(p, pnj)) : undefined;
 };
 
 /** Nom sous le pion de combat d'un PNJ allié ou neutre, hors du groupe. Un ennemi garde son code, ou ses initiales une fois reconnu. */

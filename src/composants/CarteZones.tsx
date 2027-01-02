@@ -51,6 +51,8 @@ export interface DecorPose { id: string; url?: string; x: number; y: number; lar
 
 /** Lieu secret révélé : son dessin et son nom. Dans un quartier encore caché, la carte n'apparaît qu'autour de lui. */
 export interface SecretDessin { id: string; nom: string; url?: string; x: number; y: number; largeur: number; hauteur: number }
+/** Porte secrète ou piège. `cache` : le MJ seul le voit. */
+export interface PassageDessin { id: string; nom?: string; url?: string; x: number; y: number; largeur: number; hauteur: number; cache?: boolean; choisi?: boolean }
 const autour = (s: Pick<SecretDessin, 'largeur'>) => s.largeur * 0.95;
 
 const TIR = '#6FC3F7';
@@ -68,6 +70,8 @@ interface Props {
   visages?: VisageDessin[];
   decors?: DecorPose[];
   secrets?: SecretDessin[];
+  passages?: PassageDessin[];
+  choisirPassage?: (id: string) => void;
   decorChoisi?: string;
   deplacerDecor?: (id: string, x: number, y: number) => void;
   choisirDecor?: (id: string) => void;
@@ -86,7 +90,7 @@ interface Props {
   reperes?: { taille: [number, number]; grand?: boolean; etendue?: Etendue };
 }
 
-export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], visages = [], decors = [], secrets = [], decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
+export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numeros, pions = [], visages = [], decors = [], secrets = [], passages = [], choisirPassage, decorChoisi, deplacerDecor, choisirDecor, liens = [], portee, rayonPion, surZone, deplacer, poser, choisirPion, style, label, cadre, reperes }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const glisse = useRef<string | null>(null);
   // Départ du geste : un pion simplement cliqué est choisi, un pion glissé est seulement déplacé.
@@ -193,6 +197,14 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
         <rect width={pas / 3} height={pas / 3} fill="#15161C" fillOpacity="0.62" /><line x1="0" y1="0" x2="0" y2={pas / 3} stroke="#A99BFF" strokeOpacity="0.4" strokeWidth={pas / 12} /></pattern></defs>}
       {zones.filter((z, i) => z.voilee && zones.findIndex((k) => String(k.points) === String(z.points)) === i).map((z) => <polygon key={`v-${z.id}`} points={z.points.join(' ')} fill={`url(#${clipId}-v)`} stroke="#A99BFF" strokeWidth={pas / 18} strokeDasharray={`${pas / 5} ${pas / 8}`} pointerEvents="none" />)}
       {secrets.map((s) => s.url && <image key={s.id} className="lieu-secret" href={s.url} x={s.x - s.largeur / 2} y={s.y - s.hauteur / 2} width={s.largeur} height={s.hauteur} pointerEvents="none" />)}
+      {passages.map((s) => s.url && (
+        <g key={s.id} className="passage" transform={`translate(${s.x} ${s.y})`} style={{ cursor: choisirPassage ? 'pointer' : undefined }} onClick={() => choisirPassage?.(s.id)}>
+          {s.nom && <title>{s.nom}</title>}
+          <image href={s.url} x={-s.largeur / 2} y={-s.hauteur / 2} width={s.largeur} height={s.hauteur} opacity={s.cache ? 0.75 : 1} pointerEvents="none" />
+          {choisirPassage && <rect x={-Math.max(s.largeur, pas * 0.6) / 2} y={-Math.max(s.hauteur, pas * 0.6) / 2} width={Math.max(s.largeur, pas * 0.6)} height={Math.max(s.hauteur, pas * 0.6)} rx={pas / 8} fill="transparent"
+            stroke={s.choisi ? '#D4B26A' : s.cache ? '#A99BFF' : '#6FCF97'} strokeWidth={pas / 18} strokeDasharray={s.cache ? `${pas / 7} ${pas / 10}` : undefined} />}
+        </g>
+      ))}
       {numeros && zones.filter((z) => z.numero !== undefined).map((z) => {
         const cx = z.points.reduce((a, p) => a + p[0], 0) / z.points.length;
         const cy = z.points.reduce((a, p) => a + p[1], 0) / z.points.length;

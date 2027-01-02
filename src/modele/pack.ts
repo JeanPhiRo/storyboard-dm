@@ -66,6 +66,8 @@ export const Scene = z.looseObject({
     positions: z.array(point).optional(), armes: z.array(z.string()).optional(),
     // Un nom propre par créature, réservé au MJ. « pnj » : cette créature est un PNJ (nom et statut repris de lui).
     noms: z.array(z.string()).optional(), pnj: z.string().optional(),
+    // États de départ, tant que le MJ n'y touche pas (ex. des gardes ivres : « Empoisonné »).
+    etats: z.array(z.string()).optional(),
   })).default([]),
   // Départ des personnages (dans l'ordre) et des PNJ (par identifiant). Sans position, l'app les place elle-même.
   positionsGroupe: z.array(point).optional(),
@@ -105,9 +107,10 @@ export const Carte = z.looseObject({
   /** Village : le nom des zones s'affiche sur la carte, et les distances ne se mesurent pas (ni cases, ni repères). */
   village: z.boolean().optional(),
   decor: z.array(z.looseObject({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
-  /** Lieux secrets, dessinés sur la carte dès que l'info d'un PNJ est révélée (ex. un tunnel). x, y : centre de l'image. */
+  /** Lieux secrets, dessinés sur la carte dès que l'info d'un PNJ est révélée (ex. un tunnel). x, y : centre de l'image.
+   * Sans PNJ ni info : porte secrète ou piège que seul le MJ voit, jusqu'à ce qu'il le montre depuis son plateau. */
   secrets: z.array(z.looseObject({ id: z.string(), nom: z.string(), image: z.string(), x: z.number(), y: z.number(), largeur: z.number().positive(), hauteur: z.number().positive(),
-    pnj: z.string(), info: z.string() })).optional(),
+    pnj: z.string().optional(), info: z.string().optional() })).optional(),
 });
 
 /** Chiffres et identité d'un PNJ, réservés au MJ. « propose » : champs absents des livres. */
@@ -122,6 +125,8 @@ export const FichePnj = z.looseObject({
 export const Pnj = z.looseObject({
   id: z.string(),
   nom: z.string(),
+  /** Nom sous lequel les joueurs le connaissent, tant que le MJ ne leur a pas dévoilé le vrai. */
+  nomJoueurs: z.string().optional(),
   titre: z.string().default(''),
   identite: z.string().default(''),
   description: z.string().default(''),

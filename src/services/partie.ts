@@ -144,9 +144,19 @@ export function retourVillage(av: Aventure, sceneId: string): string | undefined
   return (quartiers.find((s) => s.id === sceneId) ?? quartiers.find((s) => s.chapitre === av.scenes.find((x) => x.id === sceneId)?.chapitre))?.id;
 }
 
+const dessinSecret = ({ id, image, x, y, largeur, hauteur }: NonNullable<Carte['secrets']>[number]) => ({ id, image, x, y, largeur, hauteur });
 /** Lieux secrets d'une carte que le groupe connaît : l'info du PNJ est cochée. */
 export const secretsConnus = (p: Partie, carte: Pick<Carte, 'secrets'>) =>
-  (carte.secrets ?? []).filter((s) => p.pnj[s.pnj]?.infos[s.info]).map(({ id, nom, image, x, y, largeur, hauteur }) => ({ id, nom, image, x, y, largeur, hauteur }));
+  (carte.secrets ?? []).filter((s) => s.pnj && s.info && p.pnj[s.pnj]?.infos[s.info]).map((s) => ({ ...dessinSecret(s), nom: s.nom }));
+
+/** Portes secrètes et pièges d'une carte : tous chez le MJ, avec ceux qu'il a montrés aux joueurs. */
+export const passagesDe = (p: Partie, carte: Pick<Carte, 'id' | 'secrets'>) =>
+  (carte.secrets ?? []).filter((s) => !s.pnj).map((s) => ({ ...dessinSecret(s), nom: s.nom, montre: !!p.secrets?.[carte.id]?.includes(s.id) }));
+
+export function montrerPassage(p: Partie, carteId: string, id: string, montrer: boolean): Partie {
+  const autres = (p.secrets?.[carteId] ?? []).filter((x) => x !== id);
+  return { ...p, secrets: { ...p.secrets, [carteId]: montrer ? [...autres, id] : autres } };
+}
 
 /** Repère de la carte de la région visible par les joueurs. */
 export function repereVisible(p: Partie, r: Pick<RepereRegion, 'apres' | 'desEnCours' | 'quete'>): boolean {

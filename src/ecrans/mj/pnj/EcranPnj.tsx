@@ -8,6 +8,7 @@ import type { Partie } from '../../../modele/partie';
 import { PORTRAITS_MAX, basculerPortrait, pnjParChapitre, portraitsVus } from '../../../services/habitants';
 import { imagePnj } from '../../../services/diffusion';
 import { attribuerQuete, basculerInfoPnj, basculerReplique, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
+import { demasquer } from '../../../services/combat';
 import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
 import { cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, placesDe, placesDuPack, suivreDits, type Section } from '../../../services/fiche';
 import { ARevelers } from './ARevelers';
@@ -120,7 +121,7 @@ export function EcranPnj() {
     faction: aventure.factions?.some((f) => f.id === pnj.faction?.id) && <CadreFaction aventure={aventure} pnj={pnj} ouvrir={setFaction} />,
     reveler: <ARevelers pnj={pnj} liste={groupesInfos(pnj, textes[cleInfos(pnj.id)])} enregistrer={(g) => ecrireTexte(cleInfos(pnj.id), garderInfos(pnj, g))}
       revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure}
-      surCarte={Object.fromEntries(aventure.cartes.flatMap((c) => (c.secrets ?? []).filter((s) => s.pnj === pnj.id).map((s) => [s.info, `affiche « ${s.nom} » sur la carte de ${c.titre}`])))} />,
+      surCarte={Object.fromEntries(aventure.cartes.flatMap((c) => (c.secrets ?? []).filter((s) => s.pnj === pnj.id).map((s) => [s.info ?? '', `affiche « ${s.nom} » sur la carte de ${c.titre}`])))} />,
     notes: (
       <section className="carte">
         <h2 className="t titre-mj">Notes MJ</h2>
@@ -187,6 +188,8 @@ export function EcranPnj() {
                   onClick={() => maj((av, p) => basculerPortrait(av, p, pnj.id))}>{montre ? 'Retirer de l’écran' : 'Montrer aux joueurs'}</button>}
               </div>
             </div>
+            {pnj.nomJoueurs && <label className="coche petit"><input type="checkbox" checked={!!ep.demasque} onChange={(e) => { const oui = e.target.checked; maj((_, p) => demasquer(p, pnj, oui)); }} />
+              <span>Les joueurs connaissent son vrai nom{!ep.demasque && <span className="doux">. Pour l’instant, leur écran dit « {pnj.nomJoueurs} ».</span>}</span></label>}
             <section className="carte pnj-description"><TexteModifiable key={pnj.id} original={pnj.description ?? ''} {...texte('description')} titre={<h2 className="t">Description</h2>} bouton="Modifier la description" vide="" /></section>
             <div className="ligne pnj-liens">
               {!pnj.fiche && (profil || pv !== undefined) && <span className="petit">{profil && <><span className="doux">CA</span> <strong>{profil.ca}</strong>&ensp;</>}<span className="doux">PV</span> <strong>{pv}</strong></span>}

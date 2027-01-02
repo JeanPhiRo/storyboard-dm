@@ -1,8 +1,8 @@
 // Règles du suivi de combat : initiative, tours, PV, états, positions et cibles.
 import type { JetDiscretion } from './des';
-import type { Aventure, Monstre, Point, Scene } from '../modele/pack';
+import type { Aventure, Monstre, Pnj, Point, Scene } from '../modele/pack';
 import type { BilanCombat, Camp, Combat, Combattant, EtatEnnemi, Issue, JetsMort, Partie, Personnage, PoseDecor } from '../modele/partie';
-import { habitantsDe, nomSousPion } from './habitants';
+import { habitantsDe, nomPourJoueurs, nomSousPion } from './habitants';
 import { groupePresent, ajouterPx, basculerPresence, changerStatutPnj, journaliser, carteDejaAffichee, ecranPour, memeCarte, montreSaCarte, noterPxDonnes, passerEnCours, pnjConnu, revelerScene, seanceCourante, zonesVoisines } from './partie';
 import { monstresGagnes, noterGain } from './gains';
 import { etapeDe } from './etapes';
@@ -97,7 +97,7 @@ export function sansDoublon(av: Aventure, venus: Combattant[], presents: Combatt
 }
 
 /** Un allié porte les initiales de son prénom, comme un personnage ; un ennemi, celles de son nom entier. */
-const codeNomme = (camp: Camp | undefined, nom: string) => initiales(camp === 'pnj' ? nomSousPion({ nom }) : nom);
+const codeNomme = (camp: Camp | undefined, nom: string) => initiales(camp === 'pnj' ? nomSousPion({ nom }) : nom.replace(/ (de|du|des) /g, ' '));
 
 /** Le code ne dévoile rien aux joueurs ; un PNJ déjà rencontré garde son nom. */
 function identite(p: Partie, pris: Set<string>, lettre: string, connu: string | undefined, nomPropre?: string, pnj?: string, camp?: Camp): Pick<Combattant, 'nom' | 'court' | 'nomPropre' | 'pnj'> {
@@ -123,6 +123,16 @@ export function reconnaitre(p: Partie, id: string): Partie {
   return { ...r, combat: majCombattant(p.combat, id, { nom: x.nomPropre, court: codeNomme(x.camp, x.nomPropre) }) };
 }
 
+/** Les joueurs apprennent le vrai nom d'un PNJ, ou le MJ le recache. Son pion change de nom, s'il est dans un combat. */
+export function demasquer(p: Partie, pnj: Pick<Pnj, 'id' | 'nom' | 'nomJoueurs'>, oui: boolean): Partie {
+  const avant = nomPourJoueurs(p, pnj), e = p.pnj[pnj.id] ?? { statut: 'inconnu', infos: {}, notes: '' };
+  const r: Partie = { ...p, pnj: { ...p.pnj, [pnj.id]: { ...e, demasque: oui || undefined } } };
+  const nom = nomPourJoueurs(r, pnj);
+  const renommer = (c: Combat): Combat => ({ ...c, combattants: c.combattants.map((x) => (x.pnj !== pnj.id ? x : { ...x, nomPropre: nom, ...(x.nom === avant && { nom, court: codeNomme(x.camp, nom) }) })) });
+  return { ...r, combat: r.combat && renommer(r.combat),
+    ...(r.bilans && { bilans: Object.fromEntries(Object.entries(r.bilans).map(([id, b]) => [id, b.plateau ? { ...b, plateau: renommer(b.plateau) } : b])) }) };
+}
+
 /** Où sont déjà les pions du groupe, si on les a placés sur la carte de cette scène. */
 export function placesDuGroupe(av: Aventure, p: Partie, sceneId: string): Record<string, { x: number; y: number }> | undefined {
   const ici = p.positions?.[av.scenes.find((s) => s.id === sceneId)?.carte ?? ''];
@@ -142,7 +152,7 @@ export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): Ennemi
     const liste: EnnemiCarte[] = [];
     // Un compagnon du groupe n'a pas à se cacher des joueurs, sauf choix du MJ.
     const visible = (id: string | undefined) => !!id && p.pnj[id]?.situation === 'avec-le-groupe' && p.pnj[id].visible !== false;
-    const ajouter = (rang: string, nouveau: Omit<Combattant, 'id' | 'init' | 'etats' | 'cache' | 'nom' | 'court' | 'x' | 'y'>, lettre: string, voulue: Point, duPack: boolean) => {
+    const ajouter = (rang: string, nouveau: Omit<Combattant, 'id' | 'init' | 'etats' | 'cache' | 'nom' | 'court' | 'x' | 'y'> & { etats?: string[] }, lettre: string, voulue: Point, duPack: boolean) => {
       const id = `${scene.id}/${rang}`;
       const { code, combat: _c, retire: _r, ...etat }: EtatEnnemi = p.ennemis?.[id] ?? {};
       const place = placer(voulue, duPack);
@@ -159,7 +169,7 @@ export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): Ennemi
       for (let k = 0; k < cr.nombre; k++) {
         n++;
         const incarne = k === 0 ? av.pnj.find((x) => x.id === cr.pnj) : undefined;
-        ajouter(`c-${m.id}-${n}`, { nomPropre: incarne?.nom ?? cr.noms?.[k], pnj: incarne?.id, camp: 'monstre', ref: m.id, pv: m.pv, pvMax: m.pv, ca: caAvec(m, cr.armes?.[k]), arme: cr.armes?.[k] },
+        ajouter(`c-${m.id}-${n}`, { nomPropre: incarne ? nomPourJoueurs(p, incarne) : cr.noms?.[k], pnj: incarne?.id, ...(cr.etats && { etats: cr.etats }), camp: 'monstre', ref: m.id, pv: m.pv, pvMax: m.pv, ca: caAvec(m, cr.armes?.[k]), arme: cr.armes?.[k] },
           lettreDe(av, m), cr.positions?.[k] ?? [cx + (n - (total + 1) / 2) * pas, cy - pas * (1 + (n % 2))], !!cr.positions?.[k]);
       }
     }
@@ -169,7 +179,7 @@ export function ennemisDeCarte(av: Aventure, p: Partie, sceneId: string): Ennemi
       const pnj = av.pnj.find((x) => x.id === id);
       if (!pnj || pnj.pv === undefined) return;
       const prof = av.monstres.find((m) => m.id === pnj.profil);
-      ajouter(`c-${pnj.id}`, { nomPropre: pnj.nom, pnj: pnj.id, camp: prof ? 'monstre' : 'pnj', ref: pnj.id, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof ? caAvec(prof) : 10 },
+      ajouter(`c-${pnj.id}`, { nomPropre: nomPourJoueurs(p, pnj), pnj: pnj.id, camp: prof ? 'monstre' : 'pnj', ref: pnj.id, pv: pnj.pv, pvMax: Math.max(pnj.pv, prof?.pv ?? pnj.pv), ca: prof ? caAvec(prof) : 10 },
         lettreDe(av, prof), scene.positionsPnj?.[id] ?? [cx + pas * (3 + k * 2), cy - pas * 3], !!scene.positionsPnj?.[id]);
     });
     return liste;

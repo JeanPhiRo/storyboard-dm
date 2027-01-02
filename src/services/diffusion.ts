@@ -3,13 +3,13 @@
 import type { Aventure, Carte, Pnj, Point } from '../modele/pack';
 import type { Camp, Combattant, ModeEcran, Partie } from '../modele/partie';
 import type { Pointeur } from './pointeur';
-import { autreImage, estRevelee, repereVisible, quartierDevoile, secretsConnus } from './partie';
+import { autreImage, estRevelee, repereVisible, quartierDevoile, passagesDe, secretsConnus } from './partie';
 import { nomPropre } from './essai';
 import { ecrirePoids, ecrirePrix, etatArticle } from './boutique';
 import { explorationDe } from './exploration';
 import { estCompagnon, etiquetteDuPion, habitantsVus, nomDuPion, portraitsVus, visageDuPion } from './habitants';
 import { dansLeNoir, enPreparation } from './ennemis';
-import { apparenceDe, armeDe, decorsDe, equipementDe, etatsDuPion, profilDe } from './combat';
+import { apparenceDe, armeDe, dansZone, decorsDe, equipementDe, etatsDuPion, profilDe } from './combat';
 
 export type StatutVu = 'indemne' | 'blesse' | 'chancelant' | 'assomme' | 'mort';
 
@@ -46,6 +46,8 @@ export interface VueJoueurs {
     decor: Carte['decor'];
     /** Lieux secrets déjà révélés, jamais les autres. */
     secrets?: ReturnType<typeof secretsConnus>;
+    /** Portes secrètes et pièges montrés par le MJ, sans leur nom. */
+    passages?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number }[];
   };
   decors?: { id: string; image: string; x: number; y: number; largeur: number; hauteur: number; angle: number }[];
   /** PNJ que le MJ montre : habitants du village, compagnons du groupe. */
@@ -102,6 +104,10 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
       vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, village: carte.village, zones, decor: carte.decor };
       const secrets = secretsConnus(p, carte);
       if (secrets.length && zones.length) vue.carte.secrets = secrets;
+      // Une porte est dans un mur : il suffit que la zone d'un de ses côtés soit dévoilée.
+      const d = carte.taillecase * 0.7;
+      const passages = passagesDe(p, carte).filter((s) => s.montre && ([[0, 0], [d, 0], [-d, 0], [0, d], [0, -d]] as Point[]).some(([i, j]) => zones.some((z) => dansZone([s.x + i, s.y + j], z.points))));
+      if (passages.length) vue.carte.passages = passages.map(({ nom: _nom, montre: _montre, ...s }, i) => ({ ...s, id: String(i) }));
       if (zones.some((z) => z.id === p.ecran.centre)) vue.centre = p.ecran.centre;
       // Image montrable : la scène doit être révélée ; si la carte a des zones, seules les zones révélées y sont dessinées.
       const aZones = toutes.length > 0;

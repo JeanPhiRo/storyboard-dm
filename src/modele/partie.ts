@@ -199,11 +199,13 @@ export interface Partie {
   //   false : devenu hostile au combat sans qu'ils l'aient reconnu.
   // initial : statut de départ du pack déjà appliqué (voir reprendreStatutsPnj).
   // situation absente : ni le MJ ni le pack ne l'ont fixée, le PNJ est libre.
-  pnj: Record<string, { statut: StatutPnj; situation?: SituationPnj; /** Carte d'un village : montré aux joueurs. Absent : seulement s'il a rejoint le groupe. */ visible?: boolean; /** Place donnée par le MJ sur la carte d'un village. */ place?: { carte: string; x: number; y: number }; infos: Record<string, number>; /** Répliques déjà dites, par leur texte : heure. */ dits?: Record<string, number>; notes: string; connu?: boolean; initial?: StatutPnj;
+  pnj: Record<string, { statut: StatutPnj; situation?: SituationPnj; /** Carte d'un village : montré aux joueurs. Absent : seulement s'il a rejoint le groupe. */ visible?: boolean; /** Place donnée par le MJ sur la carte d'un village. */ place?: { carte: string; x: number; y: number }; infos: Record<string, number>; /** Répliques déjà dites, par leur texte : heure. */ dits?: Record<string, number>; notes: string; connu?: boolean; /** Les joueurs savent son vrai nom (voir `nomJoueurs` du pack). */ demasque?: boolean; initial?: StatutPnj;
     /** Mort au combat : ce qu'il était avant, à lui rendre s'il est soigné ou seulement assommé. Absent si le MJ a choisi « Mort » lui-même. */
     avantMort?: { situation?: SituationPnj; visible?: boolean; place?: { carte: string; x: number; y: number } } }>;
   /** Ennemis déplacés, blessés, tués ou retirés, par identifiant de pion. Absent des parties d'avant (voir reprendreEnnemis). */
   ennemis?: Record<string, EtatEnnemi>;
+  /** Portes secrètes et pièges montrés aux joueurs, par carte. */
+  secrets?: Record<string, string[]>;
   /** Dernier numéro donné par zone (scène du combat) et par lettre : les codes suivent l'ordre où les joueurs découvrent les ennemis. */
   numeros?: Record<string, Record<string, number>>;
   quetes: Record<string, StatutQuete>;
