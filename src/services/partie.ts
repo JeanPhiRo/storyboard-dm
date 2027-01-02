@@ -280,7 +280,8 @@ export function reprendreZones(p: Partie): Partie {
 export function reprendreStatutsPnj(av: Aventure, p: Partie): Partie {
   const changes = av.pnj.flatMap((x) => {
     const e = p.pnj[x.id];
-    if (!e) return [];
+    // Arrivé avec un pack plus récent que la partie : il prend sa situation de départ (captif…).
+    if (!e) return x.situationInitiale ? [[x.id, { ...ranger(x.statutInitial), situation: x.situationInitiale, infos: {}, notes: '', initial: x.statutInitial }] as const] : [];
     let r = e;
     if (SITUATIONS.includes(r.statut)) {
       const relation = [r.initial, x.statutInitial].find((s) => s && s !== 'inconnu' && !SITUATIONS.includes(s)) ?? 'rencontre';
