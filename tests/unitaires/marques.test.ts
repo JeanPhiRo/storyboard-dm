@@ -43,4 +43,28 @@ describe('Gras, italique et souligné sur une sélection', () => {
     expect(marquer({ texte: 'a b c', debut: 2, fin: 3 }, '*')).toEqual({ texte: 'a *b* c', debut: 2, fin: 5 });
     expect(marquer({ texte: 'ab', debut: 1, fin: 1 }, '**')).toEqual({ texte: 'a****b', debut: 3, fin: 3 });
   });
+  it('affiche sans étoile visible un paragraphe en italique avec du gras souligné', () => {
+    const t = 'Verrou : JET **++DEXTERITE++ (DD10)**, ou la clef\n\n**++COMBAT++** :\nvers la **porte** (zone 1).';
+    const html = enHtml(tout(t, '*'));
+    expect(html).not.toContain('*');
+    expect(html).toContain('<em>Verrou : JET <strong><u>DEXTERITE</u> (DD10)</strong>, ou la clef</em>');
+    expect(html).toContain('<em><strong><u>COMBAT</u></strong> :</em>');
+  });
+  it('une sélection faite à la souris, au milieu d’un mot, d’une marque ou d’un espace, ne laisse jamais d’étoile', () => {
+    const t = '**++Le nothic++** : il voit, *de loin*, le **groupe**.\n- **KLARG** obéit à **GROL**, mi-chef (zone 2)\n\nFin **{rouge:rouge}**';
+    const nu = (h: string) => h.replace(/<[^>]*>/g, '');
+    const attendu = nu(enHtml(t));
+    for (const m of ['*', '**', '++'] as Marque[]) for (let a = 0; a < t.length; a++) for (let b = a + 1; b <= t.length; b++) {
+      const r = marquer({ texte: t, debut: a, fin: b }, m).texte;
+      if (nu(enHtml(r)) !== attendu) throw new Error(`${m} ${a}-${b} : ${r}`);
+    }
+  });
+  it('répare les étoiles laissées par l’ancien bouton au début et à la fin de la sélection', () => {
+    for (const t of ['**Klarg** arrive\n\navec son **loup**', '- **Klarg**, chef\n- un loup', 'un\n\ndeux **trois** quatre'])
+      expect(tout(`*${t}*`, '*')).toBe(tout(t, '*'));
+  });
+  it('lit toujours les étoiles ordinaires comme avant', () => {
+    expect(enHtml('***a** b* et **a *b*** et 2 * 3, \\*non\\*')).toBe('<p><em><strong>a</strong> b</em> et <strong>a <em>b</em></strong> et 2 * 3, *non*</p>\n');
+    expect(enHtml('* un\n* deux')).toContain('<li>un</li>');
+  });
 });

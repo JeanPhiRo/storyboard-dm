@@ -2,6 +2,7 @@ import DOMPurify from 'dompurify';
 import { Marked, type TokenizerAndRendererExtension } from 'marked';
 import { useMemo } from 'react';
 import { MARQUE_COULEUR } from '../services/couleurs';
+import { jetons } from '../services/marques';
 
 // Souligné : ++texte++ (le Markdown n'en a pas). On produit nous-mêmes la balise <u> ;
 // le HTML final passe toujours par DOMPurify, donc un pack importé ne peut pas injecter de HTML libre.
@@ -30,7 +31,37 @@ const colore: TokenizerAndRendererExtension = {
   renderer(token) { return `<span class="mot-${token.couleur}">${this.parser.parseInline(token.tokens ?? [])}</span>`; },
 };
 
-const md = new Marked({ breaks: true, extensions: [souligne, colore] });
+/**
+ * Gras et italique avec des étoiles. Les règles du Markdown refusent des cas courants ici (*Jet de **++FORCE++ (DD10)** réussi*,
+ * une étoile collée à une virgule) : on lit les étoiles comme la barre de mise en forme les pose (services/marques.ts).
+ */
+function etoiles(src: string): { type: 'em' | 'strong'; raw: string; dedans: string } | undefined {
+  const suite = jetons(src).filter((j) => !j.marques.includes('++'));
+  const premier = suite[0];
+  if (premier?.debut !== 0 || /\s|^$/.test(src[premier.fin] ?? '')) return undefined;
+  const ouvertes = new Set(premier.marques);
+  for (const j of suite.slice(1)) {
+    for (const m of j.marques) if (!ouvertes.delete(m)) ouvertes.add(m);
+    // La marque extérieure est celle qui se ferme en dernier.
+    const fermees = premier.marques.filter((m) => !ouvertes.has(m));
+    if (fermees.length < premier.marques.length) continue;
+    const dehors = premier.marques.length === 1 ? premier.marques[0] : j.marques.length === 1 ? j.marques[0] : '*';
+    return { type: dehors === '*' ? 'em' : 'strong', raw: src.slice(0, j.fin), dedans: src.slice(dehors.length, j.fin - dehors.length) };
+  }
+  return undefined;
+}
+
+const md = new Marked({
+  breaks: true,
+  extensions: [souligne, colore],
+  tokenizer: {
+    emStrong(src) {
+      if (!src.startsWith('*')) return false;
+      const e = etoiles(src);
+      return e && { type: e.type, raw: e.raw, text: e.dedans, tokens: this.lexer.inlineTokens(e.dedans) };
+    },
+  },
+});
 
 /** Chaque ligne vide en plus de la première reste visible (le Markdown les fusionne d'habitude). */
 export function garderLignesVides(texte: string): string {
