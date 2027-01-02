@@ -526,6 +526,11 @@ export function profilDe(av: Aventure, c: Combattant): Monstre | undefined {
   return c.camp === 'pj' ? undefined : av.monstres.find((m) => m.id === ref);
 }
 
+/** Créatures du bestiaire présentes dans le combat. Aucune s'il n'y en a pas en cours. */
+export function creaturesDuCombat(av: Aventure, combat?: Combat): string[] {
+  return combat && !combat.termine ? [...new Set(combat.combattants.flatMap((c) => profilDe(av, c)?.id ?? []))] : [];
+}
+
 /** Profil d'un combattant, avec l'image propre au PNJ qu'il incarne, s'il en a une. */
 export function apparenceDe(av: Aventure, c: Combattant): Monstre | undefined {
   const profil = profilDe(av, c);

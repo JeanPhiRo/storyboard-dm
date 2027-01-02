@@ -192,7 +192,7 @@ export function Plateau({ combat, actif, selection, choisir, exploration, ouvrir
     el.addEventListener('wheel', ecouter, { passive: false });
     return () => el.removeEventListener('wheel', ecouter);
   }, [carte?.id]);
-  const pointeur = usePointeurCarte(racine, affichee, vue);
+  const pointeur = usePointeurCarte(racine, affichee, vue, !exploration);
   if (!aventure || !carte || !depart) return null;
   const echelle = (vue ?? depart).echelle;
   const cadre = vue ? cadreDeVue(vue, [large, haut]) : auto;

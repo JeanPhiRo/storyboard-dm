@@ -6,6 +6,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { apparenceDe, armeDe, assommer, attaquesDe, basculerEtat, caAvec, changerArme, cocherJet, ETATS, fixerCa, fixerInitiative, jetsDe, majCombattant, modifierPv, reconnaitre, rendreHostile, reporterDansFiche, sortDe, sortirDuCombat } from '../../../services/combat';
 import type { Combattant } from '../../../modele/partie';
 import { CARAC, mod, Portrait, signe } from '../bestiaire/EcranBestiaire';
+import { ICONES } from '../BarreIcones';
 import { AttaquesDuTour, type AttaqueDuTour } from './AttaquesDuTour';
 import { chiffres, ChoixCible, majCombat, HOSTILE } from './communs';
 import { languesDe, libelleIdentite } from '../../../services/personnages';
@@ -45,7 +46,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer, tour, 
   /** Dégâts appliqués à cette cible. */
   blesse?: (degats: number) => void;
 }) {
-  const { aventure, partie, maj } = useMagasin();
+  const { aventure, partie, maj, aller } = useMagasin();
   const [montant, setMontant] = useState(degats);
   const [details, setDetails] = useState(false);
   const [menu, setMenu] = useState<'etat' | 'plus' | null>(null);
@@ -55,6 +56,7 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer, tour, 
   const profil = apparenceDe(aventure, c);
   const attaques = attaquesDe(aventure, c);
   const choisie = armeDe(aventure, c);
+  const bestiaire = () => profil && aller('bestiaire', { monstre: profil.id });
   const perception = /Perception passive (\d+)/.exec(profil?.details ?? '')?.[1];
   const n = parseInt(montant, 10) || 0;
   const appliquer = (delta: number) => { majCombat((k) => modifierPv(k, c.id, delta)); setMontant(''); if (delta < 0) blesse?.(-delta); };
@@ -66,11 +68,13 @@ export function FicheCombattant({ c, role, degats, saisir, actif, fermer, tour, 
   return (
     <article className={`combat-fiche ${role} ${c.camp}`} aria-label={`${titre} : ${c.nom}`}>
       <div className="combat-fiche-tete">
-        {pj?.portrait ? <AvatarPj className={`combat-initiales ${c.camp}`} pj={pj} /> : profil?.illustration ? <Portrait packId={aventure.id} m={profil} /> : <div className={`combat-initiales ${c.camp}`}>{c.court}</div>}
+        {pj?.portrait ? <AvatarPj className={`combat-initiales ${c.camp}`} pj={pj} /> : profil?.illustration ? <button type="button" className="combat-portrait" tabIndex={-1} aria-hidden="true" title={`Ouvrir la fiche « ${profil.nom} » du bestiaire`} onClick={bestiaire}><Portrait packId={aventure.id} m={profil} /></button> : <div className={`combat-initiales ${c.camp}`}>{c.court}</div>}
         <div className="combat-fiche-nom">
           <div className="lab">{titre}</div>
           <h2 className="t">{ennemi ? <span className="combat-code">{c.nom}</span> : c.nomPropre ?? c.nom} <span className="petit doux">{sousTitre}</span></h2>
         </div>
+        {profil && <button type="button" className="combat-bestiaire" aria-label={`Ouvrir la fiche du bestiaire : ${profil.nom}`} title={`Fiche « ${profil.nom} » du bestiaire. Le combat reste comme il est.`} onClick={bestiaire}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONES.bestiaire} /></svg></button>}
         <Mini l="CA">{c.ca}</Mini>
         <Mini l="PV">{c.pv}<span className="doux"> / {c.pvMax}</span></Mini>
         {pj && <Mini l="Perc.">{pj.perception}</Mini>}

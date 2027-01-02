@@ -185,6 +185,18 @@ it('mène une séance du pack à la restauration', async () => {
   expect(await page.getByLabel('Volume', { exact: true }).inputValue()).toBe('0.3');
   await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
   await expect.poll(() => tour.innerText()).toContain('au tour de Ra');
+  // La fiche du bestiaire s'ouvre depuis le combat ; au retour, la saisie en cours est toujours là et le tour n'a pas bougé
+  const saisie = page.locator('.combat-fiche.joue .combat-actions input').first();
+  await saisie.fill('4');
+  await page.getByRole('button', { name: 'Ouvrir la fiche du bestiaire : Rat géant' }).first().click();
+  await page.getByRole('heading', { name: 'Rat géant', level: 1 }).waitFor();
+  await page.getByText('Dans ce combat').waitFor();
+  await page.locator('.pnj-rang[aria-current=true]').focus();
+  await page.keyboard.press('Backquote');
+  await page.getByRole('button', { name: 'Revenir au combat' }).click();
+  expect(await saisie.inputValue()).toBe('4');
+  await expect.poll(() => tour.innerText()).toContain('au tour de Ra');
+  await saisie.fill('');
   // Le groupe fuit, puis revient : les rats sont toujours là
   await page.getByRole('button', { name: 'Terminer le combat' }).click();
   await page.getByRole('button', { name: 'Le groupe a fui' }).click();

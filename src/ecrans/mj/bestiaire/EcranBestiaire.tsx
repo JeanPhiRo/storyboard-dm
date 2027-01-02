@@ -4,7 +4,7 @@ import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import type { Monstre } from '../../../modele/pack';
-import { chasseDe, type Chasse } from '../../../services/combat';
+import { chasseDe, creaturesDuCombat, libelle, type Chasse } from '../../../services/combat';
 import { sceneEnCours } from '../../../services/partie';
 import { etapeDe } from '../../../services/etapes';
 import { PLACES_MONSTRE, SECTIONS_MONSTRE, cacheesDe, capacitesMonstre, cleMonstre, garderCachees, garderPlaces, identiteMonstre, placesDe, textesMonstre, type SectionMonstre } from '../../../services/fiche';
@@ -164,13 +164,24 @@ export function EcranBestiaire() {
   const ici = (b: { chasse: Chasse[] }) => b.chasse.some((c) => etapeDe(aventure, c.scene.id) === etape);
   const choisie = betes.find((b) => b.m.id === monstreSel) ?? betes.find(ici) ?? betes[0];
   if (!choisie) return <main className="principal"><div className="vide">Aucune créature dans ce pack.</div></main>;
+  const combat = partie.combat && !partie.combat.termine ? partie.combat : undefined;
+  const presentes = creaturesDuCombat(aventure, combat);
+  const auCombat = (b: { m: Monstre }) => presentes.includes(b.m.id);
+  const joue = combat?.combattants[combat.actif];
   const groupes = [
-    { titre: 'Dans cette étape', liste: betes.filter(ici) },
-    { titre: betes.some(ici) ? 'Les autres' : 'Toutes les créatures', liste: betes.filter((b) => !ici(b)) },
+    { titre: 'Dans ce combat', liste: betes.filter(auCombat) },
+    { titre: 'Dans cette étape', liste: betes.filter((b) => ici(b) && !auCombat(b)) },
+    { titre: betes.some((b) => ici(b) || auCombat(b)) ? 'Les autres' : 'Toutes les créatures', liste: betes.filter((b) => !ici(b) && !auCombat(b)) },
   ];
   return (
     <>
       <nav className="pnj-liste" aria-label="Liste des créatures">
+        {combat && (
+          <div className="bete-combat">
+            <span className="petit"><strong>{combat.preparation ? 'Combat en préparation' : `Combat en cours · round ${combat.round}`}</strong>{!combat.preparation && joue && <span className="doux">Au tour de {libelle(joue)}</span>}</span>
+            <button type="button" className="btn or" onClick={() => aller('combat')}>Revenir au combat</button>
+          </div>
+        )}
         {groupes.map(({ titre, liste }) => liste.length > 0 && (
           <div key={titre} className="pnj-groupe">
             <div className="lab">{titre}</div>

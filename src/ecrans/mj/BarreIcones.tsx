@@ -3,7 +3,7 @@ import { useState, type SyntheticEvent } from 'react';
 import type { Page } from '../../etat/magasin';
 import { CommandesMusique } from './musique/CommandesMusique';
 
-const T: Record<Exclude<Page, 'plateau'> | 'accueil', string> = {
+export const ICONES: Record<Exclude<Page, 'plateau'> | 'accueil', string> = {
   storyboard: 'M4 5h7v6H4zM13 5h7v6h-7zM4 13h7v6H4zM13 13h7v6h-7z',
   pnj: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6',
   quetes: 'M6 3h9l4 4v14H6zM9 12l2 2 4-4M9 18h6',
@@ -30,7 +30,7 @@ export function BarreIcones({ haut, bas, page, musique, combatEnCours, ouvrir, a
   const cacher = () => setBulle(null);
   const icone = (id: Exclude<Page, 'plateau'> | 'accueil', libelle: string, clic: () => void) => (
     <button key={id} className="barre-icone" aria-label={libelle} aria-current={page === id ? 'page' : undefined} onClick={clic}>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={id === 'bestiaire' ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={T[id]} /></svg>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={id === 'bestiaire' ? 2.4 : 1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ICONES[id]} /></svg>
       {id === 'combat' && combatEnCours && <span className="barre-temoin" />}
     </button>
   );

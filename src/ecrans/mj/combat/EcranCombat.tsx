@@ -80,7 +80,7 @@ function Duel({ actif, cible, combat, cle, proposer, multi }: { multi?: { rang: 
 }
 
 export function EcranCombat() {
-  const { aventure, partie, maj, aller } = useMagasin();
+  const { aventure, partie, page, maj, aller } = useMagasin();
   const [fenetre, setFenetre] = useState<'fin' | null>(null);
   // Combat terminé : le plateau reste affiché tant que le MJ ne demande pas à en préparer un autre.
   const [autre, setAutre] = useState(false);
@@ -89,7 +89,7 @@ export function EcranCombat() {
   const [jet, setJet] = useState<{ cle: string; montant: string; rang: number } | null>(null);
   // Quand le tour change, la sélection revient à celui qui joue.
   const enCours = partie?.combat;
-  useToucheTour(!!enCours && !enCours.preparation && !enCours.termine);
+  useToucheTour(page === 'combat' && !!enCours && !enCours.preparation && !enCours.termine);
   // Attaques multiples de celui qui joue : oubliées au tour suivant, comme les jets.
   const [suivi, setSuivi] = useState<{ tour: string; attaques: AttaqueDuTour[]; rang: number } | null>(null);
   const tour = `${enCours?.round}-${enCours?.combattants[enCours.actif]?.id}`;

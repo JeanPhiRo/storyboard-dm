@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { tourSuivant } from '../../../services/combat';
 import { majCombat } from './communs';
 
+/** `active` : combat en cours, et affiché. */
 export function useToucheTour(active: boolean) {
   useEffect(() => {
     if (!active) return;

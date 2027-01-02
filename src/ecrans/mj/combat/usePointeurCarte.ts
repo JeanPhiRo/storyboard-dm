@@ -4,9 +4,11 @@ import { pointer, useMagasin } from '../../../etat/magasin';
 import { versContenu } from '../../../services/pointeur';
 
 /** `affichee` : les joueurs voient cette carte. `vue` : change quand le MJ zoome ou déplace la carte. */
-export function usePointeurCarte(racine: RefObject<HTMLElement | null>, affichee: boolean, vue: unknown) {
+export function usePointeurCarte(racine: RefObject<HTMLElement | null>, affichee: boolean, vue: unknown, dansCombat: boolean) {
   const { pointeurActif, activerPointeur } = useMagasin();
   const souris = useRef<[number, number] | null>(null);
+  // Le combat reste en place, caché, derrière les autres écrans : il n'y écoute plus le clavier.
+  const visible = useMagasin((s) => s.page === 'combat') || !dansCombat;
   const montre = pointeurActif && affichee;
 
   // Position en unités de la carte : juste chez les joueurs même si le MJ a zoomé. Renvoyée quand la carte bouge sous une souris immobile.
@@ -15,6 +17,7 @@ export function usePointeurCarte(racine: RefObject<HTMLElement | null>, affichee
   }, [montre, vue, racine]);
 
   useEffect(() => {
+    if (!visible) return;
     const touche = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || !souris.current || document.querySelector('dialog[open], [role="dialog"]')) return;
       // Une espace tapée dans un texte reste une espace. Les champs de nombres n'en ont pas besoin.
@@ -28,10 +31,10 @@ export function usePointeurCarte(racine: RefObject<HTMLElement | null>, affichee
     window.addEventListener('keydown', touche, true);
     window.addEventListener('keyup', touche, true);
     return () => { window.removeEventListener('keydown', touche, true); window.removeEventListener('keyup', touche, true); };
-  }, [activerPointeur]);
+  }, [activerPointeur, visible]);
 
   // En quittant la carte de combat, le pointeur s'éteint.
-  useEffect(() => () => activerPointeur(false), [activerPointeur]);
+  useEffect(() => { if (visible) return () => { souris.current = null; activerPointeur(false); }; }, [activerPointeur, visible]);
 
   const suivre = (e: PointerEvent) => {
     souris.current = [e.clientX, e.clientY];

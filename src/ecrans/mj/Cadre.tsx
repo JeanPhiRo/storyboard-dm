@@ -94,6 +94,11 @@ export function Cadre() {
   // Colonne de droite du storyboard : montrée à l'ouverture d'une partie. Cachée par le style, pour ne rien interrompre (musique, saisie).
   const [coteCache, setCoteCache] = useState(false);
   const titreCote = coteCache ? 'Afficher la colonne de droite' : 'Cacher la colonne de droite';
+  // Combat en cours ouvert une fois : gardé en place, caché, pendant que le MJ consulte un autre écran. Jets, saisies et cadrage de la carte y restent.
+  const combatEnCours = !!partie?.combat && !partie.combat.termine;
+  const [combatOuvert, setCombatOuvert] = useState(false);
+  const garder = combatEnCours && (combatOuvert || page === 'combat');
+  if (garder !== combatOuvert) setCombatOuvert(garder);
   if (!aventure || !partie) return null;
   const nbJoueurs = nombreJoueurs(partie);
   const etape = sceneEnCours(partie);
@@ -103,7 +108,6 @@ export function Cadre() {
     if (id === 'storyboard') { const ec = sceneEnCours(partie); if (ec) maj((_, p) => ({ ...p, sceneCourante: ec })); }
     aller(id);
   };
-  const combatEnCours = !!partie.combat && !partie.combat.termine;
   const enCombat = page === 'combat' && combatEnCours;
   // La musique proposée : celle du combat sur son écran, de l'étape affichée dans le storyboard, et de l'étape en cours ailleurs.
   const sceneMusique = (enCombat && partie.combat && etapeDe(aventure, partie.combat.scene)) || (page !== 'storyboard' && etape) || partie.sceneCourante;
@@ -137,7 +141,7 @@ export function Cadre() {
         {page === 'quetes' && <EcranQuetes />}
         {page === 'inventaire' && <EcranInventaire />}
         {page === 'bestiaire' && <EcranBestiaire />}
-        {page === 'combat' && <EcranCombat />}
+        {(page === 'combat' || garder) && <div className="combat-garde" hidden={page !== 'combat'}><EcranCombat /></div>}
         {page === 'plateau' && <EcranPlateau />}
         {page === 'journal' && <EcranJournal />}
         {page === 'joueurs' && <EcranJoueursMJ />}
