@@ -218,6 +218,17 @@ it('mène une séance du pack à la restauration', async () => {
   // Depuis le plateau de l'étape, des renforts peuvent arriver : la préparation s'ouvre, et s'abandonne sans rien changer
   await menu(page, 'Storyboard');
   await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
+  // La fiche d'une zone s'ouvre par son nom dans la liste ou son numéro sur la carte, sans changer son statut
+  const lues = page.locator('.colonne-etapes');
+  await page.locator('.numero-zone').first().click();
+  await page.getByRole('heading', { name: 'L’escalier' }).first().waitFor();
+  const points = () => lues.locator('.arbre .point').evaluateAll((l) => l.map((x) => x.className).join());
+  const avant = await points();
+  await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
+  await page.locator('.plateau-zone').getByRole('button', { name: 'Le nid', exact: true }).click();
+  await page.getByRole('heading', { name: 'Le nid' }).first().waitFor();
+  expect(await points()).toBe(avant);
+  await page.getByRole('button', { name: 'Ouvrir le plateau' }).click();
   await page.getByRole('button', { name: 'Renforts', exact: true }).click();
   await page.getByRole('heading', { name: 'Des renforts arrivent' }).waitFor();
   await page.getByRole('button', { name: '+ Ajouter un combattant' }).waitFor();

@@ -6,7 +6,7 @@ import { suivreEtape } from '../../../etat/musiques';
 import { aReprendre, bilanDe, enAttente, libelle, ouvrirPreparation, ouvrirRenforts, retirerEnnemis, viderPlateau } from '../../../services/combat';
 import { deplacerPion, explorationDe } from '../../../services/exploration';
 import { faireVenir, remettreSurLaCarte, retires } from '../../../services/ennemis';
-import { allerEtape, carteDejaAffichee, centrerZone, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
+import { allerEtape, carteDejaAffichee, centrerZone, lireEtape, quartierDe, quartierDevoile, revelerQuartier, zonesVoisines } from '../../../services/partie';
 import { estCompagnon, habitantsDe, montrerSurCarte, ramenerHabitant } from '../../../services/habitants';
 import { COULEUR_PNJ, Vignette, cadre, statutEcrit } from '../pnj/EcranPnj';
 import { Oeil, Plateau, Viseur, RENFORTS, REPRENDRE } from '../combat/communs';
@@ -24,6 +24,8 @@ export function EcranPlateau() {
   const zones = zonesVoisines(aventure, scene.id).filter((z) => quartierDe(aventure, z.id)[0].id === z.id);
   const village = aventure.cartes.find((c) => c.id === scene.carte && c.village);
   const ouvrirEtape = (id: string) => { maj((av, p) => allerEtape(av, p, id)); suivreEtape(id); aller('storyboard'); };
+  // Dans un donjon, le MJ lit souvent la salle suivante avant que le groupe y entre : ni statut, ni musique, ni écran des joueurs ne changent.
+  const lireFiche = (id: string) => { maj((_, p) => lireEtape(p, id)); aller('storyboard'); };
   const affichee = carteDejaAffichee(aventure, partie, scene.id);
   const plateau = explorationDe(aventure, partie, scene.id);
   const combat = partie.combat && !partie.combat.termine ? partie.combat : null;
@@ -80,7 +82,7 @@ export function EcranPlateau() {
             return (
               <div key={z.id} className={`plateau-zone ${devoile ? '' : 'cachee'} ${lieux.some((l) => l.id === scene.id) ? 'ici' : ''}`}>
                 {!village && <span className="n">{z.numero}</span>}
-                <span className="plateau-zone-nom">{village ? lieux.map((l) => <button key={l.id} type="button" className="lien-quartier" title="Ouvrir l’étape, sans rien dévoiler aux joueurs" onClick={() => ouvrirEtape(l.id)}>{l.titre}{lieux.length > 1 && <span className="petit doux">{STATUT[partie.scenes[l.id]?.statut ?? 'non-visitee']}</span>}</button>) : <strong>{z.titre}</strong>}<span className="petit"><Oeil cache={!devoile} /> {devoile ? 'Visible' : village ? 'Caché' : 'Cachée'}{village ? (lieux.length > 1 ? '' : STATUT[partie.scenes[z.id]?.statut ?? 'non-visitee']) : partie.scenes[z.id]?.statut === 'en-cours' ? ' · en cours' : ''}{la.length > 0 && <span className="plateau-zone-ennemis" title={la.map((e) => libelle(e.pion)).join(', ')}>· {la.length} ennemi{la.length > 1 ? 's' : ''}</span>}</span></span>
+                <span className="plateau-zone-nom">{village ? lieux.map((l) => <button key={l.id} type="button" className="lien-quartier" title="Ouvrir l’étape, sans rien dévoiler aux joueurs" onClick={() => ouvrirEtape(l.id)}>{l.titre}{lieux.length > 1 && <span className="petit doux">{STATUT[partie.scenes[l.id]?.statut ?? 'non-visitee']}</span>}</button>) : <button type="button" className="lien-quartier" title="Ouvrir sa fiche, sans changer son statut ni l’écran des joueurs" onClick={() => lireFiche(z.id)}>{z.titre}</button>}<span className="petit"><Oeil cache={!devoile} /> {devoile ? 'Visible' : village ? 'Caché' : 'Cachée'}{village ? (lieux.length > 1 ? '' : STATUT[partie.scenes[z.id]?.statut ?? 'non-visitee']) : partie.scenes[z.id]?.statut === 'en-cours' ? ' · en cours' : ''}{la.length > 0 && <span className="plateau-zone-ennemis" title={la.map((e) => libelle(e.pion)).join(', ')}>· {la.length} ennemi{la.length > 1 ? 's' : ''}</span>}</span></span>
                 {enJeu && la.length > 0 && <button className="btn petit alerte" aria-label={`Faire venir les ennemis de la zone ${z.numero}`} title="Ils entrent dans l’initiative là où ils sont, cachés aux joueurs"
                   onClick={() => maj((av, p) => faireVenir(av, p, la.map((e) => e.pion.id)))}>Faire venir</button>}
                 <button className="btn petit plateau-centrer" aria-pressed={devoile && affichee && partie.ecran.centre === z.id} disabled={!devoile || !affichee} aria-label={`Centrer ${village ? nom : `la zone ${z.numero}`} chez les joueurs`}
@@ -91,7 +93,7 @@ export function EcranPlateau() {
             );
           })}
         </section>}
-        <Plateau combat={plateau} actif={actif?.id} exploration={(id, x, y) => maj((av, p) => deplacerPion(av, p, scene.id, id, x, y))} ouvrirZone={village ? ouvrirEtape : undefined} habitants={habitants} habitantChoisi={choisi} choisirHabitant={(id) => { setChoisi(id); setOnglet('pnj'); }} />
+        <Plateau combat={plateau} actif={actif?.id} exploration={(id, x, y) => maj((av, p) => deplacerPion(av, p, scene.id, id, x, y))} ouvrirZone={village ? ouvrirEtape : undefined} ouvrirNumero={village ? undefined : lireFiche} habitants={habitants} habitantChoisi={choisi} choisirHabitant={(id) => { setChoisi(id); setOnglet('pnj'); }} />
       </div>
     </main>
   );

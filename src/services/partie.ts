@@ -231,6 +231,9 @@ export function allerEtape(av: Aventure, p: Partie, sceneId: string): Partie {
   return { ...passerEnCours(av, p, sceneId, { forcer: true, garderTerminee: true }), sceneCourante: sceneId };
 }
 
+/** Le MJ lit la fiche d'une zone sans que le groupe y soit : ni statut, ni zone dévoilée, ni écran des joueurs ne changent. */
+export const lireEtape = (p: Partie, sceneId: string): Partie => ({ ...p, sceneCourante: sceneId, ecran: { ...p.ecran, scene: p.ecran.scene ?? p.sceneCourante } });
+
 /** Ces deux scènes se jouent-elles sur la même carte ? */
 export function memeCarte(av: Aventure, a: string | undefined, b: string | undefined): boolean {
   const carte = (id: string | undefined) => av.scenes.find((s) => s.id === id)?.carte;
