@@ -107,9 +107,18 @@ export const garderCachees = (l: string[]) => (l.length ? JSON.stringify([...l].
 
 // ——— Fiche d'une créature du bestiaire, gardée sous « monstre/<id>/… » ———
 export const cleMonstre = (id: string, quoi: 'description' | 'jouer' | 'savoir' | 'sections' | 'cachees') => `monstre/${id}/${quoi}`;
-export const SECTIONS_MONSTRE = { tour: 'À son tour', jouer: 'Comment le jouer', chasse: 'Tableau de chasse', carac: 'Caractéristiques', savoir: 'En savoir plus' };
+export const SECTIONS_MONSTRE = { tour: 'À son tour', jouer: 'Comment le jouer', chasse: 'Tableau de chasse', carac: 'Capacités spéciales', savoir: 'En savoir plus' };
 export type SectionMonstre = keyof typeof SECTIONS_MONSTRE;
 export const PLACES_MONSTRE: Places<SectionMonstre> = [['tour', 'jouer', 'savoir'], ['chasse', 'carac']];
+const PASSIVE = 'Perception passive';
+const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+/** « Humanoïde (gobelinoïde) de taille Petite · Neutre Mauvais » en trois valeurs. Écrit autrement : tout reste dans « type ». */
+export function identiteMonstre(m: Pick<Monstre, 'type' | 'competences'>) {
+  const [, type = m.type, taille = '', alignement = ''] = /^(.+?) de taille (\S+) · (.+)$/.exec(m.type) ?? [];
+  return { type, taille, alignement: majuscule(alignement), passive: m.competences?.find((c) => c.nom === PASSIVE)?.valeur };
+}
+/** Ce que le tableau de la fiche ne montre pas : compétences, sens, langues, résistances. */
+export const capacitesMonstre = (m: Pick<Monstre, 'competences'>) => (m.competences ?? []).filter((c) => c.nom !== PASSIVE);
 /** Le premier paragraphe du pack sert à jouer ; la suite rejoint « En savoir plus », avec le texte du manuel. */
 export function textesMonstre(m: Pick<Monstre, 'description' | 'tactique' | 'savoirPlus'>) {
   const [description, ...suite] = m.description.split(/\n\s*\n/);

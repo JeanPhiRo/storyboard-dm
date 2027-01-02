@@ -421,7 +421,7 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.getByRole('button', { name: 'Déplacer les sections' }).click();
   await page.getByRole('button', { name: 'Cacher la section À son tour' }).click();
-  await page.getByRole('button', { name: 'Passer Caractéristiques à gauche' }).click();
+  await page.getByRole('button', { name: 'Passer Capacités spéciales à gauche' }).click();
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await menu(page, 'PNJ');
   // PNJ du lieu : un seul bouton les montre à côté de l'illustration et sur la carte, sans le nom de ceux qui sont « Inconnu » ; un compagnon suit le groupe, avec ses initiales
@@ -484,7 +484,7 @@ it('mène une séance du pack à la restauration', async () => {
   await menu(autre, 'Bestiaire');
   await autre.getByText('Une bête rusée.').waitFor();
   expect(await autre.getByRole('heading', { name: 'À son tour' }).count()).toBe(0);
-  expect(await autre.locator('.pnj-colonne').first().locator('h2').allInnerTexts()).toContain('Caractéristiques');
+  expect(await autre.locator('.pnj-colonne').first().locator('h2').allInnerTexts()).toContain('Capacités spéciales');
   await menu(autre, 'Journal');
   await autre.getByText(/Nid détruit/).first().waitFor();
   await menu(autre, 'Storyboard');

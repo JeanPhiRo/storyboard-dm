@@ -22,7 +22,7 @@
   "pnj": [{ "id": "pnj-meunier", "nom": "Le meunier", "statutInitial": "rencontre",
       "fiche": { "race": "Humain", "metier": "Meunier", "alignement": "Neutre", "arme": "Fléau, +1, 1d6 contondants", "ca": 11, "pv": 6, "carac": [12,10,11,9,10,13], "source": "pack d’exemple", "propose": ["alignement"] }, "infos": [{ "id": "i1", "texte": "Il a perdu une bague." }] },
     { "id": "pnj-forgeronne", "nom": "La forgeronne", "faction": { "id": "guilde", "recrute": "Après un service rendu.", "titre": "Apprenti", "rang": "Maître", "secret": true } }],
-  "monstres": [{ "id": "rat", "nom": "Rat géant", "type": "Petite bête", "ca": 12, "pv": 7, "vitesse": "9 m", "carac": [7,15,11,2,10,4], "fp": "1/8", "px": 25 },
+  "monstres": [{ "id": "rat", "nom": "Rat géant", "type": "Petite bête", "ca": 12, "pv": 7, "vitesse": "9 m", "carac": [7,15,11,2,10,4], "fp": "1/8", "px": 25, "competences": [{ "nom": "Perception passive", "valeur": "10" }, { "nom": "Vision dans le noir", "valeur": "18 m" }] },
     { "id": "voyou", "nom": "Voyou", "type": "Humanoïde", "ca": 11, "pv": 9, "vitesse": "9 m", "carac": [12,12,10,10,10,10], "fp": "1/8", "px": 25 }],
   "quetes": [{ "id": "q-rats", "titre": "Chasser les rats", "statutInitial": "connue" }, { "id": "q-minerai", "titre": "Trouver du minerai", "donneePar": "La forgeronne", "suite": 3 }],
   "evenements": [{ "id": "evt-nid", "libelle": "Nid détruit", "scene": "s2", "effets": [

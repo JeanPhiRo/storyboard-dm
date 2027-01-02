@@ -7,7 +7,7 @@ import type { Monstre } from '../../../modele/pack';
 import { chasseDe, type Chasse } from '../../../services/combat';
 import { sceneEnCours } from '../../../services/partie';
 import { etapeDe } from '../../../services/etapes';
-import { PLACES_MONSTRE, SECTIONS_MONSTRE, cacheesDe, cleMonstre, garderCachees, garderPlaces, placesDe, textesMonstre, type SectionMonstre } from '../../../services/fiche';
+import { PLACES_MONSTRE, SECTIONS_MONSTRE, cacheesDe, capacitesMonstre, cleMonstre, garderCachees, garderPlaces, identiteMonstre, placesDe, textesMonstre, type SectionMonstre } from '../../../services/fiche';
 import { DeplacerSections } from '../pnj/DeplacerSections';
 
 export const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
@@ -46,14 +46,26 @@ function Tour({ m }: { m: Monstre }) {
   );
 }
 
-function Caracteristiques({ m }: { m: Monstre }) {
-  const max = Math.max(...m.carac);
+/** Tout ce qui se cherche d'un coup d'œil, sur toute la largeur, comme chez les PNJ. */
+function Tableau({ m }: { m: Monstre }) {
+  const { type, taille, alignement, passive } = identiteMonstre(m);
+  const cases = enCases(m.vitesse);
   return (
-    <div className="fiche-carac">
-      {m.carac.map((v, i) => (
-        <div key={CARAC[i]}><div className="lab">{CARAC[i]}</div><div className={`n ${v === max ? 'forte' : ''}`}>{signe(mod(v))}</div><div className="petit doux">{v}</div></div>
-      ))}
-    </div>
+    <section className="pnj-chiffree" aria-label="Identité et caractéristiques">
+      <dl className="pnj-identite bete-identite">
+        <div><dt>Type</dt><dd>{type}</dd></div>
+        {taille && <div><dt>Taille</dt><dd>{taille}</dd></div>}
+        {alignement && <div><dt>Alignement</dt><dd>{alignement}</dd></div>}
+        <div><dt>Vitesse</dt><dd>{m.vitesse}{cases && <small> · {cases}</small>}</dd></div>
+        <div><dt>Danger</dt><dd>{m.fp}<small> · {m.px} PX</small></dd></div>
+      </dl>
+      <dl className="pnj-chiffres bete-chiffres">
+        <div className="fort"><dt>CA</dt><dd>{m.ca}</dd>{m.caNote && <dd className="pnj-armure">{m.caNote}</dd>}</div>
+        <div className="fort"><dt>PV</dt><dd>{m.pv}</dd>{m.pvDes && <dd className="pnj-armure">{m.pvDes}</dd>}</div>
+        {CARAC.map((c, i) => <div key={c}><dt>{c}</dt><dd>{m.carac[i]} <small>{signe(mod(m.carac[i]))}</small></dd></div>)}
+        {passive && <div><dt>Perception passive</dt><dd>{passive}</dd></div>}
+      </dl>
+    </section>
   );
 }
 
@@ -99,7 +111,7 @@ function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: strin
   const { textes, ecrireTexte } = useMagasin();
   const [deplace, setDeplace] = useState(false);
   const url = useImage(packId, m.illustration);
-  const competences = m.competences ?? [];
+  const capacites = capacitesMonstre(m);
   const original = textesMonstre(m);
   const places = placesDe(textes[cleMonstre(m.id, 'sections')], PLACES_MONSTRE);
   const cachees = cacheesDe(textes[cleMonstre(m.id, 'cachees')]);
@@ -111,13 +123,12 @@ function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: strin
     tour: <section className="carte"><h2 className="t">À son tour</h2><Tour m={m} /></section>,
     jouer: <section className="carte pnj-jouer">{texte('jouer', <h2 className="t">Comment le jouer</h2>, 'Modifier « Comment le jouer »')}</section>,
     chasse: chasse.length > 0 && <TableauDeChasse chasse={chasse} ouvrir={ouvrir} />,
-    carac: (
+    carac: (capacites.length > 0 || (!m.competences && m.details)) && (
       <section className="carte">
-        <h2 className="t">Caractéristiques</h2>
-        <Caracteristiques m={m} />
-        {competences.length > 0
-          ? <dl className="fiche-competences">{competences.map((c) => <div key={c.nom}><dt>{c.nom}</dt><dd>{c.valeur}</dd></div>)}</dl>
-          : m.details && <span className="doux">{m.details}</span>}
+        <h2 className="t">{SECTIONS_MONSTRE.carac}</h2>
+        {capacites.length > 0
+          ? <dl className="fiche-competences">{capacites.map((c) => <div key={c.nom}><dt>{c.nom}</dt><dd>{c.valeur}</dd></div>)}</dl>
+          : <span className="doux">{m.details}</span>}
       </section>
     ),
     // De la lecture : repliée à l'ouverture, un clic sur le titre la déplie.
@@ -129,17 +140,12 @@ function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: strin
       <header className="bete-tete">
         {url && <div className="bete-image"><img src={url} alt={`Illustration : ${m.nom}`} /></div>}
         <div className="bete-presentation">
-          <div className="ligne"><div><h1 className="t">{m.nom}</h1><div className="doux">{m.type}</div></div><span className="espace" />
-            {!deplace && <button className="btn petit" onClick={() => setDeplace(true)}>Déplacer les sections</button>}</div>
+          <h1 className="t">{m.nom}</h1>
           {!cachees.includes('description') && <section className="carte pnj-description">{texte('description', <h2 className="t">Description</h2>, 'Modifier la description')}</section>}
-          <dl className="bete-chiffres">
-            <div><dt>Armure</dt><dd className="n">{m.ca}</dd><dd className="petit doux">{m.caNote}</dd></div>
-            <div><dt>Points de vie</dt><dd className="n">{m.pv}</dd><dd className="petit doux">{m.pvDes}</dd></div>
-            <div><dt>Vitesse</dt><dd className="t">{m.vitesse}</dd><dd className="petit doux">{enCases(m.vitesse)}</dd></div>
-            <div><dt>Danger</dt><dd className="n">{m.fp}</dd><dd className="petit doux">{m.px} PX</dd></div>
-          </dl>
         </div>
       </header>
+      <Tableau m={m} />
+      {!deplace && <div className="ligne"><span className="espace" /><button className="btn petit" onClick={() => setDeplace(true)}>Déplacer les sections</button></div>}
       {deplace ? <DeplacerSections titres={SECTIONS_MONSTRE} fiche={`« ${m.nom} »`} duPack={PLACES_MONSTRE} depart={places} cacheesAuDepart={cachees} visibles={visibles} annuler={() => setDeplace(false)}
         enregistrer={(p, l) => { ecrireTexte(cleMonstre(m.id, 'sections'), garderPlaces(p, PLACES_MONSTRE)); ecrireTexte(cleMonstre(m.id, 'cachees'), garderCachees(l)); setDeplace(false); }} />
       : <div className="bete-corps">

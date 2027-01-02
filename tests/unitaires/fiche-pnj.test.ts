@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES_DEPART, PLACES_MONSTRE, cacheesDe, garderCachees, cleMonstre, textesMonstre, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
+import { PLACES_DEPART, PLACES_MONSTRE, cacheesDe, capacitesMonstre, identiteMonstre, garderCachees, cleMonstre, textesMonstre, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
 const pnj = { id: 'p', nom: 'Daran', description: 'Un elfe.', personnalite: ['Calme', 'Grave'], infos: [] };
@@ -99,4 +99,12 @@ it('les changements d’une créature partent dans l’export et survivent à un
   expect(textesModifies(a, textes).map((t) => `${t.etape}, ${t.rubrique}`)).toEqual(['Description', 'Comment le jouer', 'En savoir plus', 'Place des sections', 'Sections cachées'].map((r) => `Gobelin, ${r}`));
   expect(textesPropres(a, textes)).toEqual(textes);
   expect(textesPropres(a, { [cleMonstre('g', 'savoir')]: o.savoir, [cleMonstre('g', 'cachees')]: '[]' })).toEqual({});
+});
+
+it('le tableau d’une créature reprend son identité, le reste va dans ses capacités', () => {
+  const competences = [{ nom: 'Discrétion', valeur: '+6' }, { nom: 'Perception passive', valeur: '9' }];
+  expect(identiteMonstre({ type: 'Humanoïde (gobelinoïde) de taille Petite · Neutre Mauvais', competences })).toEqual({ type: 'Humanoïde (gobelinoïde)', taille: 'Petite', alignement: 'Neutre Mauvais', passive: '9' });
+  expect(identiteMonstre({ type: 'Bête de taille Moyenne · non alignée' })).toMatchObject({ type: 'Bête', alignement: 'Non alignée' });
+  expect(identiteMonstre({ type: 'Petite bête' })).toMatchObject({ type: 'Petite bête', taille: '', alignement: '' });
+  expect(capacitesMonstre({ competences }).map((c) => c.nom)).toEqual(['Discrétion']);
 });
