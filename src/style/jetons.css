@@ -853,8 +853,6 @@ details.suivi-groupe > summary { cursor: pointer; }
 .nom-zone { font-family: var(--titre); stroke: #15161C; stroke-linejoin: round; paint-order: stroke; }
 .lien-quartier { padding: 0; border: 0; background: none; color: var(--encre); font: 600 14px/20px var(--texte); text-align: left; cursor: pointer; }
 .lien-quartier:hover { color: var(--or); text-decoration: underline; }
-.numero-zone { cursor: pointer; }
-.numero-zone:hover text { fill: var(--or); }
 
 /* Faction d'un PNJ */
 .pnj-faction p, .pnj-faction dd { margin: 0; }
