@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES_DEPART, PLACES_MONSTRE, cacheesDe, capacitesMonstre, identiteMonstre, garderCachees, cleMonstre, textesMonstre, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
+import { cleFaction, placesFaction, sectionsFaction, PLACES_DEPART, PLACES_MONSTRE, cacheesDe, capacitesMonstre, identiteMonstre, garderCachees, cleMonstre, textesMonstre, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
 const pnj = { id: 'p', nom: 'Daran', description: 'Un elfe.', personnalite: ['Calme', 'Grave'], infos: [] };
@@ -111,4 +111,19 @@ it('le tableau d’une créature reprend son identité, le reste va dans ses cap
   expect(identiteMonstre({ type: 'Bête de taille Moyenne · non alignée' })).toMatchObject({ type: 'Bête', alignement: 'Non alignée' });
   expect(identiteMonstre({ type: 'Petite bête' })).toMatchObject({ type: 'Petite bête', taille: '', alignement: '' });
   expect(capacitesMonstre({ competences }).map((c) => c.nom)).toEqual(['Discrétion']);
+});
+
+it('les changements d’une faction partent dans l’export et survivent à un nouveau pack', () => {
+  const guilde = { id: 'f', nom: 'Guilde', description: 'Des artisans.', but: 'B', methodes: 'M', dire: 'D', sections: [{ titre: 'Secret', texte: 'S', secret: true }, { titre: 'Questions', texte: 'Q', aCote: true }], rangs: [{ nom: 'Apprenti', texte: 'Il débute.' }, { nom: 'Maître', texte: 'Il dirige.', niveau: 5 }] };
+  const a = { ...av, factions: [guilde] } as unknown as typeof av;
+  const depart = placesFaction(guilde);
+  expect(depart).toEqual([['dire', 'but', 'methodes', 'texte:Secret'], ['membres', 'texte:Questions', 'rangs']]);
+  expect(sectionsFaction(guilde)[1][2].texte).toBe('1. **Apprenti** : Il débute.\n2. **Maître** (niveau 5 minimum) : Il dirige.');
+  const textes = {
+    [cleFaction('f', 'description')]: 'Des voleurs.', [cleFaction('f', 'texte:Secret')]: 'Rien.',
+    [cleFaction('f', 'sections')]: garderPlaces(changerColonne(depart, 'rangs', depart.flat()), depart)!, [cleFaction('f', 'cachees')]: '["but"]',
+  };
+  expect(textesModifies(a, textes).map((t) => `${t.etape}, ${t.rubrique}`)).toEqual(['Description', 'Secret', 'Place des sections', 'Sections cachées'].map((r) => `Guilde, ${r}`));
+  expect(textesPropres(a, textes)).toEqual(textes);
+  expect(textesPropres(a, { [cleFaction('f', 'dire')]: 'D', [cleFaction('f', 'cachees')]: '[]' })).toEqual({});
 });

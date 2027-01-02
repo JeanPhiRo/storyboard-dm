@@ -1,8 +1,11 @@
 // Factions : la liste, la page d'une organisation et le cadre de rappel sur la fiche d'un membre. Réservé au MJ.
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
+import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
-import { Md } from '../../../composants/Md';
+import { TexteModifiable } from '../../../composants/TexteModifiable';
 import type { Aventure, Faction, Pnj } from '../../../modele/pack';
+import { cacheesDe, cleFaction, garderCachees, garderPlaces, placesDe, placesFaction, sectionsFaction } from '../../../services/fiche';
+import { DeplacerSections } from './DeplacerSections';
 
 export const membresDe = (av: Aventure, f: Faction) => av.pnj.filter((p) => p.faction?.id === f.id);
 
@@ -52,36 +55,48 @@ const Recrutement = ({ faction, pnj }: { faction: Faction; pnj: Pnj }) => <dl>
   <dt>Rang offert</dt><dd>« {pnj.faction?.titre} », le premier rang de la faction</dd>
 </dl>;
 
-const Sections = ({ liste }: { liste: Faction['sections'] }) => liste?.map((s) => (
-  <section key={s.titre} className={`carte faction-section ${s.secret ? 'faction-secret' : ''}`}><h2 className="t">{s.titre}</h2><Md texte={s.texte} /></section>
-));
-
+/** Page d'une faction : ses textes se réécrivent, ses sections se déplacent et se cachent, comme sur la fiche d'un PNJ. */
 export function PageFaction({ aventure, faction, vignette, classe, ouvrirPnj }: { aventure: Aventure; faction: Faction; vignette: (p: Pnj) => ReactNode; classe: (p: Pnj) => string; ouvrirPnj: (id: string) => void }) {
+  const { textes, ecrireTexte } = useMagasin();
+  const [deplace, setDeplace] = useState(false);
+  const membres = membresDe(aventure, faction);
+  const toutes = sectionsFaction(faction).flat();
+  const depart = placesFaction(faction);
+  const places = placesDe(textes[cleFaction(faction.id, 'sections')], depart);
+  const cachees = cacheesDe(textes[cleFaction(faction.id, 'cachees')]);
+  const visibles = toutes.filter((s) => s.id !== 'membres' || membres.length > 0).map((s) => s.id);
+  const texte = (quoi: string, titre: string, original: string, afficher?: (t: string) => string) => (
+    <TexteModifiable original={original} modifie={textes[cleFaction(faction.id, quoi)]} enregistrer={(t) => ecrireTexte(cleFaction(faction.id, quoi), t)}
+      titre={<h2 className="t">{titre}</h2>} bouton={`Modifier « ${titre} »`} vide="" afficher={afficher} />
+  );
+  const section = (id: string) => {
+    const s = toutes.find((x) => x.id === id)!;
+    if (s.texte !== undefined) return (
+      <section key={id} className={`carte faction-section ${id === 'dire' ? 'lire' : ''} ${s.secret ? 'faction-secret' : ''}`}>
+        {texte(id, s.titre, s.texte, id === 'dire' ? (t) => `«\u00a0${t}\u00a0»` : undefined)}
+      </section>
+    );
+    return membres.map((p) => (
+      <section key={p.id} className="carte pnj-faction">
+        <div className="ligne"><h2 className="t">{s.titre}</h2><span className="espace" />{p.faction?.secret && <span className="secret">Appartenance secrète</span>}</div>
+        <button className={`pnj-rang ${classe(p)} membre`} title="Ouvrir sa fiche" onClick={() => ouvrirPnj(p.id)}>{vignette(p)}<span className="pnj-rang-texte"><strong>{p.nom} ›</strong><span className="petit doux">{p.titre}</span></span></button>
+        <Recrutement faction={faction} pnj={p} />
+      </section>
+    ));
+  };
   return (
     <main className="principal pnj-fiche">
       <header className="pnj-tete">
         <Ecusson packId={aventure.id} faction={faction} largeur={96} />
-        <div className="pnj-presentation"><h1 className="t">{faction.nom}</h1><p>{faction.description}</p></div>
+        <div className="pnj-presentation"><h1 className="t">{faction.nom}</h1>
+          {!cachees.includes('description') && <section className="carte pnj-description">{texte('description', 'Description', faction.description)}</section>}</div>
       </header>
-      <div className="pnj-corps">
-        <div className="pnj-colonne">
-          <section className="carte lire"><h2 className="t">À dire</h2><p>« {faction.dire} »</p></section>
-          <section className="carte"><h2 className="t">Ce qu’elle veut</h2><p className="sans-marge">{faction.but}</p></section>
-          <section className="carte"><h2 className="t">Comment elle agit</h2><p className="sans-marge">{faction.methodes}</p></section>
-          <Sections liste={faction.sections?.filter((s) => !s.aCote)} />
-        </div>
-        <div className="pnj-colonne">
-          {membresDe(aventure, faction).map((p) => (
-            <section key={p.id} className="carte pnj-faction">
-              <div className="ligne"><h2 className="t">Son membre</h2><span className="espace" />{p.faction?.secret && <span className="secret">Appartenance secrète</span>}</div>
-              <button className={`pnj-rang ${classe(p)} membre`} title="Ouvrir sa fiche" onClick={() => ouvrirPnj(p.id)}>{vignette(p)}<span className="pnj-rang-texte"><strong>{p.nom} ›</strong><span className="petit doux">{p.titre}</span></span></button>
-              <Recrutement faction={faction} pnj={p} />
-            </section>
-          ))}
-          <Sections liste={faction.sections?.filter((s) => s.aCote)} />
-          {!!faction.rangs?.length && <section className="carte"><h2 className="t">Ses rangs</h2><ol className="faction-rangs">{faction.rangs.map((r) => <li key={r.nom}><strong>{r.nom}</strong>{r.niveau && <span className="petit doux"> · niveau {r.niveau} minimum</span>}<p>{r.texte}</p></li>)}</ol></section>}
-        </div>
-      </div>
+      {!deplace && <div className="ligne"><span className="espace" /><button className="btn petit" onClick={() => setDeplace(true)}>Déplacer les sections</button></div>}
+      {deplace ? <DeplacerSections titres={Object.fromEntries(toutes.map((s) => [s.id, s.titre]))} fiche={`« ${faction.nom} »`} duPack={depart} depart={places} cacheesAuDepart={cachees} visibles={visibles} annuler={() => setDeplace(false)}
+        enregistrer={(p, l) => { ecrireTexte(cleFaction(faction.id, 'sections'), garderPlaces(p, depart)); ecrireTexte(cleFaction(faction.id, 'cachees'), garderCachees(l)); setDeplace(false); }} />
+      : <div className="pnj-corps">
+        {places.map((c) => c.filter((s) => visibles.includes(s) && !cachees.includes(s))).map((c, n) => c.length > 0 && <div key={n} className="pnj-colonne">{c.map(section)}</div>)}
+      </div>}
     </main>
   );
 }

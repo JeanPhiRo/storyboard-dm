@@ -1,7 +1,7 @@
 // Fiches des PNJ et des créatures : textes réécrits par le MJ, place des sections et sections cachées, propres à chaque fiche.
 // Tout est gardé avec les textes du MJ, sous « pnj/<id>/… » et « monstre/<id>/… » : cela vaut pour toutes les parties de l'aventure.
 import { z } from 'zod';
-import type { Aventure, Monstre, Pnj } from '../modele/pack';
+import type { Aventure, Faction, Monstre, Pnj } from '../modele/pack';
 import type { Partie } from '../modele/partie';
 import { echanger, type GroupeInfos } from './revelations';
 
@@ -129,3 +129,19 @@ export function textesMonstre(m: Pick<Monstre, 'description' | 'tactique' | 'sav
   const [description, ...suite] = m.description.split(/\n\s*\n/);
   return { description, jouer: (m.tactique ?? []).map((t) => `- ${t}`).join('\n'), savoir: [...suite, m.savoirPlus].filter(Boolean).join('\n\n') };
 }
+
+// ——— Page d'une faction, gardée sous « faction/<id>/… » ———
+/** « quoi » : description, sections, cachees, ou l'identifiant d'une de ses sections. */
+export const cleFaction = (id: string, quoi: string) => `faction/${id}/${quoi}`;
+/** « texte » absent : section que le MJ ne réécrit pas ici. */
+export interface SectionFaction { id: string; titre: string; texte?: string; secret?: boolean }
+/** Sections d'une faction, sur ses deux colonnes de départ. Celles que le pack ajoute librement sont connues par leur titre. */
+export function sectionsFaction(f: Faction): [SectionFaction[], SectionFaction[]] {
+  const libres = (aCote: boolean) => (f.sections ?? []).filter((s) => !!s.aCote === aCote).map((s) => ({ id: `texte:${s.titre}`, titre: s.titre, texte: s.texte, secret: s.secret }));
+  const rangs = (f.rangs ?? []).map((r, n) => `${n + 1}. **${r.nom}**${r.niveau ? ` (niveau ${r.niveau} minimum)` : ''} : ${r.texte}`).join('\n');
+  return [
+    [{ id: 'dire', titre: 'À dire', texte: f.dire }, { id: 'but', titre: 'Ce qu’elle veut', texte: f.but }, { id: 'methodes', titre: 'Comment elle agit', texte: f.methodes }, ...libres(false)],
+    [{ id: 'membres', titre: 'Son membre' }, ...libres(true), ...(rangs ? [{ id: 'rangs', titre: 'Ses rangs', texte: rangs }] : [])],
+  ];
+}
+export const placesFaction = (f: Faction) => sectionsFaction(f).map((c) => c.map((s) => s.id)) as Places<string>;

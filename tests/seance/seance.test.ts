@@ -462,6 +462,16 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByText('Elle cache un trésor.').waitFor();
   await page.getByText('niveau 5 minimum').waitFor();
   await page.getByText('Maître, 2e rang sur 2').waitFor();
+  // Faction : texte réécrit, section déplacée, autre cachée ; tout part avec la copie
+  await page.getByRole('button', { name: 'Modifier « À dire »' }).click();
+  await page.locator('.lire textarea').fill('La guilde **veille**.');
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.getByText('« La guilde veille. »').waitFor();
+  await page.getByRole('button', { name: 'Déplacer les sections' }).click();
+  await page.getByRole('button', { name: 'Passer Ses rangs à gauche' }).click();
+  await page.getByRole('button', { name: 'Cacher la section À garder secret' }).click();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect.poll(() => page.getByText('Elle cache un trésor.').count()).toBe(0);
   await page.waitForTimeout(600); // enregistrement regroupé de la partie
 
   // La copie complète, restaurée sur un autre poste
@@ -493,6 +503,10 @@ it('mène une séance du pack à la restauration', async () => {
   expect(await autre.locator('.pnj-replique').getByRole('checkbox').isChecked()).toBe(true);
   await autre.getByText('Un homme bourru.').waitFor();
   await autre.locator('.note-lue .mot-rouge', { hasText: 'Klarg' }).waitFor();
+  await autre.getByRole('button', { name: 'Factions', exact: true }).click();
+  await autre.getByText('« La guilde veille. »').waitFor();
+  expect(await autre.getByText('Elle cache un trésor.').count()).toBe(0);
+  expect(await colonne(autre)).toContain('Ses rangs');
   await menu(autre, 'Bestiaire');
   await autre.getByText('Une bête rusée.').waitFor();
   expect(await autre.getByRole('heading', { name: 'À son tour' }).count()).toBe(0);

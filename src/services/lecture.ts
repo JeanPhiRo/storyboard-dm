@@ -2,7 +2,7 @@
 // Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
 import type { Aventure, Scene } from '../modele/pack';
 import { etapeDe } from './etapes';
-import { cacheesDuPack, cleFiche, cleMonstre, dialoguesDuPack, ecrireDialogues, jouerDuPack, placesDuPack, placesMonstreDuPack, textesMonstre } from './fiche';
+import { cacheesDuPack, cleFaction, cleFiche, cleMonstre, dialoguesDuPack, ecrireDialogues, jouerDuPack, placesDuPack, placesMonstreDuPack, placesFaction, sectionsFaction, textesMonstre } from './fiche';
 import { cleInfos, groupesDuPack, groupesInfos } from './revelations';
 
 type Textes = Record<string, string>;
@@ -51,7 +51,7 @@ export function reprendreTextesRattaches(av: Aventure, textes: Textes): Textes {
 export interface TexteModifie { cle: string; etape: string; rubrique: string; texte: string; /** Absent : le pack n'a plus cet endroit. */ original?: string }
 
 /** Textes du MJ qui diffèrent du pack, dans l'ordre de l'aventure. Un texte déjà repris dans le pack n'y est plus. */
-export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & Partial<Pick<Aventure, 'pnj' | 'monstres'>>, textes: Textes): TexteModifie[] {
+export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & Partial<Pick<Aventure, 'pnj' | 'monstres' | 'factions'>>, textes: Textes): TexteModifie[] {
   const liste: TexteModifie[] = [];
   const vues = new Set<string>();
   const noter = (cle: string, etape: string, rubrique: string, original: string, texte: string | undefined = textes[cle]) => {
@@ -88,6 +88,12 @@ export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & P
     noter(cleMonstre(m.id, 'savoir'), m.nom, 'En savoir plus', original.savoir);
     noter(cleMonstre(m.id, 'sections'), m.nom, 'Place des sections', JSON.stringify(placesMonstreDuPack(m)));
     noter(cleMonstre(m.id, 'cachees'), m.nom, 'Sections cachées', cacheesDuPack(m));
+  }
+  for (const f of av.factions ?? []) {
+    noter(cleFaction(f.id, 'description'), f.nom, 'Description', f.description);
+    for (const x of sectionsFaction(f).flat()) if (x.texte !== undefined) noter(cleFaction(f.id, x.id), f.nom, x.titre, x.texte);
+    noter(cleFaction(f.id, 'sections'), f.nom, 'Place des sections', JSON.stringify(placesFaction(f)));
+    noter(cleFaction(f.id, 'cachees'), f.nom, 'Sections cachées', '[]');
   }
   for (const [cle, texte] of Object.entries(textes)) if (!vues.has(cle)) liste.push({ cle, etape: 'Absente du pack', rubrique: '', texte });
   return liste;

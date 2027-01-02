@@ -11,9 +11,11 @@ interface Props {
   /** Nom du bouton, s'il y en a plusieurs sur la page. */
   bouton?: string;
   vide?: string;
+  /** Habillage du texte à la lecture, des guillemets par exemple. */
+  afficher?(texte: string): string;
 }
 
-export function TexteModifiable({ original, modifie, enregistrer, titre, bouton, vide = 'Rien de particulier.' }: Props) {
+export function TexteModifiable({ original, modifie, enregistrer, titre, bouton, vide = 'Rien de particulier.', afficher = (t) => t }: Props) {
   const [brouillon, setBrouillon] = useState<string | null>(null);
   const zone = useRef<HTMLTextAreaElement>(null);
   const outils = useMiseEnForme(zone, setBrouillon);
@@ -28,7 +30,7 @@ export function TexteModifiable({ original, modifie, enregistrer, titre, bouton,
         {brouillon === null && <button className="btn petit" onClick={() => setBrouillon(texte)} aria-label={bouton ?? 'Modifier ce texte'}>{texte || !bouton ? 'Modifier' : 'Ajouter'}</button>}
       </div>
       {brouillon === null
-        ? (texte ? <Md texte={texte} /> : vide && <span className="doux">{vide}</span>)
+        ? (texte ? <Md texte={afficher(texte)} /> : vide && <span className="doux">{vide}</span>)
         : (
           <>
             <BarreMiseEnForme outils={outils} />

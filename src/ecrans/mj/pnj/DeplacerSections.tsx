@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 import { changerColonne, monterSection, type Places } from '../../../services/fiche';
 
-export function DeplacerSections<S extends string>({ titres, fiche, duPack, depart, cacheesAuDepart, visibles, annuler, enregistrer }: { titres: Record<S, string>; /** « de Daran », « Gobelin ». */ fiche: string; /** Ordre de départ de cette fiche. */ duPack: Places<S>; depart: Places<S>; cacheesAuDepart: string[]; visibles: S[]; annuler(): void; enregistrer(p: Places<S>, cachees: string[]): void }) {
+export function DeplacerSections<S extends string>({ titres, fiche, duPack, depart, cacheesAuDepart, visibles, annuler, enregistrer }: { titres: Record<S, string>; /** « de Daran », « Gobelin », « Zhentarim ». */ fiche: string; /** Ordre de départ de cette fiche. */ duPack: Places<S>; depart: Places<S>; cacheesAuDepart: string[]; visibles: S[]; annuler(): void; enregistrer(p: Places<S>, cachees: string[]): void }) {
   const [places, setPlaces] = useState(depart);
   const [cachees, setCachees] = useState(cacheesAuDepart);
   const rang = (s: string, titre: string, fleches?: ReactNode) => {

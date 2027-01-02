@@ -169,7 +169,7 @@ export function EcranPnj() {
         </>}
       </nav>
 
-      {laFaction ? <PageFaction aventure={aventure} faction={laFaction} vignette={(p) => <Vignette aventure={aventure} pnj={p} />} classe={(p) => cadre(etat(p))} ouvrirPnj={(id) => { setFaction(undefined); aller('pnj', { pnj: id }); }} />
+      {laFaction ? <PageFaction key={laFaction.id} aventure={aventure} faction={laFaction} vignette={(p) => <Vignette aventure={aventure} pnj={p} />} classe={(p) => cadre(etat(p))} ouvrirPnj={(id) => { setFaction(undefined); aller('pnj', { pnj: id }); }} />
       : <main className="principal pnj-fiche">
         <header className="pnj-tete">
           <GrandPortrait aventure={aventure} pnj={pnj} etat={ep} />
