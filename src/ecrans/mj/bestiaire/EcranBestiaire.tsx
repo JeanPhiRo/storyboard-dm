@@ -7,7 +7,7 @@ import type { Monstre } from '../../../modele/pack';
 import { chasseDe, creaturesDuCombat, libelle, type Chasse } from '../../../services/combat';
 import { sceneEnCours } from '../../../services/partie';
 import { etapeDe } from '../../../services/etapes';
-import { PLACES_MONSTRE, SECTIONS_MONSTRE, cacheesDe, capacitesMonstre, cleMonstre, garderCachees, garderPlaces, identiteMonstre, placesDe, textesMonstre, type SectionMonstre } from '../../../services/fiche';
+import { SECTIONS_MONSTRE, cacheesDe, capacitesMonstre, cleMonstre, garderCachees, garderPlaces, identiteMonstre, placesDe, placesMonstreDuPack, textesMonstre, type SectionMonstre } from '../../../services/fiche';
 import { DeplacerSections } from '../pnj/DeplacerSections';
 
 export const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
@@ -113,8 +113,8 @@ function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: strin
   const url = useImage(packId, m.illustration);
   const capacites = capacitesMonstre(m);
   const original = textesMonstre(m);
-  const places = placesDe(textes[cleMonstre(m.id, 'sections')], PLACES_MONSTRE);
-  const cachees = cacheesDe(textes[cleMonstre(m.id, 'cachees')]);
+  const places = placesDe(textes[cleMonstre(m.id, 'sections')], placesMonstreDuPack(m));
+  const cachees = cacheesDe(textes[cleMonstre(m.id, 'cachees')], m.cachees);
   /** Section que le MJ peut réécrire. */
   const texte = (quoi: keyof typeof original, titre: ReactNode, bouton: string) => (
     <TexteModifiable original={original[quoi]} modifie={textes[cleMonstre(m.id, quoi)]} enregistrer={(t) => ecrireTexte(cleMonstre(m.id, quoi), t)} titre={titre} bouton={bouton} vide="" />
@@ -146,8 +146,8 @@ function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: strin
       </header>
       <Tableau m={m} />
       {!deplace && <div className="ligne"><span className="espace" /><button className="btn petit" onClick={() => setDeplace(true)}>Déplacer les sections</button></div>}
-      {deplace ? <DeplacerSections titres={SECTIONS_MONSTRE} fiche={`« ${m.nom} »`} duPack={PLACES_MONSTRE} depart={places} cacheesAuDepart={cachees} visibles={visibles} annuler={() => setDeplace(false)}
-        enregistrer={(p, l) => { ecrireTexte(cleMonstre(m.id, 'sections'), garderPlaces(p, PLACES_MONSTRE)); ecrireTexte(cleMonstre(m.id, 'cachees'), garderCachees(l)); setDeplace(false); }} />
+      {deplace ? <DeplacerSections titres={SECTIONS_MONSTRE} fiche={`« ${m.nom} »`} duPack={placesMonstreDuPack(m)} depart={places} cacheesAuDepart={cachees} visibles={visibles} annuler={() => setDeplace(false)}
+        enregistrer={(p, l) => { ecrireTexte(cleMonstre(m.id, 'sections'), garderPlaces(p, placesMonstreDuPack(m))); ecrireTexte(cleMonstre(m.id, 'cachees'), garderCachees(l, m.cachees)); setDeplace(false); }} />
       : <div className="bete-corps">
         {places.map((c) => c.filter((s) => visibles.includes(s) && !cachees.includes(s))).map((c, n) => c.length > 0 && <div key={n} className="pnj-colonne">{c.map((s) => <Fragment key={s}>{sections[s]}</Fragment>)}</div>)}
       </div>}

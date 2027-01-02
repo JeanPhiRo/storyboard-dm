@@ -99,17 +99,22 @@ export function changerColonne<S extends string>(p: Places<S>, s: S, visibles: S
 }
 
 // ——— Sections cachées : absentes de la fiche, réaffichées depuis « Déplacer les sections » ———
-export function cacheesDe(garde: string | undefined): string[] {
-  try { return z.array(z.string()).parse(JSON.parse(garde ?? '')); } catch { return []; }
+const ecrireCachees = (l: string[]) => JSON.stringify([...l].sort());
+export const cacheesDuPack = (x: { cachees?: string[] }): string => ecrireCachees(x.cachees ?? []);
+/** Sections cachées par le MJ, sinon celles que le pack cache au départ. */
+export function cacheesDe(garde: string | undefined, duPack: string[] = []): string[] {
+  try { return z.array(z.string()).parse(JSON.parse(garde ?? '')); } catch { return duPack; }
 }
-/** undefined si rien n'est caché. */
-export const garderCachees = (l: string[]) => (l.length ? JSON.stringify([...l].sort()) : undefined);
+/** undefined si c'est le choix du pack. */
+export const garderCachees = (l: string[], duPack: string[] = []) => (ecrireCachees(l) === ecrireCachees(duPack) ? undefined : ecrireCachees(l));
 
 // ——— Fiche d'une créature du bestiaire, gardée sous « monstre/<id>/… » ———
 export const cleMonstre = (id: string, quoi: 'description' | 'jouer' | 'savoir' | 'sections' | 'cachees') => `monstre/${id}/${quoi}`;
 export const SECTIONS_MONSTRE = { tour: 'À son tour', jouer: 'Comment le jouer', chasse: 'Tableau de chasse', carac: 'Capacités spéciales', savoir: 'En savoir plus' };
 export type SectionMonstre = keyof typeof SECTIONS_MONSTRE;
 export const PLACES_MONSTRE: Places<SectionMonstre> = [['tour', 'jouer', 'savoir'], ['chasse', 'carac']];
+/** Ordre de départ de cette créature : celui du pack, sinon le même pour toutes. */
+export const placesMonstreDuPack = (m: Pick<Monstre, 'sections'>): Places<SectionMonstre> => (m.sections ? completer(m.sections, PLACES_MONSTRE) : PLACES_MONSTRE);
 const PASSIVE = 'Perception passive';
 const majuscule = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 /** « Humanoïde (gobelinoïde) de taille Petite · Neutre Mauvais » en trois valeurs. Écrit autrement : tout reste dans « type ». */

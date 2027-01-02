@@ -148,6 +148,8 @@ export const Pnj = z.looseObject({
   dialogues: z.array(z.looseObject({ titre: z.string().default(''), textes: z.array(z.string()) })).optional(),
   /** Place de départ des sections de sa fiche : colonne de gauche, colonne de droite. Absente : la même pour tous. */
   sections: z.array(z.array(z.string())).length(2).optional(),
+  /** Sections cachées au départ sur sa fiche. */
+  cachees: z.array(z.string()).optional(),
   profil: z.string().optional(),
   /** Présent : le PNJ est un pion dans les combats de ses étapes. Ses PV de référence sont dans la fiche. */
   pv: z.number().optional(),
@@ -219,6 +221,9 @@ export const Monstre = z.looseObject({
   tactique: z.array(z.string()).optional(),
   competences: z.array(z.looseObject({ nom: z.string(), valeur: z.string() })).optional(),
   savoirPlus: z.string().optional(),
+  /** Place de départ des sections de sa fiche, et sections cachées au départ : comme pour un PNJ. */
+  sections: z.array(z.array(z.string())).length(2).optional(),
+  cachees: z.array(z.string()).optional(),
   // Réserve de noms propres pour les créatures ajoutées en plein combat.
   noms: z.array(z.string()).optional(),
 });

@@ -85,6 +85,10 @@ it('garde les sections cachées, et oublie la liste quand tout est affiché', ()
   expect(garderCachees([])).toBeUndefined();
   expect(cacheesDe(undefined)).toEqual([]);
   expect(cacheesDe('illisible')).toEqual([]);
+  // Cachée au départ par le pack : réaffichée par le MJ, elle le reste.
+  expect(cacheesDe(undefined, ['reveler'])).toEqual(['reveler']);
+  expect(garderCachees(['reveler'], ['reveler'])).toBeUndefined();
+  expect(cacheesDe(garderCachees([], ['reveler']), ['reveler'])).toEqual([]);
 });
 
 it('les changements d’une créature partent dans l’export et survivent à un nouveau pack', () => {

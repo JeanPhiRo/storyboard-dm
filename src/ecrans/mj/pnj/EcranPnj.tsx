@@ -130,7 +130,7 @@ export function EcranPnj() {
       </section>
     ),
   };
-  const cachees = cacheesDe(textes[cleFiche(pnj.id, 'cachees')]);
+  const cachees = cacheesDe(textes[cleFiche(pnj.id, 'cachees')], pnj.cachees);
   const visibles = (Object.keys(sections) as Section[]).filter((s) => sections[s]);
 
   return (
@@ -206,7 +206,7 @@ export function EcranPnj() {
         {pnj.fiche && <FicheChiffree fiche={pnj.fiche} />}
 
         {deplace === pnj.id ? <DeplacerSections titres={SECTIONS} fiche={`de ${pnj.nom}`} duPack={placesDuPack(pnj)} depart={places} cacheesAuDepart={cachees} visibles={visibles} annuler={() => setDeplace(undefined)}
-          enregistrer={(p, l) => { ecrireTexte(cleFiche(pnj.id, 'sections'), garderPlaces(p, placesDuPack(pnj))); ecrireTexte(cleFiche(pnj.id, 'cachees'), garderCachees(l)); setDeplace(undefined); }} />
+          enregistrer={(p, l) => { ecrireTexte(cleFiche(pnj.id, 'sections'), garderPlaces(p, placesDuPack(pnj))); ecrireTexte(cleFiche(pnj.id, 'cachees'), garderCachees(l, pnj.cachees)); setDeplace(undefined); }} />
         : <div className="pnj-corps">
           {places.map((c) => c.filter((s) => visibles.includes(s) && !cachees.includes(s))).map((c, n) => c.length > 0 && <div key={n} className="pnj-colonne">{c.map((s) => <Fragment key={`${pnj.id}-${s}`}>{sections[s]}</Fragment>)}</div>)}
         </div>}
