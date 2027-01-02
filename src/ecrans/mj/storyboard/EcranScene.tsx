@@ -82,7 +82,7 @@ export function EcranScene() {
           </div>
         ))}
         {lire.original && (
-          <section key={`${scene.id}-lire`} className="carte lire">
+          <section key={`${scene.id}-lire`} className="carte lire texte-a-lire">
             <TexteModifiable original={lire.original} modifie={lire.modifie} enregistrer={(v) => ecrireTexte(`${scene.id}/lire`, v)}
               titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
           </section>

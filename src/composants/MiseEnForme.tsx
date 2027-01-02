@@ -1,15 +1,7 @@
 // Barre de mise en forme d'un champ de texte : gras, italique, souligné et couleurs.
 import type { KeyboardEvent, RefObject } from 'react';
 import { COULEURS, colorer, type Couleur, type Selection } from '../services/couleurs';
-
-/** Entoure la sélection d'une marque (**gras**, *italique*, ++souligné++) ou la retire. Sans sélection, place le curseur entre les marques. */
-function entourer({ texte, debut, fin }: Selection, marque: string): Selection {
-  const milieu = texte.slice(debut, fin);
-  const dejaLa = milieu.startsWith(marque) && milieu.endsWith(marque) && milieu.length >= marque.length * 2;
-  const nouveau = dejaLa ? milieu.slice(marque.length, -marque.length) : marque + milieu + marque;
-  const resultat = texte.slice(0, debut) + nouveau + texte.slice(fin);
-  return milieu ? { texte: resultat, debut, fin: debut + nouveau.length } : { texte: resultat, debut: debut + marque.length, fin: debut + marque.length };
-}
+import { marquer as poser, type Marque } from '../services/marques';
 
 export function useMiseEnForme(zone: RefObject<HTMLTextAreaElement | null>, changer: (texte: string) => void) {
   const appliquer = (f: (s: Selection) => Selection) => {
@@ -18,21 +10,21 @@ export function useMiseEnForme(zone: RefObject<HTMLTextAreaElement | null>, chan
     changer(s.texte);
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(s.debut, s.fin); });
   };
-  const marquer = (marque: string) => appliquer((s) => entourer(s, marque));
+  const marquer = (marque: Marque) => appliquer((s) => poser(s, marque));
   return {
     marquer,
     couleur: (c?: Couleur) => appliquer((s) => colorer(s, c)),
     raccourcis: (e: KeyboardEvent) => {
       if (!(e.ctrlKey || e.metaKey)) return;
-      const m = { b: '**', i: '*', u: '++' }[e.key.toLowerCase()];
+      const m = ({ b: '**', i: '*', u: '++' } as Record<string, Marque | undefined>)[e.key.toLowerCase()];
       if (m) { e.preventDefault(); marquer(m); }
     },
   };
 }
 
-export function BarreMiseEnForme({ outils, avant }: { outils: ReturnType<typeof useMiseEnForme>; /** Renvoie faux si le champ n'est pas encore ouvert. */ avant?: () => boolean }) {
+export function BarreMiseEnForme({ outils, avant, inactive }: { /** Aucun champ où écrire. */ inactive?: boolean; outils: ReturnType<typeof useMiseEnForme>; /** Renvoie faux si le champ n'est pas encore ouvert. */ avant?: () => boolean }) {
   const bouton = (nom: string, titre: string, clic: () => void, contenu: React.ReactNode, classe = '') => (
-    <button key={nom} type="button" className={`btn petit compact ${classe}`} title={titre} aria-label={nom}
+    <button key={nom} type="button" className={`btn petit compact ${classe}`} title={titre} aria-label={nom} disabled={inactive}
       onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!avant || avant()) clic(); }}>{contenu}</button>
   );
   return (

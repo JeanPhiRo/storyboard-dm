@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { enHtml } from '../../src/composants/Md';
+import { enHtml, ligneEnHtml } from '../../src/composants/Md';
 import { colorer, type Couleur } from '../../src/services/couleurs';
 
 const sur = (texte: string, mot: string, c?: Couleur) => { const debut = texte.indexOf(mot); return colorer({ texte, debut, fin: debut + mot.length }, c).texte; };
@@ -19,6 +19,9 @@ describe('Mots en couleur', () => {
   });
   it('colore chaque ligne à part, sans casser les listes', () => {
     expect(sur('- a\n- b\n\nc', '- a\n- b\n\nc', 'or')).toBe('- {or:a}\n- {or:b}\n\n{or:c}');
+  });
+  it('une info à révéler garde sa ligne telle quelle, couleurs comprises', () => {
+    expect(ligneEnHtml('- {bleu:Phandaline} : 1. au sud')).toBe('- <span class="mot-bleu">Phandaline</span> : 1. au sud');
   });
   it('sans sélection, place le curseur dans la marque', () => {
     expect(colorer({ texte: 'ab', debut: 1, fin: 1 }, 'or')).toEqual({ texte: 'a{or:}b', debut: 5, fin: 5 });
