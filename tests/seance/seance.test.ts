@@ -251,6 +251,20 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => gains.innerText()).not.toContain('Trésor');
   await expect.poll(() => px.innerText()).toContain('175');
 
+  // « À venir » est replié à chaque ouverture du menu, même sans événement à cocher dans l'étape
+  const aVenir = page.locator('.suivi-colonne details', { hasText: 'À venir' });
+  const minerai = aVenir.getByRole('checkbox', { name: /du minerai/ });
+  await menu(page, 'Journal');
+  await menu(page, 'Quêtes');
+  await aVenir.waitFor();
+  expect(await minerai.isVisible()).toBe(false);
+  await aVenir.locator('summary').click();
+  await minerai.waitFor();
+  await menu(page, 'Journal');
+  await menu(page, 'Quêtes');
+  await aVenir.waitFor();
+  expect(await minerai.isVisible()).toBe(false);
+
   // Deux potions dans l'inventaire : Aria en prend une et la boit
   await menu(page, 'Inventaire');
   await page.getByRole('button', { name: '+ Ajouter un objet' }).click();
@@ -383,24 +397,30 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Passer Notes MJ à gauche' }).click();
   await page.getByRole('button', { name: 'Monter Notes MJ' }).click();
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  const colonne = (p: typeof page) => p.locator('.pnj-colonne').first().locator('h2:visible').allInnerTexts();
+  const colonne = (p: typeof page) => p.locator('.pnj-colonne').first().locator('h2').allInnerTexts();
   await expect.poll(() => colonne(page)).toEqual(['Notes MJ', 'Dialogues', 'Comment le jouer']);
   await page.locator('.pnj-rang', { hasText: 'La forgeronne' }).click();
   await expect.poll(() => colonne(page)).not.toContain('Notes MJ');
   await page.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
-  // Section cachée : il n'en reste que le titre, pour ce PNJ seulement
+  // Cacher une section se fait seulement dans « Déplacer les sections » ; elle quitte alors la fiche, titre compris
+  expect(await page.getByRole('button', { name: /^Cacher la section/ }).count()).toBe(0);
+  await page.getByRole('button', { name: 'Déplacer les sections' }).click();
   await page.getByRole('button', { name: 'Cacher la section Description' }).click();
-  await expect.poll(() => page.getByText('Un homme bourru.').isVisible()).toBe(false);
-  await page.getByRole('button', { name: 'Afficher la section Description' }).click();
-  await page.getByText('Un homme bourru.').waitFor();
   await page.getByRole('button', { name: 'Cacher la section Comment le jouer' }).click();
-  // Bestiaire : texte réécrit, section déplacée, lecture ouverte ; tout part avec la copie
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await expect.poll(() => colonne(page)).toEqual(['Notes MJ', 'Dialogues']);
+  expect(await page.getByText('Un homme bourru.').count()).toBe(0);
+  await page.getByRole('button', { name: 'Déplacer les sections' }).click();
+  await page.getByRole('button', { name: 'Afficher la section Description' }).click();
+  await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
+  await page.getByText('Un homme bourru.').waitFor();
+  // Bestiaire : texte réécrit, section déplacée, une autre cachée ; tout part avec la copie
   await menu(page, 'Bestiaire');
   await page.getByRole('button', { name: 'Modifier la description' }).click();
   await page.locator('.bete-presentation textarea').fill('Une bête **rusée**.');
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
-  await page.getByRole('button', { name: 'Afficher la section En savoir plus' }).click();
   await page.getByRole('button', { name: 'Déplacer les sections' }).click();
+  await page.getByRole('button', { name: 'Cacher la section À son tour' }).click();
   await page.getByRole('button', { name: 'Passer Caractéristiques à gauche' }).click();
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await menu(page, 'PNJ');
@@ -453,7 +473,7 @@ it('mène une séance du pack à la restauration', async () => {
   await menu(autre, 'PNJ');
   await autre.locator('.pnj-rang', { hasText: 'Le meunier' }).click();
   await expect.poll(() => autre.locator('.revele').innerText()).toMatch(/2 sur 2[\s\S]*sa bague[\s\S]*Elle brille la nuit\.[\s\S]*Révélé[\s\S]*Il a perdu une bague\./i);
-  await expect.poll(() => autre.locator('.pnj-colonne').first().locator('h2:visible').allInnerTexts()).toEqual(['Notes MJ', 'Dialogues', 'Comment le jouer']);
+  await expect.poll(() => autre.locator('.pnj-colonne').first().locator('h2').allInnerTexts()).toEqual(['Notes MJ', 'Dialogues']);
   await autre.getByText('« Encore des curieux, tiens ! »').waitFor();
   await autre.locator('.pnj-replique .mot-violet', { hasText: 'curieux' }).waitFor();
   expect(await autre.locator('.pnj-replique').getByRole('checkbox').isChecked()).toBe(true);
@@ -461,11 +481,10 @@ it('mène une séance du pack à la restauration', async () => {
   expect(await autre.locator('.pnj-replique').getByRole('checkbox').isChecked()).toBe(true);
   await autre.getByText('Un homme bourru.').waitFor();
   await autre.locator('.note-lue .mot-rouge', { hasText: 'Klarg' }).waitFor();
-  await autre.getByRole('button', { name: 'Afficher la section Comment le jouer' }).waitFor();
   await menu(autre, 'Bestiaire');
   await autre.getByText('Une bête rusée.').waitFor();
-  await autre.getByRole('button', { name: 'Cacher la section En savoir plus' }).waitFor();
-  expect(await autre.locator('.pnj-colonne').first().locator('h2:visible').allInnerTexts()).toContain('Caractéristiques');
+  expect(await autre.getByRole('heading', { name: 'À son tour' }).count()).toBe(0);
+  expect(await autre.locator('.pnj-colonne').first().locator('h2').allInnerTexts()).toContain('Caractéristiques');
   await menu(autre, 'Journal');
   await autre.getByText(/Nid détruit/).first().waitFor();
   await menu(autre, 'Storyboard');

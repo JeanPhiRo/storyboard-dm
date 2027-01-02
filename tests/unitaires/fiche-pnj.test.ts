@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CACHEES_MONSTRE, PLACES_DEPART, PLACES_MONSTRE, basculerCachee, cacheesDe, cleMonstre, textesMonstre, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
+import { PLACES_DEPART, PLACES_MONSTRE, cacheesDe, garderCachees, cleMonstre, textesMonstre, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
 const pnj = { id: 'p', nom: 'Daran', description: 'Un elfe.', personnalite: ['Calme', 'Grave'], infos: [] };
@@ -80,19 +80,11 @@ it('Une réplique corrigée par un nouveau pack reste cochée ; des dialogues re
   expect(suivreDitsDuPack(partie, avant, avant)).toBe(partie);
 });
 
-describe('Sections cachées', () => {
-  it('se cachent et se montrent une à une', () => {
-    const une = basculerCachee(cacheesDe(undefined), 'notes');
-    expect(cacheesDe(une)).toEqual(['notes']);
-    expect(basculerCachee(cacheesDe(une), 'notes')).toBeUndefined();
-    expect(cacheesDe('illisible')).toEqual([]);
-  });
-  it('« En savoir plus » est caché au départ, et l’ouvrir est un choix gardé', () => {
-    const ouvert = basculerCachee(cacheesDe(undefined, CACHEES_MONSTRE), 'savoir', CACHEES_MONSTRE);
-    expect(ouvert).toBe('[]');
-    expect(cacheesDe(ouvert, CACHEES_MONSTRE)).toEqual([]);
-    expect(basculerCachee([], 'savoir', CACHEES_MONSTRE)).toBeUndefined();
-  });
+it('garde les sections cachées, et oublie la liste quand tout est affiché', () => {
+  expect(cacheesDe(garderCachees(['notes', 'faction']))).toEqual(['faction', 'notes']);
+  expect(garderCachees([])).toBeUndefined();
+  expect(cacheesDe(undefined)).toEqual([]);
+  expect(cacheesDe('illisible')).toEqual([]);
 });
 
 it('les changements d’une créature partent dans l’export et survivent à un nouveau pack', () => {
@@ -102,9 +94,9 @@ it('les changements d’une créature partent dans l’export et survivent à un
   expect(o).toEqual({ description: 'Petit.', jouer: '- Ruse', savoir: 'Il vit en bande.\n\nDu manuel.' });
   const textes = {
     [cleMonstre('g', 'description')]: 'Grand.', [cleMonstre('g', 'jouer')]: '', [cleMonstre('g', 'savoir')]: 'Rien.',
-    [cleMonstre('g', 'sections')]: garderPlaces(changerColonne(PLACES_MONSTRE, 'savoir', PLACES_MONSTRE.flat()), PLACES_MONSTRE)!, [cleMonstre('g', 'cachees')]: '[]',
+    [cleMonstre('g', 'sections')]: garderPlaces(changerColonne(PLACES_MONSTRE, 'savoir', PLACES_MONSTRE.flat()), PLACES_MONSTRE)!, [cleMonstre('g', 'cachees')]: '["savoir"]',
   };
   expect(textesModifies(a, textes).map((t) => `${t.etape}, ${t.rubrique}`)).toEqual(['Description', 'Comment le jouer', 'En savoir plus', 'Place des sections', 'Sections cachées'].map((r) => `Gobelin, ${r}`));
   expect(textesPropres(a, textes)).toEqual(textes);
-  expect(textesPropres(a, { [cleMonstre('g', 'savoir')]: o.savoir, [cleMonstre('g', 'cachees')]: '["savoir"]' })).toEqual({});
+  expect(textesPropres(a, { [cleMonstre('g', 'savoir')]: o.savoir, [cleMonstre('g', 'cachees')]: '[]' })).toEqual({});
 });

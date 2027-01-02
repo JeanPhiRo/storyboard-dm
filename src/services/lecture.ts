@@ -2,7 +2,7 @@
 // Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
 import type { Aventure, Scene } from '../modele/pack';
 import { etapeDe } from './etapes';
-import { CACHEES_MONSTRE, PLACES_MONSTRE, cleFiche, cleMonstre, dialoguesDuPack, ecrireDialogues, jouerDuPack, placesDuPack, textesMonstre } from './fiche';
+import { PLACES_MONSTRE, cleFiche, cleMonstre, dialoguesDuPack, ecrireDialogues, jouerDuPack, placesDuPack, textesMonstre } from './fiche';
 import { cleInfos, groupesDuPack, groupesInfos } from './revelations';
 
 type Textes = Record<string, string>;
@@ -87,7 +87,7 @@ export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & P
     noter(cleMonstre(m.id, 'jouer'), m.nom, 'Comment le jouer', original.jouer);
     noter(cleMonstre(m.id, 'savoir'), m.nom, 'En savoir plus', original.savoir);
     noter(cleMonstre(m.id, 'sections'), m.nom, 'Place des sections', JSON.stringify(PLACES_MONSTRE));
-    noter(cleMonstre(m.id, 'cachees'), m.nom, 'Sections cachées', JSON.stringify(CACHEES_MONSTRE));
+    noter(cleMonstre(m.id, 'cachees'), m.nom, 'Sections cachées', '[]');
   }
   for (const [cle, texte] of Object.entries(textes)) if (!vues.has(cle)) liste.push({ cle, etape: 'Absente du pack', rubrique: '', texte });
   return liste;

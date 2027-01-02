@@ -1,9 +1,8 @@
 // Fiches PNJ : ce qui se joue d'abord (répliques, jeu, infos à révéler), puis les notes. La liste met en tête ceux de l'étape en cours.
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
 import { NoteLibre } from '../../../composants/NoteLibre';
-import { Cachable } from '../../../composants/Cachable';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
@@ -12,7 +11,7 @@ import { imagePnj } from '../../../services/diffusion';
 import { attribuerQuete, basculerInfoPnj, basculerReplique, choisirSituationPnj, choisirStatutPnj, sceneEnCours } from '../../../services/partie';
 import { demasquer } from '../../../services/combat';
 import { cleInfos, garderInfos, groupesInfos } from '../../../services/revelations';
-import { SECTIONS, basculerCachee, cacheesDe, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, placesDe, placesDuPack, suivreDits, type Section } from '../../../services/fiche';
+import { SECTIONS, cacheesDe, cleFiche, dialoguesDe, dialoguesDuPack, garderCachees, garderDialogues, garderPlaces, jouerDuPack, placesDe, placesDuPack, suivreDits, type Section } from '../../../services/fiche';
 import { ARevelers } from './ARevelers';
 import { CadreFaction, ListeFactions, PageFaction } from './Factions';
 import { DeplacerSections } from './DeplacerSections';
@@ -132,9 +131,6 @@ export function EcranPnj() {
     ),
   };
   const cachees = cacheesDe(textes[cleFiche(pnj.id, 'cachees')]);
-  const cachable = (s: Section | 'description', titre: string, contenu: ReactNode) => contenu && (
-    <Cachable key={`${pnj.id}-${s}`} titre={titre} cachee={cachees.includes(s)} basculer={() => ecrireTexte(cleFiche(pnj.id, 'cachees'), basculerCachee(cachees, s))}>{contenu}</Cachable>
-  );
   const visibles = (Object.keys(sections) as Section[]).filter((s) => sections[s]);
 
   return (
@@ -195,7 +191,7 @@ export function EcranPnj() {
             </div>
             {pnj.nomJoueurs && <label className="coche petit"><input type="checkbox" checked={!!ep.demasque} onChange={(e) => { const oui = e.target.checked; maj((_, p) => demasquer(p, pnj, oui)); }} />
               <span>Les joueurs connaissent son vrai nom{!ep.demasque && <span className="doux">. Pour l’instant, leur écran dit « {pnj.nomJoueurs} ».</span>}</span></label>}
-            {cachable('description', 'Description', <section className="carte pnj-description"><TexteModifiable original={pnj.description ?? ''} {...texte('description')} titre={<h2 className="t">Description</h2>} bouton="Modifier la description" vide="" /></section>)}
+            {!cachees.includes('description') && <section className="carte pnj-description"><TexteModifiable key={pnj.id} original={pnj.description ?? ''} {...texte('description')} titre={<h2 className="t">Description</h2>} bouton="Modifier la description" vide="" /></section>}
             <div className="ligne pnj-liens">
               {!pnj.fiche && (profil || pv !== undefined) && <span className="petit">{profil && <><span className="doux">CA</span> <strong>{profil.ca}</strong>&ensp;</>}<span className="doux">PV</span> <strong>{pv}</strong></span>}
               {profil && <button className="puce" onClick={() => aller('bestiaire', { monstre: profil.id })}>Profil : {profil.nom}</button>}
@@ -209,10 +205,10 @@ export function EcranPnj() {
         </header>
         {pnj.fiche && <FicheChiffree fiche={pnj.fiche} />}
 
-        {deplace === pnj.id ? <DeplacerSections titres={SECTIONS} fiche={`de ${pnj.nom}`} duPack={placesDuPack(pnj)} depart={places} visibles={visibles} annuler={() => setDeplace(undefined)}
-          enregistrer={(p) => { ecrireTexte(cleFiche(pnj.id, 'sections'), garderPlaces(p, placesDuPack(pnj))); setDeplace(undefined); }} />
+        {deplace === pnj.id ? <DeplacerSections titres={SECTIONS} fiche={`de ${pnj.nom}`} duPack={placesDuPack(pnj)} depart={places} cacheesAuDepart={cachees} visibles={visibles} annuler={() => setDeplace(undefined)}
+          enregistrer={(p, l) => { ecrireTexte(cleFiche(pnj.id, 'sections'), garderPlaces(p, placesDuPack(pnj))); ecrireTexte(cleFiche(pnj.id, 'cachees'), garderCachees(l)); setDeplace(undefined); }} />
         : <div className="pnj-corps">
-          {places.map((c, n) => <div key={n} className="pnj-colonne">{c.map((s) => cachable(s, SECTIONS[s], sections[s]))}</div>)}
+          {places.map((c) => c.filter((s) => visibles.includes(s) && !cachees.includes(s))).map((c, n) => c.length > 0 && <div key={n} className="pnj-colonne">{c.map((s) => <Fragment key={`${pnj.id}-${s}`}>{sections[s]}</Fragment>)}</div>)}
         </div>}
       </main>}
     </>

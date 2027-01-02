@@ -44,6 +44,7 @@ export function ColonneEvenements() {
     ...aventure.evenements.filter((e) => partie.evenements[e.id]).map((e) => ({ t: partie.evenements[e.id], el: coche(e, false) })),
     ...evenementsLibres(aventure, partie).map((e) => ({ t: e.heure, el: <div key={e.id} className="coche suivi-fait note"><span className="suivi-evt"><strong className="petit">{e.texte}</strong><span className="petit doux">{heure(e.heure)} · noté à la main</span></span></div> })),
   ].sort((a, b) => a.t - b.t);
+  // « À venir » est toujours replié à l'ouverture du menu, même si l'étape n'a plus d'événement à cocher.
   // Les deux derniers suffisent en jeu : les autres se replient, pour garder l'étape en cours à l'écran.
   const anciens = arrives.slice(0, -2);
   return (
@@ -54,7 +55,7 @@ export function ColonneEvenements() {
           {anciens.length > 0 && <details className="suivi-groupe suivi-anciens"><summary className="petit doux">{anciens.length} plus ancien{anciens.length > 1 && 's'}</summary>{anciens.map((a) => a.el)}</details>}
           {arrives.slice(-2).map((a) => a.el)}</div>}
         {ici.length > 0 && <div className="suivi-groupe"><div className="lab suivi-ici">Dans cette étape</div>{ici.map((e) => coche(e, false))}</div>}
-        {suite.length > 0 && <details key={`suite-${etape}`} className="suivi-groupe" open={ici.length === 0}><summary className="lab">À venir · {suite.length}</summary>{suite.map((e) => coche(e, true))}</details>}
+        {suite.length > 0 && <details className="suivi-groupe"><summary className="lab">À venir · {suite.length}</summary>{suite.map((e) => coche(e, true))}</details>}
         {manques.length > 0 && <details className="suivi-groupe"><summary className="lab">Pas arrivés, étapes passées · {manques.length}</summary>{manques.map((e) => coche(e, true))}</details>}
       </div>
       <form className="suivi-ajout" onSubmit={(ev) => { ev.preventDefault(); if (libre.trim()) { maj((_, p) => evenementLibre(p, libre.trim())); setLibre(''); } }}>
