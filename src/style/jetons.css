@@ -670,13 +670,16 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-jouer .md li + li { margin-top: 3px; }
 .pnj-deplacer { padding: 12px 16px; }
 .pnj-deplacer-rang { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-12); background: var(--creux); font-size: 17px; }
-/* Section que le MJ peut cacher : bouton en haut à droite, à côté de « Modifier ». */
-.cachable { position: relative; }
-.cachable > .btn { position: absolute; top: 12px; right: 16px; }
-.cachable > div > .carte > :first-child:not(.note-libre, .groupes-modifiables), .cachable .note-tete { padding-right: 76px; min-height: 32px; }
-/* Liste ouverte à la modification : sa tête a déjà ses boutons et reste à l'écran. */
-.cachable:has(> div:not([hidden]) .groupes-modifiables) > .btn { display: none; }
-.cachable > .cachee { padding: 12px 16px; opacity: .75; }
+/* Une colonne vide laisse toute la largeur à l'autre. */
+.pnj-corps > .pnj-colonne:only-child, .bete-corps > .pnj-colonne:only-child { grid-column: 1 / -1; }
+.pnj-deplacer-rang.cachee .t { opacity: .55; }
+.pnj-deplacer .lab + .pnj-deplacer-rang { margin-top: 6px; }
+/* « En savoir plus » : « Modifier » à la hauteur du titre, qui reste cliquable. */
+.pnj-colonne .fiche-plus { display: block; }
+.fiche-plus summary { cursor: pointer; font-size: 20px; line-height: 32px; }
+.fiche-plus summary + .ligne { min-height: 32px; margin: -32px 0 8px; pointer-events: none; }
+.fiche-plus summary + .ligne > .btn { pointer-events: auto; }
+.fiche-plus > * + * { margin-top: 8px; }
 @media (max-width: 1100px) { .pnj-corps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Bestiaire : même liste et mêmes colonnes que les PNJ */

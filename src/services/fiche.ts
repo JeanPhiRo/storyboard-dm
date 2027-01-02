@@ -98,23 +98,18 @@ export function changerColonne<S extends string>(p: Places<S>, s: S, visibles: S
   }) as Places<S>;
 }
 
-// ——— Sections cachées : réduites à leur titre, fiche par fiche ———
-export function cacheesDe(garde: string | undefined, depart: string[] = []): string[] {
-  try { return z.array(z.string()).parse(JSON.parse(garde ?? '')); } catch { return depart; }
+// ——— Sections cachées : absentes de la fiche, réaffichées depuis « Déplacer les sections » ———
+export function cacheesDe(garde: string | undefined): string[] {
+  try { return z.array(z.string()).parse(JSON.parse(garde ?? '')); } catch { return []; }
 }
-/** undefined si l'on revient aux sections cachées au départ. */
-export function basculerCachee(cachees: string[], s: string, depart: string[] = []): string | undefined {
-  const l = (cachees.includes(s) ? cachees.filter((x) => x !== s) : [...cachees, s]).sort();
-  return JSON.stringify(l) === JSON.stringify([...depart].sort()) ? undefined : JSON.stringify(l);
-}
+/** undefined si rien n'est caché. */
+export const garderCachees = (l: string[]) => (l.length ? JSON.stringify([...l].sort()) : undefined);
 
 // ——— Fiche d'une créature du bestiaire, gardée sous « monstre/<id>/… » ———
 export const cleMonstre = (id: string, quoi: 'description' | 'jouer' | 'savoir' | 'sections' | 'cachees') => `monstre/${id}/${quoi}`;
 export const SECTIONS_MONSTRE = { tour: 'À son tour', jouer: 'Comment le jouer', chasse: 'Tableau de chasse', carac: 'Caractéristiques', savoir: 'En savoir plus' };
 export type SectionMonstre = keyof typeof SECTIONS_MONSTRE;
 export const PLACES_MONSTRE: Places<SectionMonstre> = [['tour', 'jouer', 'savoir'], ['chasse', 'carac']];
-/** « En savoir plus » est de la lecture : caché tant que le MJ ne l'ouvre pas. */
-export const CACHEES_MONSTRE = ['savoir'];
 /** Le premier paragraphe du pack sert à jouer ; la suite rejoint « En savoir plus », avec le texte du manuel. */
 export function textesMonstre(m: Pick<Monstre, 'description' | 'tactique' | 'savoirPlus'>) {
   const [description, ...suite] = m.description.split(/\n\s*\n/);
