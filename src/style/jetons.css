@@ -19,6 +19,7 @@
   --soin: #6fcf97;
   --alerte: #f0b35a;
   --action: #4a3f26;
+  --bleu: #7dbdf0;
   --r-12: 12px;
   --r-14: 14px;
   --r-20: 20px;
@@ -103,6 +104,21 @@ h3.t { margin: 0; font-size: 17px; line-height: 24px; }
 
 .champ { width: 100%; min-height: 44px; padding: 10px 12px; border-radius: var(--r-12); border: 1px solid var(--bordure-ctrl); background: var(--creux); }
 textarea.champ { min-height: 80px; resize: vertical; }
+/* Mots en couleur dans les textes du MJ */
+.mot-or { color: var(--or); } .mot-rouge { color: var(--danger); } .mot-vert { color: var(--soin); } .mot-bleu { color: var(--bleu); } .mot-violet { color: var(--arcane); }
+.md [class^='mot-'] strong, .md strong [class^='mot-'] strong { color: inherit; }
+.mise-en-forme { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.mise-en-forme .btn { min-width: 30px; min-height: 30px; padding: 0 6px; }
+.mise-en-forme .btn.couleur { min-width: 26px; padding: 0; border-color: transparent; }
+.mise-en-forme .btn.couleur:hover { border-color: var(--bordure-ctrl); }
+.mise-en-forme-trait { width: 1px; height: 18px; margin: 0 4px; background: var(--bordure-ctrl); }
+.rond-couleur { width: 14px; height: 14px; border-radius: 999px; background: currentColor; }
+.rond-couleur.aucune { border: 1px solid var(--encre-douce); background: linear-gradient(135deg, transparent 45%, var(--encre-douce) 45% 55%, transparent 55%); }
+.note-libre { display: flex; flex-direction: column; gap: 10px; }
+.note-tete { gap: 6px; }
+.note-libre textarea.champ { field-sizing: content; }
+.note-lue { min-height: 80px; cursor: text; overflow-wrap: anywhere; }
+.panneau-corps .note-lue { min-height: 132px; }
 .coche { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: var(--r-12); background: var(--creux); cursor: pointer; }
 .coche input { width: 18px; height: 18px; accent-color: var(--or); margin-top: 2px; flex: 0 0 18px; }
 .liste-plate { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }

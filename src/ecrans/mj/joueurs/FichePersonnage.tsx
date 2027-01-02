@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { Joueur, Personnage } from '../../../modele/partie';
 import { CLASSES, LANGUES, RACES, identite, languesDOffice, languesDe, suivreIdentite } from '../../../services/personnages';
+import { NoteLibre } from '../../../composants/NoteLibre';
 import { AvatarPj } from './AvatarPj';
 import { FenetrePortrait } from './FenetrePortrait';
 
@@ -97,8 +98,8 @@ export function FichePersonnage({ depart, nouveau, joueurs, enregistrer, modifie
         </fieldset>
         <fieldset>
           <legend>Réservé au MJ</legend>
-          <label className="c12">Objectifs secondaires<textarea className="champ" value={s.objectif} onChange={(e) => setS({ ...s, objectif: e.target.value })} /></label>
-          <label className="c12">Notes<textarea className="champ" value={s.notes} onChange={(e) => setS({ ...s, notes: e.target.value })} /></label>
+          <div className="c12"><NoteLibre titre={<span className="petit doux">Objectifs secondaires</span>} nom="Objectifs secondaires" valeur={s.objectif} changer={(v) => { setS((x) => ({ ...x, objectif: v })); modifiee(); }} /></div>
+          <div className="c12"><NoteLibre titre={<span className="petit doux">Notes</span>} nom="Notes" valeur={s.notes} changer={(v) => { setS((x) => ({ ...x, notes: v })); modifiee(); }} /></div>
         </fieldset>
       </div>
       {aCadrer && <FenetrePortrait fichier={aCadrer} fermer={() => setACadrer(undefined)} valider={(image) => { setS((x) => ({ ...x, image })); modifiee(); setACadrer(undefined); }} />}

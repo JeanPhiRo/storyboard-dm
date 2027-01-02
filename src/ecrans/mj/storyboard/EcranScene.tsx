@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { Md } from '../../../composants/Md';
+import { NoteLibre } from '../../../composants/NoteLibre';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import { annulerPrise, dejaPris, prendreObjet } from '../../../services/inventaire';
 import {
@@ -94,10 +95,9 @@ export function EcranScene() {
               titre={<h2 className="t titre-mj">Notes MJ</h2>} />
         </section>
 
-        <section className="carte">
-          <h2 className="t">Mes notes</h2>
-          <textarea className="champ" value={partie.notes[scene.id] ?? ''} placeholder="Ce qui s’est passé ici, idées, rappels…"
-            onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, notes: { ...p.notes, [scene.id]: v } })); }} />
+        <section key={`${scene.id}-mes-notes`} className="carte">
+          <NoteLibre titre={<h2 className="t">Mes notes</h2>} nom="Mes notes" valeur={partie.notes[scene.id] ?? ''} aide="Ce qui s’est passé ici, idées, rappels…"
+            changer={(v) => maj((_, p) => ({ ...p, notes: { ...p.notes, [scene.id]: v } }))} />
         </section>
         </>}
       </main>

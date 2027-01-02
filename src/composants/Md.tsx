@@ -1,6 +1,7 @@
 import DOMPurify from 'dompurify';
 import { Marked, type TokenizerAndRendererExtension } from 'marked';
 import { useMemo } from 'react';
+import { MARQUE_COULEUR } from '../services/couleurs';
 
 // Souligné : ++texte++ (le Markdown n'en a pas). On produit nous-mêmes la balise <u> ;
 // le HTML final passe toujours par DOMPurify, donc un pack importé ne peut pas injecter de HTML libre.
@@ -16,7 +17,20 @@ const souligne: TokenizerAndRendererExtension = {
   renderer(token) { return `<u>${this.parser.parseInline(token.tokens ?? [])}</u>`; },
 };
 
-const md = new Marked({ breaks: true, extensions: [souligne] });
+// Mot en couleur : {rouge:texte}. Seuls les noms prévus sont reconnus, le reste s'affiche tel quel.
+const colore: TokenizerAndRendererExtension = {
+  name: 'colore',
+  level: 'inline',
+  start: (src) => src.indexOf('{'),
+  tokenizer(src) {
+    const m = MARQUE_COULEUR.exec(src);
+    if (m) return { type: 'colore', raw: m[0], couleur: m[1], tokens: this.lexer.inlineTokens(m[2]) };
+    return undefined;
+  },
+  renderer(token) { return `<span class="mot-${token.couleur}">${this.parser.parseInline(token.tokens ?? [])}</span>`; },
+};
+
+const md = new Marked({ breaks: true, extensions: [souligne, colore] });
 
 /** Chaque ligne vide en plus de la première reste visible (le Markdown les fusionne d'habitude). */
 export function garderLignesVides(texte: string): string {

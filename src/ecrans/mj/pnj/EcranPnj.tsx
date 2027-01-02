@@ -2,6 +2,7 @@
 import { Fragment, useState, type ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
+import { NoteLibre } from '../../../composants/NoteLibre';
 import { TexteModifiable } from '../../../composants/TexteModifiable';
 import type { Aventure, FichePnj, Pnj, Scene, SituationPnj, StatutPnj } from '../../../modele/pack';
 import type { Partie } from '../../../modele/partie';
@@ -123,10 +124,9 @@ export function EcranPnj() {
       revelees={ep.infos} basculer={(id) => maj((_, p) => basculerInfoPnj(p, pnj.id, id))} heure={heure}
       surCarte={Object.fromEntries(aventure.cartes.flatMap((c) => (c.secrets ?? []).filter((s) => s.pnj === pnj.id).map((s) => [s.info ?? '', `affiche « ${s.nom} » sur la carte de ${c.titre}`])))} />,
     notes: (
-      <section className="carte">
-        <h2 className="t titre-mj">Notes MJ</h2>
-        <textarea className="champ" value={ep.notes} aria-label={`Notes sur ${pnj.nom}`} placeholder="Promesses faites, ce qu’il pense du groupe…"
-          onChange={(e) => { const v = e.target.value; maj((_, p) => ({ ...p, pnj: { ...p.pnj, [pnj.id]: { ...(p.pnj[pnj.id] ?? ep), notes: v } } })); }} />
+      <section key={pnj.id} className="carte">
+        <NoteLibre titre={<h2 className="t titre-mj">Notes MJ</h2>} nom={`Notes sur ${pnj.nom}`} valeur={ep.notes} aide="Promesses faites, ce qu’il pense du groupe…"
+          changer={(v) => maj((_, p) => ({ ...p, pnj: { ...p.pnj, [pnj.id]: { ...(p.pnj[pnj.id] ?? ep), notes: v } } }))} />
       </section>
     ),
   };
