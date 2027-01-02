@@ -348,6 +348,15 @@ it('mène une séance du pack à la restauration', async () => {
   await page.getByRole('button', { name: 'Modifier la description' }).click();
   await page.locator('.pnj-presentation textarea').fill('Un homme **bourru**.');
   await page.locator('.pnj-presentation').getByRole('button', { name: 'Enregistrer' }).click();
+  // Note mise en couleur : la marque à la saisie, la couleur à la lecture
+  await page.getByRole('button', { name: /^Écrire : Notes sur/ }).click();
+  const note = page.getByRole('textbox', { name: /^Notes sur/ });
+  await note.fill('Craint Klarg');
+  await note.evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(7, 12));
+  await page.locator('.note-libre').getByRole('button', { name: 'Rouge' }).click();
+  await expect.poll(() => note.inputValue()).toBe('Craint {rouge:Klarg}');
+  await page.getByPlaceholder('Rechercher un PNJ').click();
+  await page.locator('.note-lue .mot-rouge', { hasText: 'Klarg' }).waitFor();
   await page.getByRole('button', { name: 'Ajouter un dialogue' }).click();
   await page.getByLabel('Situation 1').fill('À l’accueil');
   await page.getByPlaceholder('Ce qu’il dit').fill('Encore des curieux !');
@@ -419,6 +428,7 @@ it('mène une séance du pack à la restauration', async () => {
   await autre.getByText('« Encore des curieux, tiens ! »').waitFor();
   expect(await autre.locator('.pnj-replique').getByRole('checkbox').isChecked()).toBe(true);
   await autre.getByText('Un homme bourru.').waitFor();
+  await autre.locator('.note-lue .mot-rouge', { hasText: 'Klarg' }).waitFor();
   await menu(autre, 'Journal');
   await autre.getByText(/Nid détruit/).first().waitFor();
   await menu(autre, 'Storyboard');
