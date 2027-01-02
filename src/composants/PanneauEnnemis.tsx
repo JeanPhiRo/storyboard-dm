@@ -26,6 +26,10 @@ export function PanneauEnnemis({ ennemis, images }: { ennemis: EnnemiVu[]; image
           </li>
         ))}
       </ul>
+      {/* Le trait à gauche de chaque carte : les mêmes classes lui donnent sa couleur. */}
+      <div className="ennemis-legende">
+        {(['indemne', 'blesse', 'chancelant', 'assomme', 'mort'] as const).map((s) => <span key={s} className={s}>{STATUT[s]}</span>)}
+      </div>
     </aside>
   );
 }

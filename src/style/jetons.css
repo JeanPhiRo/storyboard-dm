@@ -498,9 +498,9 @@ button.entete-etape:hover { background: var(--creux); }
 
 .legende-pions { position: absolute; transform: translateX(-50%); display: flex; gap: 20px; font-size: 15px; line-height: 20px; white-space: nowrap; pointer-events: none; }
 /* Écran des joueurs : ennemis révélés, à droite du plateau. Les lignes se tassent quand ils sont nombreux. */
-.ennemis-vus { position: absolute; top: 24px; right: 32px; bottom: 56px; width: clamp(320px, 24vw, 460px); display: flex; flex-direction: column; gap: 8px; }
+.ennemis-vus { position: absolute; top: 24px; right: 32px; bottom: 16px; width: clamp(320px, 24vw, 460px); display: flex; flex-direction: column; gap: 8px; }
 .ennemis-vus > .lab { color: #D4B26A; }
-.ennemis-vus ul { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ennemis-vus ul { flex: 0 1 auto; min-height: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
 .ennemis-vus li { flex: 0 1 clamp(100px, 7.4vw, 142px); min-height: 0; container-type: size; padding: 1px 12px 1px 6px; background: #1E2029; border: 1px solid #3A3B48; border-left: 4px solid #6E6A80; border-radius: 12px; }
 /* Image à gauche, code en haut à droite, santé en bas à droite. Le texte suit la hauteur de la carte. */
 .ennemi-carte { position: relative; height: 100%; display: grid; grid-template-columns: min(27%, 92cqh) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); align-items: center; gap: 12px; }
@@ -519,6 +519,8 @@ button.entete-etape:hover { background: var(--creux); }
   .ennemi-nom { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ennemi-etats { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
+.ennemis-legende { flex: none; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 8px; font-size: clamp(12px, 0.78vw, 15px); line-height: 20px; color: #C9C5BB; }
+.ennemis-legende span { padding-left: 6px; border-left: 4px solid #6E6A80; line-height: 16px; }
 .ennemis-vus .blesse { border-left-color: #F0B35A; }
 .ennemis-vus .blesse .ennemi-statut { color: #F0B35A; }
 .ennemis-vus .chancelant { border-left-color: #F2867E; }
