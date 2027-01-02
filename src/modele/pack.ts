@@ -107,6 +107,8 @@ export const Carte = z.looseObject({
   /** Village : le nom des zones s'affiche sur la carte, et les distances ne se mesurent pas (ni cases, ni repères). */
   village: z.boolean().optional(),
   decor: z.array(z.looseObject({ type: z.enum(['riviere', 'trait']), points: z.array(point), libelle: z.string().optional() })).default([]),
+  /** Centre de la rose des vents et de l'échelle, dessinées par l'application dans un coin vide. Absent : elles sont déjà dans l'image, ou il n'y en a pas. */
+  legende: z.looseObject({ x: z.number(), y: z.number() }).optional(),
   /** Lieux secrets, dessinés sur la carte dès que l'info d'un PNJ est révélée (ex. un tunnel). x, y : centre de l'image.
    * Sans PNJ ni info : porte secrète ou piège que seul le MJ voit, jusqu'à ce qu'il le montre depuis son plateau. */
   secrets: z.array(z.looseObject({ id: z.string(), nom: z.string(), image: z.string(), x: z.number(), y: z.number(), largeur: z.number().positive(), hauteur: z.number().positive(),

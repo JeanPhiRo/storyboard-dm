@@ -49,6 +49,20 @@ export interface PorteeDessin { x: number; y: number; r: number; genee: boolean 
 /** Objet posé sur la carte, sous les pions. Position = centre, angle en degrés dans le sens horaire. */
 export interface DecorPose { id: string; url?: string; x: number; y: number; largeur: number; hauteur: number; angle: number }
 
+/** Rose des vents et échelle, dans un coin vide de la carte : hors des zones, donc jamais masquées. */
+function Legende({ x, y, pas, metres }: { x: number; y: number; pas: number; metres: number }) {
+  const R = pas * 0.9, pointe = (a: number, r: number) => <g key={a} transform={`rotate(${a})`}>
+    <path d={`M0 ${-r}L${r * 0.17} ${-r * 0.17}L0 0Z`} fill="#F4EAD0" /><path d={`M0 ${-r}L${-r * 0.17} ${-r * 0.17}L0 0Z`} fill="#8D8064" /></g>;
+  return (
+    <g className="legende-carte" transform={`translate(${x} ${y})`} pointerEvents="none" style={{ fontFamily: 'var(--titre)' }} fill="#F4EAD0" textAnchor="middle">
+      <circle r={R * 0.62} fill="none" stroke="#8D8064" strokeWidth={pas / 40} />
+      {[45, 135, 225, 315].map((a) => pointe(a, R * 0.55))}{[0, 90, 180, 270].map((a) => pointe(a, R))}
+      <text y={-R * 1.15} fontSize={pas * 0.46}>N</text>
+      <text y={R * 1.6} fontSize={pas * 0.4}>{`1 case = ${metres.toFixed(metres % 1 ? 2 : 0).replace('.', ',')} m`}</text>
+    </g>
+  );
+}
+
 /** Lieu secret révélé : son dessin et son nom. Dans un quartier encore caché, la carte n'apparaît qu'autour de lui. */
 export interface SecretDessin { id: string; nom: string; url?: string; x: number; y: number; largeur: number; hauteur: number }
 /** Porte secrète ou piège. `cache` : le MJ seul le voit. */
@@ -59,7 +73,7 @@ const TIR = '#6FC3F7';
 const COULEUR: Record<Camp, string> = { pj: '#6FCF97', monstre: '#F2867E', pnj: '#F0B35A' };
 
 interface Props {
-  carte: Pick<Carte, 'largeur' | 'hauteur' | 'taillecase' | 'decor' | 'village'>;
+  carte: Pick<Carte, 'largeur' | 'hauteur' | 'taillecase' | 'decor' | 'village'> & Partial<Pick<Carte, 'legende' | 'caseMetres'>>;
   zones: ZoneDessin[];
   imageFond?: string;
   /** Image montrable aux joueurs, limitée aux zones visibles s'il y en a. Sa grille est déjà dessinée. */
@@ -171,6 +185,7 @@ export function CarteZones({ carte, zones, imageFond, imageCarte, grille, numero
       </defs>
       {imageFond && <image href={imageFond} x="0" y="0" width={carte.largeur} height={carte.hauteur} preserveAspectRatio="none" />}
       {imageCarte && <image href={imageCarte} x="0" y="0" width={carte.largeur} height={carte.hauteur} preserveAspectRatio="none" clipPath={zones.length > 0 ? `url(#${clipId})` : undefined} />}
+      {carte.legende && <Legende {...carte.legende} pas={pas} metres={carte.caseMetres ?? 1.5} />}
       {!imageFond && !imageCarte && visibles.map((z) => (
         <polygon key={z.id} points={z.points.join(' ')} fill="#3A3B48" stroke="#8C8798" strokeWidth={2} strokeLinejoin="round" />
       ))}

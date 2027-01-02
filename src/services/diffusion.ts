@@ -44,6 +44,8 @@ export interface VueJoueurs {
     village?: boolean;
     zones: { id: string; points: Point[]; /** Village seulement. */ nom?: string; etiquette?: Point }[];
     decor: Carte['decor'];
+    legende?: Carte['legende'];
+    caseMetres?: number;
     /** Lieux secrets déjà révélés, jamais les autres. */
     secrets?: ReturnType<typeof secretsConnus>;
     /** Portes secrètes et pièges montrés par le MJ, sans leur nom. */
@@ -102,6 +104,7 @@ export function vueJoueurs(av: Aventure, p: Partie): VueJoueurs {
         .filter((s) => quartierDevoile(av, p, s.id))
         .map((s) => ({ id: s.id, points: s.zone as Point[], ...(carte.village && { nom: s.titreJoueurs ?? s.titre, etiquette: s.etiquette }) }));
       vue.carte = { largeur: carte.largeur, hauteur: carte.hauteur, taillecase: carte.taillecase, village: carte.village, zones, decor: carte.decor };
+      if (carte.legende && zones.length) { vue.carte.legende = carte.legende; vue.carte.caseMetres = carte.caseMetres; }
       const secrets = secretsConnus(p, carte);
       if (secrets.length && zones.length) vue.carte.secrets = secrets;
       // Une porte est dans un mur : il suffit que la zone d'un de ses côtés soit dévoilée.

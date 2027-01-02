@@ -66,3 +66,9 @@ describe('portes secrètes et pièges', () => {
     expect([lue.partie.secrets, lue.partie.pnj[chef.id].demasque]).toEqual([{ cave: [porte.id] }, true]);
   });
 });
+
+it('la rose des vents et l’échelle arrivent chez les joueurs avec la première zone dévoilée', () => {
+  const avL = { ...av, cartes: av.cartes.map((c) => (c.id === 'cave' ? { ...c, legende: { x: 300, y: 20 } } : c)) };
+  expect(vueJoueurs(avL, carte(neuve())).carte?.legende).toBeUndefined();
+  expect(vueJoueurs(avL, carte(revelerScene(neuve(), 's2', true))).carte?.legende).toEqual({ x: 300, y: 20 });
+});
