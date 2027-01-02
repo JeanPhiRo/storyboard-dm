@@ -5,7 +5,7 @@ import { canalJoueurs, type VueJoueurs } from '../../services/diffusion';
 import { SceneIllustree } from '../../composants/SceneIllustree';
 import { oublierImages, urlImage, useImages } from '../../etat/images';
 import { CarteZones, visagesJoueurs, imagesVisages, pionsJoueurs, cadreJoueurs } from '../../composants/CarteZones';
-import { etendueDes } from '../../services/cases';
+import { etendueDes, graduations } from '../../services/cases';
 import { PanneauEnnemis } from '../../composants/PanneauEnnemis';
 import { useTaille } from '../../composants/useTaille';
 import { ListeBoutique } from '../../composants/ListeBoutique';
@@ -64,6 +64,9 @@ export function EcranJoueurs() {
   // À chaque vue reçue, car la fenêtre du MJ a pu être rechargée.
   useEffect(() => { if (vue?.mode === 'carte') canal.current?.forme(forme); }, [vue, forme]);
 
+  // Légende des couleurs : centrée juste sous la carte telle qu'elle est dessinée, après les nombres des cases.
+  const bord = vue?.mode === 'carte' && vue.carte && vue.pions.some((p) => p.camp !== 'pj') ? graduations(vue.carte, cadreJoueurs(vue, forme), tailleCarte, 1, etendue).bord : undefined;
+
   const pleinEcran = () => { if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.(); };
 
   return (
@@ -87,17 +90,17 @@ export function EcranJoueurs() {
         <>
           <div ref={carte} style={{ position: 'absolute', inset: `${hautCarte}px ${droite}px ${basCarte}px 32px` }}>
             <CarteZones carte={vue.carte} imageCarte={url} cadre={cadreJoueurs(vue, forme)} zones={vue.carte.zones.map((z) => ({ ...z, etat: 'revelee' }))} grille decors={decors.map((d) => ({ ...d, url: imagesDecors[d.image] }))} secrets={vue.carte.secrets?.map((s) => ({ ...s, url: imagesDecors[s.image] }))} passages={vue.carte.passages?.map((s) => ({ ...s, url: imagesDecors[s.image] }))} pions={pionsJoueurs(vue, imagesHabitants)} visages={visagesJoueurs(vue, imagesHabitants)} reperes={vue.pions.length > 0 && !vue.carte.village ? { taille: tailleCarte, grand: true, etendue } : undefined} label="Carte explorée" />
+            {bord && (
+              <div className="legende-pions" style={{ left: (bord.gauche + bord.droite) / 2, top: bord.bas + (vue.carte.village ? 8 : 32) }}>
+                <span style={{ color: '#6FCF97' }}>● vos personnages</span><span style={{ color: '#F2867E' }}>● ennemis</span><span style={{ color: '#F0B35A' }}>● autre</span>
+              </div>
+            )}
           </div>
           <div style={{ position: 'absolute', left: 32, top: 24 }}>
             <div className="lab" style={{ color: '#D4B26A' }}>{vue.surtitre}</div>
             <div className="t" style={{ fontSize: 30, lineHeight: '36px' }}>{vue.titre}</div>
           </div>
           {ennemis.length > 0 && <PanneauEnnemis ennemis={ennemis} images={imagesEnnemis} />}
-          {vue.pions.some((p) => p.camp !== 'pj') && (
-            <div style={{ position: 'absolute', right: 32, bottom: 16, display: 'flex', gap: 16, fontSize: 13, color: '#A8A49A' }}>
-              <span style={{ color: '#6FCF97' }}>● vos personnages</span><span style={{ color: '#F2867E' }}>● ennemis</span><span style={{ color: '#F0B35A' }}>● autre</span>
-            </div>
-          )}
         </>
       )}
       {pos && <div className="pointeur-mj" style={{ left: pos.x, top: pos.y }} aria-hidden />}

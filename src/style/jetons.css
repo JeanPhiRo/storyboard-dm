@@ -496,6 +496,7 @@ button.entete-etape:hover { background: var(--creux); }
 .panneau-pied { display: flex; align-items: center; gap: 8px; padding: 12px 20px; border-top: 1px solid var(--bordure); }
 .c4 { grid-column: span 4; } .c6 { grid-column: span 6; } .c12 { grid-column: 1 / -1; }
 
+.legende-pions { position: absolute; transform: translateX(-50%); display: flex; gap: 20px; font-size: 15px; line-height: 20px; white-space: nowrap; pointer-events: none; }
 /* Écran des joueurs : ennemis révélés, à droite du plateau. Les lignes se tassent quand ils sont nombreux. */
 .ennemis-vus { position: absolute; top: 24px; right: 32px; bottom: 56px; width: clamp(320px, 24vw, 460px); display: flex; flex-direction: column; gap: 8px; }
 .ennemis-vus > .lab { color: #D4B26A; }
