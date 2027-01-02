@@ -2,7 +2,7 @@
 // Texte modifié par le MJ : « <étape>/lire ». Les anciennes modifications, encadré par encadré (« <étape>/lire/<n> »), restent reprises.
 import type { Aventure, Scene } from '../modele/pack';
 import { etapeDe } from './etapes';
-import { cleFiche, dialoguesDuPack, ecrireDialogues, jouerDuPack, placesDuPack } from './fiche';
+import { CACHEES_MONSTRE, PLACES_MONSTRE, cleFiche, cleMonstre, dialoguesDuPack, ecrireDialogues, jouerDuPack, placesDuPack, textesMonstre } from './fiche';
 import { cleInfos, groupesDuPack, groupesInfos } from './revelations';
 
 type Textes = Record<string, string>;
@@ -51,7 +51,7 @@ export function reprendreTextesRattaches(av: Aventure, textes: Textes): Textes {
 export interface TexteModifie { cle: string; etape: string; rubrique: string; texte: string; /** Absent : le pack n'a plus cet endroit. */ original?: string }
 
 /** Textes du MJ qui diffèrent du pack, dans l'ordre de l'aventure. Un texte déjà repris dans le pack n'y est plus. */
-export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & Partial<Pick<Aventure, 'pnj'>>, textes: Textes): TexteModifie[] {
+export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & Partial<Pick<Aventure, 'pnj' | 'monstres'>>, textes: Textes): TexteModifie[] {
   const liste: TexteModifie[] = [];
   const vues = new Set<string>();
   const noter = (cle: string, etape: string, rubrique: string, original: string, texte: string | undefined = textes[cle]) => {
@@ -76,9 +76,18 @@ export function textesModifies(av: Pick<Aventure, 'introduction' | 'scenes'> & P
     noter(cleFiche(p.id, 'jouer'), p.nom, 'Comment le jouer', jouerDuPack(p));
     noter(cleFiche(p.id, 'dialogues'), p.nom, 'Dialogues', ecrireDialogues(dialoguesDuPack(av, p.id)));
     noter(cleFiche(p.id, 'sections'), p.nom, 'Place des sections', JSON.stringify(placesDuPack(p)));
+    noter(cleFiche(p.id, 'cachees'), p.nom, 'Sections cachées', '[]');
     const cle = cleInfos(p.id), original = JSON.stringify(groupesDuPack(p));
     vues.add(cle);
     if (textes[cle] !== undefined && JSON.stringify(groupesInfos(p, textes[cle])) !== original) liste.push({ cle, etape: p.nom, rubrique: 'À révéler', texte: textes[cle], original });
+  }
+  for (const m of av.monstres ?? []) {
+    const original = textesMonstre(m);
+    noter(cleMonstre(m.id, 'description'), m.nom, 'Description', original.description);
+    noter(cleMonstre(m.id, 'jouer'), m.nom, 'Comment le jouer', original.jouer);
+    noter(cleMonstre(m.id, 'savoir'), m.nom, 'En savoir plus', original.savoir);
+    noter(cleMonstre(m.id, 'sections'), m.nom, 'Place des sections', JSON.stringify(PLACES_MONSTRE));
+    noter(cleMonstre(m.id, 'cachees'), m.nom, 'Sections cachées', JSON.stringify(CACHEES_MONSTRE));
   }
   for (const [cle, texte] of Object.entries(textes)) if (!vues.has(cle)) liste.push({ cle, etape: 'Absente du pack', rubrique: '', texte });
   return liste;

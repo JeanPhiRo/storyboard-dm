@@ -156,9 +156,6 @@ textarea.champ { min-height: 80px; resize: vertical; }
 .fiche-competences > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 12px; }
 .fiche-competences dt { color: var(--encre-douce); }
 .fiche-competences dd { margin: 0; font-weight: 600; }
-.fiche-plus { display: block; }
-.fiche-plus summary { cursor: pointer; font-size: 18px; }
-.fiche-plus .md { margin-top: 12px; }
 .fiche-portrait { position: relative; flex: 0 0 76px; height: 76px; border-radius: var(--r-14); overflow: hidden; }
 .fiche-portrait img { position: absolute; left: 50%; top: 50%; max-width: none; }
 .fiche-mini { text-align: center; padding: 0 8px; }
@@ -667,6 +664,11 @@ button.entete-etape:hover { background: var(--creux); }
 .pnj-jouer .md li + li { margin-top: 3px; }
 .pnj-deplacer { padding: 12px 16px; }
 .pnj-deplacer-rang { display: flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: var(--r-12); background: var(--creux); font-size: 17px; }
+/* Section que le MJ peut cacher : bouton en haut à droite, à côté de « Modifier ». */
+.cachable { position: relative; }
+.cachable > .btn { position: absolute; top: 12px; right: 16px; }
+.cachable > div > .carte > :first-child:not(.note-libre), .cachable .note-tete { padding-right: 76px; min-height: 32px; }
+.cachable > .cachee { padding: 12px 16px; opacity: .75; }
 @media (max-width: 1100px) { .pnj-corps { grid-template-columns: minmax(0, 1fr); } }
 
 /* Bestiaire : même liste et mêmes colonnes que les PNJ */
@@ -689,6 +691,8 @@ button.entete-etape:hover { background: var(--creux); }
 .bete-corps .fiche-rang { grid-template-columns: 112px minmax(0, 1fr); padding: 8px 12px; }
 .bete-corps .fiche-rang.attaque { grid-template-columns: 112px 86px minmax(0, 1fr) 92px; }
 .bete-corps .fiche-competences > div { grid-template-columns: minmax(0, 1fr) auto; }
+.bete-corps .pnj-colonne { container-type: inline-size; }
+@container (max-width: 470px) { .bete-corps .fiche-rang.attaque { grid-template-columns: 112px minmax(0, 1fr); } .bete-corps .fiche-rang.attaque > :nth-child(n + 3) { grid-column: 2; } }
 .bete-tues { color: var(--danger); font-weight: 600; }
 .chasse-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .chasse-lieux { display: flex; flex-direction: column; margin: 0 -8px; }

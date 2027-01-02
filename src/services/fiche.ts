@@ -1,11 +1,11 @@
-// Fiche d'un PNJ : textes réécrits par le MJ et place des sections, propres à chaque PNJ.
-// Tout est gardé avec les textes du MJ, sous « pnj/<id>/… » : cela vaut pour toutes les parties de l'aventure.
+// Fiches des PNJ et des créatures : textes réécrits par le MJ, place des sections et sections cachées, propres à chaque fiche.
+// Tout est gardé avec les textes du MJ, sous « pnj/<id>/… » et « monstre/<id>/… » : cela vaut pour toutes les parties de l'aventure.
 import { z } from 'zod';
-import type { Aventure, Pnj } from '../modele/pack';
+import type { Aventure, Monstre, Pnj } from '../modele/pack';
 import type { Partie } from '../modele/partie';
 import { echanger, type GroupeInfos } from './revelations';
 
-export const cleFiche = (pnjId: string, quoi: 'description' | 'jouer' | 'dialogues' | 'sections') => `pnj/${pnjId}/${quoi}`;
+export const cleFiche = (pnjId: string, quoi: 'description' | 'jouer' | 'dialogues' | 'sections' | 'cachees') => `pnj/${pnjId}/${quoi}`;
 
 /** « Comment le jouer » en un seul texte : une puce par conseil. */
 export const jouerDuPack = (pnj: Pick<Pnj, 'personnalite'>) => pnj.personnalite.map((t) => `- ${t}`).join('\n');
@@ -63,37 +63,60 @@ export function suivreDitsDuPack(p: Partie, avant: (pnjId: string) => GroupeInfo
 // ——— Place des sections, sur deux colonnes ———
 export const SECTIONS = { quetes: 'Ses quêtes', dialogues: 'Dialogues', jouer: 'Comment le jouer', faction: 'Sa faction', reveler: 'À révéler', notes: 'Notes MJ' };
 export type Section = keyof typeof SECTIONS;
-export type Places = [Section[], Section[]];
+export type Places<S extends string = Section> = [S[], S[]];
 export const PLACES_DEPART: Places = [['quetes', 'dialogues', 'jouer', 'faction'], ['reveler', 'notes']];
 
 /** Une section inconnue est oubliée, une section manquante rejoint la fin de sa colonne de départ. */
-function completer(lu: string[][], depart: Places): Places {
-  const vues = new Set<string>();
-  const propres = lu.map((c) => c.filter((s): s is Section => s in SECTIONS && !vues.has(s) && !!vues.add(s)));
-  return depart.map((c, n) => [...propres[n], ...c.filter((s) => !vues.has(s))]) as Places;
+function completer<S extends string>(lu: string[][], depart: Places<S>): Places<S> {
+  const connues: string[] = depart.flat(), vues = new Set<string>();
+  const propres = lu.map((c) => c.filter((s): s is S => connues.includes(s) && !vues.has(s) && !!vues.add(s)));
+  return depart.map((c, n) => [...propres[n], ...c.filter((s) => !vues.has(s))]) as Places<S>;
 }
 /** Ordre de départ de ce PNJ : celui du pack, sinon le même pour tous. */
 export const placesDuPack = (pnj: Pick<Pnj, 'sections'>): Places => (pnj.sections ? completer(pnj.sections, PLACES_DEPART) : PLACES_DEPART);
 /** Places choisies par le MJ, sinon celles de départ. */
-export function placesDe(garde: string | undefined, depart = PLACES_DEPART): Places {
+export function placesDe<S extends string>(garde: string | undefined, depart: Places<S>): Places<S> {
   try { return completer(z.array(z.array(z.string())).length(2).parse(JSON.parse(garde ?? '')), depart); } catch { return depart; }
 }
-export const garderPlaces = (p: Places, depart = PLACES_DEPART) => (JSON.stringify(p) === JSON.stringify(depart) ? undefined : JSON.stringify(p));
+export const garderPlaces = <S extends string>(p: Places<S>, depart: Places<S>) => (JSON.stringify(p) === JSON.stringify(depart) ? undefined : JSON.stringify(p));
 
 /** Échange une section avec sa voisine visible : les sections absentes de la fiche ne comptent pas comme un rang. */
-export function monterSection(p: Places, s: Section, sens: 1 | -1, visibles: Section[]): Places {
+export function monterSection<S extends string>(p: Places<S>, s: S, sens: 1 | -1, visibles: S[]): Places<S> {
   return p.map((c) => {
     const vues = c.filter((x) => visibles.includes(x)), voisine = vues[vues.indexOf(s) + sens];
     return c.includes(s) && voisine ? echanger(c, c.indexOf(s), c.indexOf(voisine)) : c;
-  }) as Places;
+  }) as Places<S>;
 }
 /** L'autre colonne, à la même hauteur parmi les sections visibles. */
-export function changerColonne(p: Places, s: Section, visibles: Section[]): Places {
-  const vues = (c: Section[]) => c.filter((x) => visibles.includes(x));
+export function changerColonne<S extends string>(p: Places<S>, s: S, visibles: S[]): Places<S> {
+  const vues = (c: S[]) => c.filter((x) => visibles.includes(x));
   const rang = Math.max(...p.map((c) => vues(c).indexOf(s)));
   return p.map((c) => {
     if (c.includes(s)) return c.filter((x) => x !== s);
     const suivante = vues(c)[rang], n = suivante ? c.indexOf(suivante) : c.length;
     return [...c.slice(0, n), s, ...c.slice(n)];
-  }) as Places;
+  }) as Places<S>;
+}
+
+// ——— Sections cachées : réduites à leur titre, fiche par fiche ———
+export function cacheesDe(garde: string | undefined, depart: string[] = []): string[] {
+  try { return z.array(z.string()).parse(JSON.parse(garde ?? '')); } catch { return depart; }
+}
+/** undefined si l'on revient aux sections cachées au départ. */
+export function basculerCachee(cachees: string[], s: string, depart: string[] = []): string | undefined {
+  const l = (cachees.includes(s) ? cachees.filter((x) => x !== s) : [...cachees, s]).sort();
+  return JSON.stringify(l) === JSON.stringify([...depart].sort()) ? undefined : JSON.stringify(l);
+}
+
+// ——— Fiche d'une créature du bestiaire, gardée sous « monstre/<id>/… » ———
+export const cleMonstre = (id: string, quoi: 'description' | 'jouer' | 'savoir' | 'sections' | 'cachees') => `monstre/${id}/${quoi}`;
+export const SECTIONS_MONSTRE = { tour: 'À son tour', jouer: 'Comment le jouer', chasse: 'Tableau de chasse', carac: 'Caractéristiques', savoir: 'En savoir plus' };
+export type SectionMonstre = keyof typeof SECTIONS_MONSTRE;
+export const PLACES_MONSTRE: Places<SectionMonstre> = [['tour', 'jouer', 'savoir'], ['chasse', 'carac']];
+/** « En savoir plus » est de la lecture : caché tant que le MJ ne l'ouvre pas. */
+export const CACHEES_MONSTRE = ['savoir'];
+/** Le premier paragraphe du pack sert à jouer ; la suite rejoint « En savoir plus », avec le texte du manuel. */
+export function textesMonstre(m: Pick<Monstre, 'description' | 'tactique' | 'savoirPlus'>) {
+  const [description, ...suite] = m.description.split(/\n\s*\n/);
+  return { description, jouer: (m.tactique ?? []).map((t) => `- ${t}`).join('\n'), savoir: [...suite, m.savoirPlus].filter(Boolean).join('\n\n') };
 }

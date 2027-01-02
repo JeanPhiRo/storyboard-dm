@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PLACES_DEPART, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
+import { CACHEES_MONSTRE, PLACES_DEPART, PLACES_MONSTRE, basculerCachee, cacheesDe, cleMonstre, textesMonstre, changerColonne, cleFiche, dialoguesDe, dialoguesDuPack, garderDialogues, garderPlaces, jouerDuPack, monterSection, placesDe, placesDuPack, suivreDits, suivreDitsDuPack, type Section } from '../../src/services/fiche';
 import { textesModifies, textesPropres } from '../../src/services/lecture';
 
 const pnj = { id: 'p', nom: 'Daran', description: 'Un elfe.', personnalite: ['Calme', 'Grave'], infos: [] };
@@ -34,9 +34,9 @@ describe('Place des sections', () => {
     expect(changerColonne(PLACES_DEPART, 'notes', ['dialogues', 'jouer', 'reveler', 'notes'])[0]).toEqual(['quetes', 'dialogues', 'notes', 'jouer', 'faction']);
   });
   it('relit les places, oublie l’inconnu et les doublons, replace ce qui manque', () => {
-    expect(placesDe(JSON.stringify([['notes', 'zzz'], ['notes', 'quetes']]))).toEqual([['notes', 'dialogues', 'jouer', 'faction'], ['quetes', 'reveler']]);
-    expect(placesDe('illisible')).toEqual(PLACES_DEPART);
-    expect(garderPlaces(PLACES_DEPART)).toBeUndefined();
+    expect(placesDe(JSON.stringify([['notes', 'zzz'], ['notes', 'quetes']]), PLACES_DEPART)).toEqual([['notes', 'dialogues', 'jouer', 'faction'], ['quetes', 'reveler']]);
+    expect(placesDe('illisible', PLACES_DEPART)).toEqual(PLACES_DEPART);
+    expect(garderPlaces(PLACES_DEPART, PLACES_DEPART)).toBeUndefined();
   });
 });
 
@@ -56,7 +56,7 @@ it('le pack peut donner à un PNJ ses dialogues et l’ordre de départ de ses s
 it('les changements de la fiche partent dans l’export et survivent à un nouveau pack', () => {
   const textes = {
     [cleFiche('p', 'description')]: 'Un demi-elfe.', [cleFiche('p', 'jouer')]: '- Joyeux',
-    [cleFiche('p', 'dialogues')]: garderDialogues(av, 'p', [])!, [cleFiche('p', 'sections')]: garderPlaces(changerColonne(PLACES_DEPART, 'notes', PLACES_DEPART.flat()))!,
+    [cleFiche('p', 'dialogues')]: garderDialogues(av, 'p', [])!, [cleFiche('p', 'sections')]: garderPlaces(changerColonne(PLACES_DEPART, 'notes', PLACES_DEPART.flat()), PLACES_DEPART)!,
   };
   expect(textesModifies(av, textes).map((t) => `${t.etape}, ${t.rubrique}`)).toEqual(['Daran, Description', 'Daran, Comment le jouer', 'Daran, Dialogues', 'Daran, Place des sections']);
   expect(textesPropres(av, textes)).toEqual(textes);
@@ -78,4 +78,33 @@ it('Une réplique corrigée par un nouveau pack reste cochée ; des dialogues re
   expect(suivreDitsDuPack(partie, avant, () => corrige).pnj.p.dits).toEqual({ 'A corrigée': 1, C: 3 });
   expect(suivreDitsDuPack(partie, avant, () => corrige.slice(1))).toBe(partie);
   expect(suivreDitsDuPack(partie, avant, avant)).toBe(partie);
+});
+
+describe('Sections cachées', () => {
+  it('se cachent et se montrent une à une', () => {
+    const une = basculerCachee(cacheesDe(undefined), 'notes');
+    expect(cacheesDe(une)).toEqual(['notes']);
+    expect(basculerCachee(cacheesDe(une), 'notes')).toBeUndefined();
+    expect(cacheesDe('illisible')).toEqual([]);
+  });
+  it('« En savoir plus » est caché au départ, et l’ouvrir est un choix gardé', () => {
+    const ouvert = basculerCachee(cacheesDe(undefined, CACHEES_MONSTRE), 'savoir', CACHEES_MONSTRE);
+    expect(ouvert).toBe('[]');
+    expect(cacheesDe(ouvert, CACHEES_MONSTRE)).toEqual([]);
+    expect(basculerCachee([], 'savoir', CACHEES_MONSTRE)).toBeUndefined();
+  });
+});
+
+it('les changements d’une créature partent dans l’export et survivent à un nouveau pack', () => {
+  const gobelin = { id: 'g', nom: 'Gobelin', description: 'Petit.\n\nIl vit en bande.', tactique: ['Ruse'], savoirPlus: 'Du manuel.' };
+  const a = { ...av, monstres: [gobelin] } as unknown as typeof av;
+  const o = textesMonstre(gobelin);
+  expect(o).toEqual({ description: 'Petit.', jouer: '- Ruse', savoir: 'Il vit en bande.\n\nDu manuel.' });
+  const textes = {
+    [cleMonstre('g', 'description')]: 'Grand.', [cleMonstre('g', 'jouer')]: '', [cleMonstre('g', 'savoir')]: 'Rien.',
+    [cleMonstre('g', 'sections')]: garderPlaces(changerColonne(PLACES_MONSTRE, 'savoir', PLACES_MONSTRE.flat()), PLACES_MONSTRE)!, [cleMonstre('g', 'cachees')]: '[]',
+  };
+  expect(textesModifies(a, textes).map((t) => `${t.etape}, ${t.rubrique}`)).toEqual(['Description', 'Comment le jouer', 'En savoir plus', 'Place des sections', 'Sections cachées'].map((r) => `Gobelin, ${r}`));
+  expect(textesPropres(a, textes)).toEqual(textes);
+  expect(textesPropres(a, { [cleMonstre('g', 'savoir')]: o.savoir, [cleMonstre('g', 'cachees')]: '["savoir"]' })).toEqual({});
 });

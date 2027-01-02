@@ -1,11 +1,15 @@
 // Bestiaire : profils des créatures de l'aventure, et combien le groupe en a tué.
+import { useState, type ReactNode } from 'react';
 import { useMagasin } from '../../../etat/magasin';
 import { useImage } from '../../../etat/images';
-import { Md } from '../../../composants/Md';
+import { Cachable } from '../../../composants/Cachable';
+import { TexteModifiable } from '../../../composants/TexteModifiable';
 import type { Monstre } from '../../../modele/pack';
 import { chasseDe, type Chasse } from '../../../services/combat';
 import { sceneEnCours } from '../../../services/partie';
 import { etapeDe } from '../../../services/etapes';
+import { CACHEES_MONSTRE, PLACES_MONSTRE, SECTIONS_MONSTRE, basculerCachee, cacheesDe, cleMonstre, garderPlaces, placesDe, textesMonstre, type SectionMonstre } from '../../../services/fiche';
+import { DeplacerSections } from '../pnj/DeplacerSections';
 
 export const CARAC = ['FOR', 'DEX', 'CON', 'INT', 'SAG', 'CHA'];
 export const mod = (v: number) => Math.floor((v - 10) / 2);
@@ -93,19 +97,45 @@ function TableauDeChasse({ chasse, ouvrir }: { chasse: Chasse[]; ouvrir: (scene:
 }
 
 function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: string; chasse: Chasse[]; ouvrir: (scene: string) => void }) {
+  const { textes, ecrireTexte } = useMagasin();
+  const [deplace, setDeplace] = useState(false);
   const url = useImage(packId, m.illustration);
-  const tactique = m.tactique ?? [];
   const competences = m.competences ?? [];
-  // La première phrase sert à jouer ; le reste de la description est de la lecture, avec le texte du manuel.
-  const [accroche, ...suite] = m.description.split(/\n\s*\n/);
-  const lecture = [...suite, m.savoirPlus].filter(Boolean).join('\n\n');
+  const original = textesMonstre(m);
+  const places = placesDe(textes[cleMonstre(m.id, 'sections')], PLACES_MONSTRE);
+  const cachees = cacheesDe(textes[cleMonstre(m.id, 'cachees')], CACHEES_MONSTRE);
+  const cachable = (s: SectionMonstre | 'description', titre: string, contenu: ReactNode) => contenu && (
+    <Cachable key={s} titre={titre} cachee={cachees.includes(s)} basculer={() => ecrireTexte(cleMonstre(m.id, 'cachees'), basculerCachee(cachees, s, CACHEES_MONSTRE))}>{contenu}</Cachable>
+  );
+  /** Section que le MJ peut réécrire. */
+  const texte = (quoi: keyof typeof original, titre: string, bouton: string, classe = '') => (
+    <section className={`carte ${classe}`}><TexteModifiable original={original[quoi]} modifie={textes[cleMonstre(m.id, quoi)]} enregistrer={(t) => ecrireTexte(cleMonstre(m.id, quoi), t)}
+      titre={<h2 className="t">{titre}</h2>} bouton={bouton} vide="" /></section>
+  );
+  const sections: Record<SectionMonstre, ReactNode> = {
+    tour: <section className="carte"><h2 className="t">À son tour</h2><Tour m={m} /></section>,
+    jouer: texte('jouer', SECTIONS_MONSTRE.jouer, 'Modifier « Comment le jouer »', 'pnj-jouer'),
+    chasse: chasse.length > 0 && <TableauDeChasse chasse={chasse} ouvrir={ouvrir} />,
+    carac: (
+      <section className="carte">
+        <h2 className="t">Caractéristiques</h2>
+        <Caracteristiques m={m} />
+        {competences.length > 0
+          ? <dl className="fiche-competences">{competences.map((c) => <div key={c.nom}><dt>{c.nom}</dt><dd>{c.valeur}</dd></div>)}</dl>
+          : m.details && <span className="doux">{m.details}</span>}
+      </section>
+    ),
+    savoir: texte('savoir', SECTIONS_MONSTRE.savoir, 'Modifier « En savoir plus »'),
+  };
+  const visibles = (Object.keys(sections) as SectionMonstre[]).filter((s) => sections[s]);
   return (
     <main className="principal bete-fiche">
       <header className="bete-tete">
         {url && <div className="bete-image"><img src={url} alt={`Illustration : ${m.nom}`} /></div>}
         <div className="bete-presentation">
-          <div><h1 className="t">{m.nom}</h1><div className="doux">{m.type}</div></div>
-          {accroche && <Md texte={accroche} />}
+          <div className="ligne"><div><h1 className="t">{m.nom}</h1><div className="doux">{m.type}</div></div><span className="espace" />
+            {!deplace && <button className="btn petit" onClick={() => setDeplace(true)}>Déplacer les sections</button>}</div>
+          {cachable('description', 'Description', texte('description', 'Description', 'Modifier la description', 'pnj-description'))}
           <dl className="bete-chiffres">
             <div><dt>Armure</dt><dd className="n">{m.ca}</dd><dd className="petit doux">{m.caNote}</dd></div>
             <div><dt>Points de vie</dt><dd className="n">{m.pv}</dd><dd className="petit doux">{m.pvDes}</dd></div>
@@ -114,23 +144,11 @@ function FicheMonstre({ m, packId, chasse, ouvrir }: { m: Monstre; packId: strin
           </dl>
         </div>
       </header>
-      <div className="bete-corps">
-        <div className="pnj-colonne">
-          <section className="carte"><h2 className="t">À son tour</h2><Tour m={m} /></section>
-          {tactique.length > 0 && <section className="carte"><h2 className="t">Comment le jouer</h2><ul className="fiche-liste">{tactique.map((t) => <li key={t}>{t}</li>)}</ul></section>}
-        </div>
-        <div className="pnj-colonne">
-          {chasse.length > 0 && <TableauDeChasse chasse={chasse} ouvrir={ouvrir} />}
-          <section className="carte">
-            <h2 className="t">Caractéristiques</h2>
-            <Caracteristiques m={m} />
-            {competences.length > 0
-              ? <dl className="fiche-competences">{competences.map((c) => <div key={c.nom}><dt>{c.nom}</dt><dd>{c.valeur}</dd></div>)}</dl>
-              : m.details && <span className="doux">{m.details}</span>}
-          </section>
-        </div>
-      </div>
-      {lecture && <details key={m.id} className="carte fiche-plus"><summary className="t">En savoir plus</summary><Md texte={lecture} className="doux" /></details>}
+      {deplace ? <DeplacerSections titres={SECTIONS_MONSTRE} fiche={`« ${m.nom} »`} duPack={PLACES_MONSTRE} depart={places} visibles={visibles} annuler={() => setDeplace(false)}
+        enregistrer={(p) => { ecrireTexte(cleMonstre(m.id, 'sections'), garderPlaces(p, PLACES_MONSTRE)); setDeplace(false); }} />
+      : <div className="bete-corps">
+        {places.map((c, n) => <div key={n} className="pnj-colonne">{c.map((s) => cachable(s, SECTIONS_MONSTRE[s], sections[s]))}</div>)}
+      </div>}
     </main>
   );
 }
@@ -169,7 +187,7 @@ export function EcranBestiaire() {
           </div>
         ))}
       </nav>
-      <FicheMonstre m={choisie.m} packId={aventure.id} chasse={choisie.chasse}
+      <FicheMonstre key={choisie.m.id} m={choisie.m} packId={aventure.id} chasse={choisie.chasse}
         ouvrir={(scene) => { maj((_, p) => ({ ...p, sceneCourante: scene })); aller('storyboard'); }} />
     </>
   );
