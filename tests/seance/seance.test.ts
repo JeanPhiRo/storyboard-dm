@@ -242,6 +242,20 @@ it('mène une séance du pack à la restauration', async () => {
   const gains = page.getByLabel('PX gagnés');
   await expect.poll(() => gains.innerText()).toMatch(/Nid détruit[^]*\+50 PX[^]*Combat[^]*× 3, 25 PX chacun/);
 
+  // « À venir » est replié à chaque ouverture du menu, même sans événement à cocher dans l'étape
+  const aVenir = page.locator('.suivi-colonne details', { hasText: 'À venir' });
+  const minerai = aVenir.getByRole('checkbox', { name: /du minerai/ });
+  await menu(page, 'Journal');
+  await menu(page, 'Quêtes');
+  await aVenir.waitFor();
+  expect(await minerai.isVisible()).toBe(false);
+  await aVenir.locator('summary').click();
+  await minerai.waitFor();
+  await menu(page, 'Journal');
+  await menu(page, 'Quêtes');
+  await aVenir.waitFor();
+  expect(await minerai.isVisible()).toBe(false);
+
   // Deux potions dans l'inventaire : Aria en prend une et la boit
   await menu(page, 'Inventaire');
   await page.getByRole('button', { name: '+ Ajouter un objet' }).click();
