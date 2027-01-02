@@ -139,7 +139,8 @@ export function EcranBestiaire() {
   const { aventure, partie, maj, monstreSel, aller } = useMagasin();
   if (!aventure || !partie) return null;
   const etape = sceneEnCours(partie) ?? partie.sceneCourante;
-  const betes = aventure.monstres.map((m) => ({ m, chasse: chasseDe(aventure, partie, m.id) }));
+  const betes = aventure.monstres.map((m) => ({ m, chasse: chasseDe(aventure, partie, m.id) }))
+    .sort((a, b) => a.m.nom.localeCompare(b.m.nom, 'fr', { numeric: true }));
   const ici = (b: { chasse: Chasse[] }) => b.chasse.some((c) => etapeDe(aventure, c.scene.id) === etape);
   const choisie = betes.find((b) => b.m.id === monstreSel) ?? betes.find(ici) ?? betes[0];
   if (!choisie) return <main className="principal"><div className="vide">Aucune créature dans ce pack.</div></main>;
