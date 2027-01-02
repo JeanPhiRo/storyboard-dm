@@ -106,7 +106,9 @@ export function ajouterPx(p: Partie, montant: number, motif: string, maintenant 
 }
 
 export function retirerPx(p: Partie, montant: number, motif: string, maintenant = Date.now(), groupe = montant * tailleGroupe(p)): Partie {
-  return journaliser({ ...p, px: Math.max(0, p.px - montant), pxGroupe: Math.max(0, totalPx(p) - groupe) }, 'px', `−${montant} PX par personnage : ${motif}`, maintenant);
+  const r = journaliser({ ...p, px: Math.max(0, p.px - montant), pxGroupe: Math.max(0, totalPx(p) - groupe) }, 'px', `−${montant} PX par personnage : ${motif}`, maintenant);
+  const apres = niveauPourPx(r.px);
+  return apres < niveauPourPx(p.px) ? journaliser(r, 'note', `Le groupe revient au niveau ${apres}.`, maintenant) : r;
 }
 
 /** Note les PX donnés pour une origine (événement ou combat), en plus de ceux déjà donnés. `avant` : la partie avant ce gain. */

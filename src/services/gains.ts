@@ -2,14 +2,26 @@
 import type { Aventure } from '../modele/pack';
 import type { Combattant, Gain, MonstreGagne, Partie } from '../modele/partie';
 import { profilDe } from './combat';
-import { ajouterPx, nouvelId } from './partie';
+import { ajouterPx, nouvelId, retirerPx, totalPx } from './partie';
 
 export const noterGain = (p: Partie, g: Omit<Gain, 'id'>): Partie => ({ ...p, gains: [...(p.gains ?? []), { ...g, id: nouvelId('gain') }] });
 
 /** PX donnés par le MJ hors événement et combat. */
 export function donnerPx(p: Partie, montant: number, motif = '', maintenant = Date.now()): Partie {
   const m = motif.trim();
-  return noterGain(ajouterPx(p, montant, m || 'attribution du MJ', maintenant), { type: 'mj', montant, heure: maintenant, ...(m && { motif: m }) });
+  const r = ajouterPx(p, montant, m || 'attribution du MJ', maintenant);
+  return noterGain(r, { type: 'mj', montant, groupe: totalPx(r) - totalPx(p), heure: maintenant, ...(m && { motif: m }) });
+}
+
+/** Seuls les PX donnés à la main se retirent ici. La ligne « Gains plus anciens », datée du début de la partie, réunit d'autres gains : elle reste. */
+export const retirable = (p: Partie, g: Gain): boolean => g.type === 'mj' && g.heure !== p.creeLe;
+
+/** Le MJ s'est trompé : les PX repartent et la ligne disparaît. Le journal garde la correction. */
+export function retirerGain(p: Partie, id: string, maintenant = Date.now()): Partie {
+  const g = p.gains?.find((x) => x.id === id);
+  if (!g || !retirable(p, g)) return p;
+  const r = retirerPx(p, g.montant, `correction (${g.motif ?? 'attribution du MJ'})`, maintenant, g.groupe);
+  return { ...r, gains: r.gains?.filter((x) => x.id !== id) };
 }
 
 /** Monstres réunis par nom : « Gobelin × 4 ». Un PNJ garde le sien. */

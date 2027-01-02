@@ -65,7 +65,7 @@ const partie = z.looseObject({
   inventaire: z.array(inventaire),
   recuperes: z.array(texte).optional(),
   paiements: dico(z.looseObject({ po: nombre, objet: inventaire.optional() })).optional(),
-  gains: z.array(z.looseObject({ id: texte, type: z.enum(['evenement', 'combat', 'mj']), heure: nombre, montant: nombre, ref: texte.optional(), motif: texte.optional(), monstres: z.array(z.looseObject({ nom: texte, nombre: entier, px: nombre })).optional() })).optional(),
+  gains: z.array(z.looseObject({ id: texte, type: z.enum(['evenement', 'combat', 'mj']), heure: nombre, montant: nombre, groupe: nombre.optional(), ref: texte.optional(), motif: texte.optional(), monstres: z.array(z.looseObject({ nom: texte, nombre: entier, px: nombre })).optional() })).optional(),
   boutiques: dico(z.looseObject({
     boursePc: entier.optional(), articles: dico(z.looseObject({ stock: entier.optional(), prixPc: entier.optional() })).optional(),
     rachats: z.array(z.looseObject({ id: texte, nom: texte, prixPc: entier, objet: inventaire.optional() })).optional(),

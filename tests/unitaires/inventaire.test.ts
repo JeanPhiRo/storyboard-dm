@@ -5,7 +5,7 @@ import type { Partie } from '../../src/modele/partie';
 import { exporterPartie, lireSauvegarde } from '../../src/services/import-export';
 import { acheter, annulerAchat, annulerRachat, bourseMarchand, prixDeRachat, racheter } from '../../src/services/boutique';
 import { boirePotion, changerStock, donnerPotion, donnerTrousse, utiliserTrousse, utilisees, estimerObjet, ficheDe, lireValeur, noterTrouvaille, annulerPrise, dejaPris, prendreObjet, repartition, reprendreInventaire, retirerObjet } from '../../src/services/inventaire';
-import { donnerPx, reprendreGains } from '../../src/services/gains';
+import { donnerPx, reprendreGains, retirerGain } from '../../src/services/gains';
 import { annulerEvenement, creerPartie, realiserEvenement } from '../../src/services/partie';
 import { preparerCombat, terminerCombat } from '../../src/services/combat';
 
@@ -207,6 +207,24 @@ describe('PX gagnés', () => {
     expect(p.gains!.reduce((t, x) => t + x.montant, 0)).toBe(p.px);
     // Même sans la liste, le combat se reconstruit avec ses monstres.
     expect(reprendreGains(av, { ...p, gains: undefined }).gains).toContainEqual(expect.objectContaining({ type: 'combat', montant: g.montant, monstres: g.monstres }));
+  });
+});
+
+describe('PX donnés par erreur', () => {
+  const ligne = (p: Partie, type: string) => p.gains!.find((g) => g.type === type)!;
+  it('retire exactement ce que le MJ avait donné, même si un joueur est parti depuis', () => {
+    const avant = realiserEvenement(av, neuve(), 'evt-nid', T);
+    let p = donnerPx(avant, 300, 'Trésor', T + 5);
+    p = retirerGain({ ...p, personnages: [perso('a')] }, ligne(p, 'mj').id, T + 9);
+    expect([p.px, p.pxGroupe, p.gains]).toEqual([avant.px, avant.pxGroupe, avant.gains]);
+    expect(p.journal.slice(-2).map((j) => j.texte)).toEqual(['−300 PX par personnage : correction (Trésor)', 'Le groupe revient au niveau 1.']);
+    expect(retirerGain(p, 'gain-absent')).toBe(p);
+  });
+  it('ne touche ni aux événements, ni aux gains plus anciens', () => {
+    const p = realiserEvenement(av, neuve(), 'evt-nid', T + 5);
+    expect(retirerGain(p, ligne(p, 'evenement').id)).toBe(p);
+    const ancienne = reprendreGains(av, { ...p, px: p.px + 7, gains: undefined });
+    expect(retirerGain(ancienne, ligne(ancienne, 'mj').id)).toBe(ancienne);
   });
 });
 

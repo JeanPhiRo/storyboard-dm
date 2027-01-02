@@ -241,6 +241,15 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => px.innerText()).toContain('175');
   const gains = page.getByLabel('PX gagnés');
   await expect.poll(() => gains.innerText()).toMatch(/Nid détruit[^]*\+50 PX[^]*Combat[^]*× 3, 25 PX chacun/);
+  // Des PX donnés par erreur se retirent, après confirmation ; un événement se décoche
+  await page.getByLabel('PX à ajouter à chaque personnage').fill('500');
+  await page.getByLabel('Motif des PX').fill('Trésor');
+  await page.getByRole('button', { name: 'Ajouter', exact: true }).click();
+  await gains.getByRole('button', { name: 'Retirer : Trésor, 500 PX' }).click();
+  expect(await gains.getByRole('button', { name: /^Retirer/ }).count()).toBe(1);
+  await page.getByRole('dialog').getByRole('button', { name: 'Retirer' }).click();
+  await expect.poll(() => gains.innerText()).not.toContain('Trésor');
+  await expect.poll(() => px.innerText()).toContain('175');
 
   // Deux potions dans l'inventaire : Aria en prend une et la boit
   await menu(page, 'Inventaire');

@@ -167,8 +167,8 @@ export interface ElementInventaire {
 
 export interface MonstreGagne { nom: string; nombre: number; /** PX d'un seul, pour tout le groupe. */ px: number }
 
-/** PX gagnés en une fois. `montant` : par personnage. `ref` : événement du pack ou scène du combat. */
-export interface Gain { id: string; type: 'evenement' | 'combat' | 'mj'; heure: number; montant: number; ref?: string; motif?: string; monstres?: MonstreGagne[] }
+/** PX gagnés en une fois. `montant` : par personnage. `groupe` : total du groupe, pour retirer exactement un don du MJ. `ref` : événement du pack ou scène du combat. */
+export interface Gain { id: string; type: 'evenement' | 'combat' | 'mj'; heure: number; montant: number; groupe?: number; ref?: string; motif?: string; monstres?: MonstreGagne[] }
 
 /** Ce que la partie a changé dans une boutique du pack. */
 export interface EtatBoutique {
