@@ -673,7 +673,9 @@ button.entete-etape:hover { background: var(--creux); }
 /* Section que le MJ peut cacher : bouton en haut à droite, à côté de « Modifier ». */
 .cachable { position: relative; }
 .cachable > .btn { position: absolute; top: 12px; right: 16px; }
-.cachable > div > .carte > :first-child:not(.note-libre), .cachable .note-tete { padding-right: 76px; min-height: 32px; }
+.cachable > div > .carte > :first-child:not(.note-libre, .groupes-modifiables), .cachable .note-tete { padding-right: 76px; min-height: 32px; }
+/* Liste ouverte à la modification : sa tête a déjà ses boutons et reste à l'écran. */
+.cachable:has(> div:not([hidden]) .groupes-modifiables) > .btn { display: none; }
 .cachable > .cachee { padding: 12px 16px; opacity: .75; }
 @media (max-width: 1100px) { .pnj-corps { grid-template-columns: minmax(0, 1fr); } }
 

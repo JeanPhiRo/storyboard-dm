@@ -38,7 +38,8 @@ export function GroupesModifiables({ titre, depart, duLivre, mots, retirerUnGrou
         <button className="btn petit" onClick={annuler}>Annuler</button>
         <button className="btn petit or" onClick={() => enregistrer(b)}>Enregistrer</button>
         <BarreMiseEnForme outils={outils} inactive={!active} />
-        {!active && <span className="petit doux">Clique dans un texte</span>}</div>
+        {/* Place toujours gardée : si la tête changeait de hauteur au clic, les flèches bougeraient sous la souris et le clic serait perdu. */}
+        <span className="petit doux" style={{ visibility: active ? 'hidden' : undefined }}>Clique dans un texte</span></div>
       {b.map((g, n) => (
         <div key={n} className="revele-groupe">
           <div className="revele-ligne">
