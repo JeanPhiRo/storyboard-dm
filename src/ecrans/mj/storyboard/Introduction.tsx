@@ -31,7 +31,7 @@ export function Introduction() {
           </section>
         )}
         {s?.lire.map((t, i) => (
-          <section key={`${s.id}-lire-${i}`} className="carte lire">
+          <section key={`${s.id}-lire-${i}`} className="carte lire texte-a-lire">
             <TexteModifiable original={t} modifie={textes[`intro/${s.id}/lire/${i}`]} enregistrer={(v) => ecrireTexte(`intro/${s.id}/lire/${i}`, v)}
               titre={<div className="lab" style={{ color: 'var(--or)' }}>À lire aux joueurs</div>} />
           </section>

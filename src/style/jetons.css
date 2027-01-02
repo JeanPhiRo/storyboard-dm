@@ -72,6 +72,8 @@ h3.t { margin: 0; font-size: 17px; line-height: 24px; }
 .carte.lire li, .carte.style-lire .md p, .carte.style-lire .md li { font-family: var(--titre); font-size: 18px; line-height: 28px; }
 /* « À lire aux joueurs » et cadres MJ en style lecture : mêmes espaces entre paragraphes. */
 .carte.lire .md p, .carte.style-lire .md p { margin: 0 0 10px; }
+/* « À lire aux joueurs », « Réservé au MJ » et « Notes MJ » : texte justifié. */
+:is(.carte.texte-a-lire, .carte.style-lire) .md :is(p, li) { text-align: justify; }
 .carte.lire .md p:last-child, .carte.style-lire .md p:last-child { margin-bottom: 0; }
 .carte.style-lire .md strong { color: var(--encre); font-weight: 700; }
 /* « Réservé au MJ », « Notes MJ » et « PNJ présents » : même titre, en or. */
@@ -107,6 +109,8 @@ textarea.champ { min-height: 80px; resize: vertical; }
 /* Mots en couleur dans les textes du MJ */
 .mot-or { color: var(--or); } .mot-rouge { color: var(--danger); } .mot-vert { color: var(--soin); } .mot-bleu { color: var(--bleu); } .mot-violet { color: var(--arcane); }
 .md [class^='mot-'] strong, .md strong [class^='mot-'] strong { color: inherit; }
+/* Mot souligné puis coloré : le trait prend la couleur du mot. */
+.md u [class^='mot-'] { text-decoration: underline; }
 .mise-en-forme { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .mise-en-forme .btn { min-width: 30px; min-height: 30px; padding: 0 6px; }
 .mise-en-forme .btn.couleur { min-width: 26px; padding: 0; border-color: transparent; }
