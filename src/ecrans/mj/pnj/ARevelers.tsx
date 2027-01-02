@@ -1,5 +1,6 @@
 // « À révéler » : infos rangées par groupe, dans l'ordre où les donner. « Organiser » ouvre la liste à la modification.
 import { useState } from 'react';
+import { MdLigne } from '../../../composants/Md';
 import type { Pnj } from '../../../modele/pack';
 import { groupesDuPack, retirerGroupe, type GroupeInfos } from '../../../services/revelations';
 import { GroupesModifiables, nouvelle } from './GroupesModifiables';
@@ -22,7 +23,7 @@ export function ARevelers({ pnj, liste, enregistrer, revelees, basculer, heure, 
             <label key={i.id} className={`coche ${revelees[i.id] ? 'pnj-revele' : ''}`}>
               <input type="checkbox" checked={!!revelees[i.id]} onChange={() => basculer(i.id)} />
               <span className="revele-rang">{k + 1}</span>
-              <span className="petit">{i.texte}{surCarte[i.id] && <span className="doux"> ({surCarte[i.id]})</span>}{revelees[i.id] && <span className="pnj-heure">{heure(revelees[i.id])}</span>}</span>
+              <span className="petit"><MdLigne texte={i.texte} />{surCarte[i.id] && <span className="doux"> ({surCarte[i.id]})</span>}{revelees[i.id] && <span className="pnj-heure">{heure(revelees[i.id])}</span>}</span>
             </label>
           ))}
         </div>

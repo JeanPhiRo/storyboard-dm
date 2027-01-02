@@ -30,9 +30,9 @@ export function useMiseEnForme(zone: RefObject<HTMLTextAreaElement | null>, chan
   };
 }
 
-export function BarreMiseEnForme({ outils, avant }: { outils: ReturnType<typeof useMiseEnForme>; /** Renvoie faux si le champ n'est pas encore ouvert. */ avant?: () => boolean }) {
+export function BarreMiseEnForme({ outils, avant, inactive }: { /** Aucun champ où écrire. */ inactive?: boolean; outils: ReturnType<typeof useMiseEnForme>; /** Renvoie faux si le champ n'est pas encore ouvert. */ avant?: () => boolean }) {
   const bouton = (nom: string, titre: string, clic: () => void, contenu: React.ReactNode, classe = '') => (
-    <button key={nom} type="button" className={`btn petit compact ${classe}`} title={titre} aria-label={nom}
+    <button key={nom} type="button" className={`btn petit compact ${classe}`} title={titre} aria-label={nom} disabled={inactive}
       onMouseDown={(e) => e.preventDefault()} onClick={() => { if (!avant || avant()) clic(); }}>{contenu}</button>
   );
   return (

@@ -1,5 +1,6 @@
 // Lignes rangées par groupe, ouvertes à la modification : « À révéler » (groupes d'infos) et « Dialogues » (répliques par situation).
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { BarreMiseEnForme, useMiseEnForme } from '../../../composants/MiseEnForme';
 import { deplacerInfo, echanger, type GroupeInfos, type Info } from '../../../services/revelations';
 
 export const nouvelle = (): Info => ({ id: crypto.randomUUID(), texte: '' });
@@ -25,11 +26,19 @@ export function GroupesModifiables({ titre, depart, duLivre, mots, retirerUnGrou
   const nomGroupe = mots.groupe === 'groupe' ? 'le groupe' : 'la situation', unGroupe = mots.groupe === 'groupe' ? 'un groupe' : 'une situation';
   const nom = mots.groupe === 'groupe' ? 'Nom du groupe' : 'Situation';
   const changer = (g: number, x: Partial<GroupeInfos>) => setB(b.map((y, n) => (n === g ? { ...y, ...x } : y)));
+  // Une seule barre de mise en forme, pour la ligne où l'on écrit.
+  const zone = useRef<HTMLTextAreaElement | null>(null);
+  const [active, setActive] = useState<string>();
+  const ecrire = (id: string | undefined, texte: string) => setB((l) => l.map((g) => ({ ...g, infos: g.infos.map((x) => (x.id === id ? { ...x, texte } : x)) })));
+  const outils = useMiseEnForme(zone, (texte) => ecrire(active, texte));
+  const suivreChamp = (e: React.FocusEvent) => { if (!(e.target instanceof HTMLTextAreaElement) && !e.target.closest('.mise-en-forme')) setActive(undefined); };
   return (
-    <>
+    <div className="groupes-modifiables" onFocus={suivreChamp}>
       <div className="ligne revele-tete"><h2 className="t">{titre}</h2><span className="espace" />
         <button className="btn petit" onClick={annuler}>Annuler</button>
-        <button className="btn petit or" onClick={() => enregistrer(b)}>Enregistrer</button></div>
+        <button className="btn petit or" onClick={() => enregistrer(b)}>Enregistrer</button>
+        <BarreMiseEnForme outils={outils} inactive={!active} />
+        {!active && <span className="petit doux">Clique dans un texte</span>}</div>
       {b.map((g, n) => (
         <div key={n} className="revele-groupe">
           <div className="revele-ligne">
@@ -40,7 +49,8 @@ export function GroupesModifiables({ titre, depart, duLivre, mots, retirerUnGrou
           {g.infos.map((i, k) => (
             <div key={i.id} className="revele-ligne">
               <span className="revele-rang">{k + 1}</span>
-              <textarea className="champ" value={i.texte} placeholder={mots.aide} aria-label={`${mots.ligne === 'info' ? 'Info' : 'Réplique'} ${k + 1} ${mots.groupe === 'groupe' ? 'du groupe' : 'de la situation'} ${g.titre}`} onChange={(e) => changer(n, { infos: g.infos.map((x) => (x.id === i.id ? { ...x, texte: e.target.value } : x)) })} />
+              <textarea className="champ" value={i.texte} placeholder={mots.aide} aria-label={`${mots.ligne === 'info' ? 'Info' : 'Réplique'} ${k + 1} ${mots.groupe === 'groupe' ? 'du groupe' : 'de la situation'} ${g.titre}`} onChange={(e) => ecrire(i.id, e.target.value)}
+                onFocus={(e) => { zone.current = e.currentTarget; setActive(i.id); }} onKeyDown={outils.raccourcis} />
               <Fleches quoi={`${mots.ligne === 'info' ? 'l’info' : 'la réplique'} ${k + 1}`} haut={k > 0 || n > 0} bas={k < g.infos.length - 1 || n < b.length - 1} monter={() => setB(deplacerInfo(b, n, k, -1))} descendre={() => setB(deplacerInfo(b, n, k, 1))}
                 retirer={() => changer(n, { infos: g.infos.filter((x) => x.id !== i.id) })} />
             </div>
@@ -50,6 +60,6 @@ export function GroupesModifiables({ titre, depart, duLivre, mots, retirerUnGrou
       ))}
       <div className="ligne"><button className="btn petit" onClick={() => setB([...b, { titre: '', infos: [nouvelle()] }])}>+ Ajouter {unGroupe}</button><span className="espace" />
         <button className="btn petit" onClick={() => setB(duLivre)}>Revenir à la liste du livre</button></div>
-    </>
+    </div>
   );
 }

@@ -57,3 +57,11 @@ export function Md({ texte, className }: { texte: string; className?: string }) 
   const html = useMemo(() => DOMPurify.sanitize(enHtml(texte)), [texte]);
   return <div className={`md ${className ?? ''}`} dangerouslySetInnerHTML={{ __html: html }} />;
 }
+
+/** Texte d'une seule ligne : gras, italique, souligné et couleurs, sans listes ni titres. */
+export const ligneEnHtml = (texte: string) => md.parseInline(texte, { async: false }) as string;
+
+export function MdLigne({ texte }: { texte: string }) {
+  const html = useMemo(() => DOMPurify.sanitize(ligneEnHtml(texte)), [texte]);
+  return <span className="md" dangerouslySetInnerHTML={{ __html: html }} />;
+}

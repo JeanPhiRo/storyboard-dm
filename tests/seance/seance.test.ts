@@ -341,6 +341,8 @@ it('mène une séance du pack à la restauration', async () => {
   await revele.getByLabel('Nom du groupe 1').fill('Sa bague');
   await revele.getByRole('button', { name: '+ Ajouter une info' }).click();
   await revele.getByLabel('Info 2 du groupe Sa bague').fill('Elle brille la nuit.');
+  await revele.getByLabel('Info 2 du groupe Sa bague').evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(5, 11));
+  await revele.getByRole('button', { name: 'Bleu' }).click();
   await revele.getByRole('button', { name: 'Monter l’info 2' }).click();
   await revele.getByRole('button', { name: 'Enregistrer' }).click();
   await revele.getByRole('checkbox').first().check();
@@ -365,6 +367,8 @@ it('mène une séance du pack à la restauration', async () => {
   await page.locator('.pnj-replique').getByRole('checkbox').check();
   await page.getByRole('button', { name: 'Modifier les dialogues' }).click();
   await page.getByPlaceholder('Ce qu’il dit').fill('Encore des curieux, tiens !');
+  await page.getByPlaceholder('Ce qu’il dit').evaluate((e: HTMLTextAreaElement) => e.setSelectionRange(11, 18));
+  await page.locator('.lire').getByRole('button', { name: 'Violet' }).click();
   await page.getByRole('button', { name: 'Enregistrer', exact: true }).click();
   await page.getByRole('button', { name: 'Déplacer les sections' }).click();
   await page.getByRole('button', { name: 'Passer Notes MJ à gauche' }).click();
@@ -426,6 +430,9 @@ it('mène une séance du pack à la restauration', async () => {
   await expect.poll(() => autre.locator('.revele').innerText()).toMatch(/2 sur 2[\s\S]*sa bague[\s\S]*Elle brille la nuit\.[\s\S]*Révélé[\s\S]*Il a perdu une bague\./i);
   await expect.poll(() => autre.locator('.pnj-colonne').first().locator('h2').allInnerTexts()).toEqual(['Notes MJ', 'Dialogues', 'Comment le jouer']);
   await autre.getByText('« Encore des curieux, tiens ! »').waitFor();
+  await autre.locator('.pnj-replique .mot-violet', { hasText: 'curieux' }).waitFor();
+  expect(await autre.locator('.pnj-replique').getByRole('checkbox').isChecked()).toBe(true);
+  await autre.locator('.revele .mot-bleu', { hasText: 'brille' }).waitFor();
   expect(await autre.locator('.pnj-replique').getByRole('checkbox').isChecked()).toBe(true);
   await autre.getByText('Un homme bourru.').waitFor();
   await autre.locator('.note-lue .mot-rouge', { hasText: 'Klarg' }).waitFor();
