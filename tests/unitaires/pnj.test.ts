@@ -47,6 +47,13 @@ describe('statut et situation', () => {
     expect(reprendreStatutsPnj(avS, libre)).toBe(libre);
     expect(reprendreStatutsPnj(avS, changerStatutPnj(neuve(), forgeronne, 'allie')).pnj[forgeronne]).toMatchObject({ statut: 'allie', situation: 'libre' });
   });
+  it('donne sa situation de départ à un PNJ ajouté par un pack plus récent que la partie', () => {
+    const avS = { ...av, pnj: av.pnj.map((p) => (p.id === forgeronne ? { ...p, situationInitiale: 'captif' as const } : p)) };
+    const { [forgeronne]: _, ...autres } = neuve().pnj;
+    const p = reprendreStatutsPnj(avS, { ...neuve(), pnj: autres });
+    expect(p.pnj[forgeronne]).toMatchObject({ statut: 'inconnu', situation: 'captif' });
+    expect(reprendreStatutsPnj(avS, p)).toBe(p);
+  });
   it('reprend une partie d’avant la séparation', () => {
     const p = neuve();
     const ancienne: Partie = { ...p, pnj: { ...p.pnj, [forgeronne]: { statut: 'en-fuite', infos: { i: 5 }, notes: 'n', initial: 'inconnu' } } };
